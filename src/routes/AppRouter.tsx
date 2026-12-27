@@ -5,6 +5,7 @@ import ScrollToTop from '../common/components/ScrollToTop';
 import App from '../App';
 import { MasterLayout } from '../common/components/layout/MasterLayout';
 import { ErrorBoundary } from '../common/components/ErrorBoundary';
+import { MistakesLab } from '../common/components/science/MistakesLab.tsx';
 import { BOOKS, SEA_BOOKS, FARM_BOOKS } from '../common/constants/books';
 
 type LazyRouteComponent = LazyExoticComponent<ComponentType>;
@@ -61,6 +62,9 @@ export const AppRouter = () => {
 
           {/* Library Home */}
           <Route path="/" element={<App />} />
+
+          {/* Mistakes Lab (standalone) */}
+          <Route path="/mistakes" element={<MistakesLab />} />
 
           {/* Redirect bare library paths */}
           <Route path="/agri" element={<Navigate to="/agri/book-01-nature-logic" replace />} />

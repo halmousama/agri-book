@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Sprout, Ship, Leaf, BookOpen, ArrowLeft, GraduationCap } from "lucide-react";
+import { Sprout, Ship, Leaf, BookOpen, ArrowLeft, GraduationCap, Lightbulb } from "lucide-react";
 import { LIBRARY } from "./common/constants/books";
 
 const ENTRY_STYLES: Record<string, { gradient: string; border: string; glow: string; iconBg: string; iconColor: string; btn: string; dot: string; badge: string }> = {
@@ -91,6 +91,16 @@ function App() {
           <div className="inline-flex items-center gap-3 px-5 py-2.5 bg-white/[0.04] backdrop-blur-sm rounded-full border border-white/[0.06] text-sm text-slate-500">
             <GraduationCap size={16} className="text-emerald-400" />
             <span>{Object.values(LIBRARY).reduce((s, e) => s + Object.keys(e.books).length, 0)} كتب · {Object.values(LIBRARY).reduce((s, e) => s + Object.values(e.books).reduce((t, b) => t + b.chapters.length, 0), 0)} فصل تفاعلي · محاكيات فيزيائية</span>
+          </div>
+
+          <div className="pt-1">
+            <Link
+              to="/mistakes"
+              className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-5 py-2 text-sm font-bold text-amber-200 transition-colors hover:border-amber-300/60 hover:bg-amber-400/20 hover:text-amber-100"
+            >
+              <Lightbulb size={16} className="text-amber-300" />
+              معمل الأخطاء الشائعة
+            </Link>
           </div>
         </motion.div>
 

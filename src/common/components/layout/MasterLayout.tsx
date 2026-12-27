@@ -15,11 +15,13 @@ import {
   Activity,
   CheckCircle2,
   Ship,
+  Lightbulb,
 } from "lucide-react";
 import { LIBRARY } from "../../constants/books";
 import { cn } from "../../utils/cn";
 import { useProgress } from "../../contexts/ProgressContext";
 import { ThemeToggle } from "../ui/ThemeToggle";
+import { ChapterSources } from "../science/ChapterSources.tsx";
 
 const PART_ICONS: Record<string, React.ReactNode> = {
   "book-01-nature-logic": <Sprout size={20} className="text-emerald-600 dark:text-emerald-400" />,
@@ -164,9 +166,18 @@ export const MasterLayout = () => {
           <Link
             to="/"
             onClick={onSidebarLinkClick}
-            className="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors mb-4 text-slate-600 dark:text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 dark:hover:text-emerald-400"
+            className="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors mb-1 text-slate-600 dark:text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 dark:hover:text-emerald-400"
           >
             <Home size={18} /> العودة إلى المكتبة
+          </Link>
+
+          {/* Mistakes Lab */}
+          <Link
+            to="/mistakes"
+            onClick={onSidebarLinkClick}
+            className="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors mb-4 text-slate-600 dark:text-slate-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/30 dark:hover:text-amber-400"
+          >
+            <Lightbulb size={18} /> معمل الأخطاء الشائعة
           </Link>
 
           {/* Books accordion */}
@@ -403,6 +414,12 @@ export const MasterLayout = () => {
               className="w-full h-full"
             >
               <Outlet />
+              {currentBook && currentChapter && (
+                <ChapterSources
+                  bookId={currentBook.id}
+                  chapterId={currentChapter.id}
+                />
+              )}
             </motion.div>
           </AnimatePresence>
         </main>
