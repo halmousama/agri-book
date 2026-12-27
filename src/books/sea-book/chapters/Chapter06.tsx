@@ -28,7 +28,7 @@ export default function Chapter06() {
       <hr className="my-8" />
 
       <div
-        className="prose prose-slate dark:prose-invert max-w-none
+        className="prose prose-slate dark:prose-invert max-w-none min-w-0 overflow-x-auto
         prose-headings:scroll-mt-20
         prose-h1:text-3xl prose-h1:font-extrabold prose-h1:text-slate-900 dark:prose-h1:text-slate-100 prose-h1:border-b prose-h1:border-slate-200 dark:prose-h1:border-slate-700 prose-h1:pb-4 prose-h1:mb-6
         prose-h2:text-2xl prose-h2:font-bold prose-h2:text-slate-800 dark:prose-h2:text-slate-200 prose-h2:border-b prose-h2:border-slate-100 dark:prose-h2:border-slate-800 prose-h2:pb-2 prose-h2:mb-4

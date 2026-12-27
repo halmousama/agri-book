@@ -1,17 +1,38 @@
 import { useState } from "react";
-import { Sun, Eye, EyeOff, AlertTriangle, CheckCircle, Info } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Sun, Eye, EyeOff, AlertTriangle, CheckCircle } from "lucide-react";
+import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 
 export const PolarizedGlassesSim = () => {
   const [isPolarized, setIsPolarized] = useState(false);
-  const [sunAngle, setSunAngle] = useState(45);
+  const [elevation, setElevation] = useState(45);
 
-  const glareIntensity = Math.abs(45 - sunAngle) < 15 ? 0.9 : Math.abs(45 - sunAngle) < 30 ? 0.6 : 0.3;
-  const visibility = isPolarized ? "واضح — الأسماك مرئية" : "مبهور — لا ترى شيئاً تحت السطح";
-  const visibilityColor = isPolarized ? "text-emerald-700 bg-emerald-50 border-emerald-300" : "text-rose-700 bg-rose-50 border-rose-300";
+  // شدة الوهج المنعكس ترتفع كلما انخفضت الشمس (زاوية سقوط قريبة من الأفق)
+  const glareIntensity = Math.min(0.95, 0.22 + 0.75 * Math.exp(-elevation / 28));
+
+  // زاوية بروستر للماء: tan(θB) ≈ 1.33 ⇒ θB ≈ 53° عن العمود ⇒ ارتفاع ≈ 37°
+  // درجة الاستقطاب تبلغ ذروتها قرب ~37°، لا شدة الضوء
+  const polarizationDegree = 0.15 + 0.85 * Math.exp(-Math.pow((elevation - 37) / 18, 2));
+
+  // الوهج الفعّال الذي يصل للعين بعد النظارة (تحجب المكوّن الأفقي المستقطب)
+  const effectiveGlare = isPolarized ? glareIntensity * (1 - polarizationDegree * 0.9) : glareIntensity;
+
+  const visibility = effectiveGlare < 0.35
+    ? "واضح — الأسماك مرئية"
+    : effectiveGlare < 0.6
+      ? "متوسط — تفاصيل جزئية"
+      : "مبهور — لا ترى ما تحت السطح";
+  const visibilityColor = effectiveGlare < 0.35
+    ? "text-emerald-700 bg-emerald-50 border-emerald-300"
+    : effectiveGlare < 0.6
+      ? "text-amber-700 bg-amber-50 border-amber-300"
+      : "text-rose-700 bg-rose-50 border-rose-300";
+
+  const statusText = isPolarized
+    ? (effectiveGlare > 0.6 ? "مستقطب — وهج متبقٍ" : "مستقطب — رؤية أفضل")
+    : "بدون استقطاب — وهج قوي";
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-blue-200 dark:border-blue-700/30 my-10 font-cairo relative">
@@ -31,7 +52,7 @@ export const PolarizedGlassesSim = () => {
             </div>
           </div>
           <div className={cn("px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition-all", visibilityColor)}>
-            {isPolarized ? "👓 مستقطب — رؤية واضحة" : "😎 بدون استقطاب — وهج قوي"}
+            {statusText}
           </div>
         </div>
 
@@ -55,8 +76,8 @@ export const PolarizedGlassesSim = () => {
                 <circle cx={180} cy={25} r={12} fill="#fbbf24" />
                 <motion.line
                   x1={180} y1={25}
-                  x2={180 + Math.sin(sunAngle * Math.PI / 180) * 50}
-                  y2={25 + Math.cos(sunAngle * Math.PI / 180) * 50}
+                  x2={180 + Math.cos(elevation * Math.PI / 180) * 60}
+                  y2={25 + Math.sin(elevation * Math.PI / 180) * 60}
                   stroke="#fbbf24"
                   strokeWidth={2}
                   strokeDasharray="4 4"
@@ -75,9 +96,9 @@ export const PolarizedGlassesSim = () => {
                   transition={{ duration: 1.5, repeat: Infinity, repeatType: "reverse" }}
                 />
 
-                <rect x="0" y="72" width="240" height="128" fill={isPolarized ? "#1e3a5f" : "#475569"} opacity={isPolarized ? 0.3 : 0.6} />
+                <rect x="0" y="72" width="240" height="128" fill={effectiveGlare < 0.4 ? "#1e3a5f" : "#475569"} opacity={effectiveGlare < 0.4 ? 0.3 : 0.6} />
 
-                {isPolarized && (
+                {effectiveGlare < 0.65 && (
                   <motion.g initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}>
                     <text x="60" y="100" fontSize="12">🐟</text>
                     <text x="140" y="120" fontSize="14">🐠</text>
@@ -95,17 +116,17 @@ export const PolarizedGlassesSim = () => {
                   </motion.g>
                 )}
 
-                {!isPolarized && glareIntensity > 0.3 && (
+                {effectiveGlare > 0.25 && (
                   <motion.g animate={{ opacity: [0.7, 1, 0.7] }} transition={{ duration: 1, repeat: Infinity }}>
-                    <rect x="0" y="72" width="240" height="128" fill="white" opacity={glareIntensity * 0.5} rx="2" />
+                    <rect x="0" y="72" width="240" height="128" fill="white" opacity={effectiveGlare * 0.5} rx="2" />
                     {Array.from({ length: 5 }).map((_, i) => (
-                      <line key={i} x1={20 + i * 45} y1={75} x2={10 + i * 50} y2={130} stroke="white" strokeWidth={1} opacity={0.6 + glareIntensity * 0.4} />
+                      <line key={i} x1={20 + i * 45} y1={75} x2={10 + i * 50} y2={130} stroke="white" strokeWidth={1} opacity={0.4 + effectiveGlare * 0.5} />
                     ))}
                   </motion.g>
                 )}
 
                 <text x="120" y="185" fontSize="7" textAnchor="middle" fill="#93c5fd">
-                  {isPolarized ? "رؤية تحت السطح — الأسماك ظاهرة" : "وهج الشمس يحجب الرؤية تحت الماء"}
+                  {effectiveGlare < 0.6 ? "رؤية أفضل تحت السطح — الأسماك ظاهرة" : "وهج الشمس يحجب الرؤية تحت الماء"}
                 </text>
               </svg>
             </div>
@@ -126,27 +147,30 @@ export const PolarizedGlassesSim = () => {
 
           <div className="flex-1 min-w-0 space-y-4">
             <Slider
-              label="زاوية الشمس (°)"
-              value={sunAngle}
+              label="ارتفاع الشمس عن الأفق (°)"
+              value={elevation}
               min={0}
               max={90}
               unit="°"
               color="amber"
-              onChange={(e) => setSunAngle(Number(e.target.value))}
+              onChange={(e) => setElevation(Number(e.target.value))}
             />
 
             <div className="space-y-2">
               <div className={cn("p-3 rounded-xl text-sm border-2", isPolarized ? "bg-emerald-50 border-emerald-200" : "bg-slate-50 border-slate-200")}>
                 <div className="flex items-center gap-2 font-bold text-slate-700">
                   {isPolarized ? <CheckCircle size={16} className="text-emerald-500" /> : <AlertTriangle size={16} className="text-amber-500" />}
-                  <span>{isPolarized ? "النظارة المستقطبة تعمل" : "النظارة المستقطبة غير مفعلة"}</span>
+                  <span>{isPolarized ? "النظارة المستقطبة مفعّلة" : "النظارة المستقطبة غير مفعّلة"}</span>
                 </div>
               </div>
 
-              <div className={cn("p-3 rounded-xl text-sm border-2", glareIntensity > 0.6 ? "bg-amber-50 border-amber-200" : "bg-blue-50 border-blue-200")}>
+              <div className={cn("p-3 rounded-xl text-sm border-2", effectiveGlare > 0.6 ? "bg-amber-50 border-amber-200" : "bg-blue-50 border-blue-200")}>
                 <div className="flex items-center gap-2 font-bold text-slate-700">
-                  <Sun size={16} className={glareIntensity > 0.6 ? "text-amber-500" : "text-blue-500"} />
-                  <span>شدة الوهج: {glareIntensity > 0.7 ? "🔥 قوي جداً" : glareIntensity > 0.5 ? "⚡ متوسط" : "💡 منخفض"}</span>
+                  <Sun size={16} className={effectiveGlare > 0.6 ? "text-amber-500" : "text-blue-500"} />
+                  <span>شدة الوهج {isPolarized ? "الفعّال" : ""}: {effectiveGlare > 0.6 ? "🔥 قوي" : effectiveGlare > 0.35 ? "⚡ متوسط" : "💡 منخفض"}</span>
+                </div>
+                <div className="text-xs text-slate-500 mt-1">
+                  درجة استقطاب الضوء المنعكس ≈ {Math.round(polarizationDegree * 100)}% (ذروتها قرب ارتفاع ~37°)
                 </div>
               </div>
             </div>
@@ -154,14 +178,13 @@ export const PolarizedGlassesSim = () => {
         </div>
 
         <div className="mt-6 space-y-3">
-          <Alert type={isPolarized ? "success" : "warning"} title={isPolarized ? "✅ رؤية واضحة تحت الماء" : "⚠️ الوهج يحجب الأسماك"}>
+          <Alert type={effectiveGlare < 0.6 ? "success" : "warning"} title={`${effectiveGlare < 0.6 ? "✅" : "⚠️"} ${visibility}`}>
             {isPolarized
-              ? "النظارة المستقطبة أزالت الوهج الناتج عن انعكاس الضوء على سطح الماء. الآن ترى الأسماك والشعاب بوضوح."
-              : "بدون النظارة المستقطبة، وهج الشمس المنعكس على سطح الماء يمنعك من رؤية ما تحت السطح. ارتدها لترى الأسماك!"}
+              ? "النظارة المستقطبة تحجب المكوّن الأفقي المستقطب من الضوء المنعكس فتقصّر الوهج الفعّال. الأثر يعتمد على زاوية الشمس وحالة السطح."
+              : "بدون النظارة المستقطبة، الوهج المنعكس على سطح الماء يحجب رؤيتك لما تحت السطح. ارتدها لتحسين الرؤية."}
           </Alert>
           <Alert type="info" title="💡 متى يكون الوهج أقوى؟">
-            تكون زاوية الشمس بين 30° و 60° هي الأسوأ للوهج (ذروتها عند 45°). في الصباح الباكر أو قبل الغروب، يكون الوهج أقل.
-            النظارات المستقطبة تفيد في كل الأوقات لكن فائدتها الأعظم عندما تكون الشمس في منتصف النهار.
+            شدة الوهج المنعكس تزداد كلما انخفضت الشمس عن الأفق (صباحاً متأخراً وقبل الغروب) لأن الانعكاس يقترب من زاوية الحكّ. أما <strong>درجة الاستقطاب</strong> فتبلغ ذروتها قرب زاوية بروستر للماء (≈53° عن العمود، أي ارتفاع ≈37°)؛ عندها تحجب النظارة النسبة الأكبر من الضوء المنعكس المستقطب. عند منتصف النهار تكون الشمس عالية والوهج في أدنى مستوياته أصلاً، لذلك تكون فائدة النظارة أقل ما تكون ظهراً. الأفضل عند اصطيادك وشمس منخفضة أمامك/خلفك: اجعلها خلفك إن أمكن.
           </Alert>
         </div>
       </div>

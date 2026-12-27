@@ -1,14 +1,14 @@
 import { useState } from "react";
-import { Waves, Fish, AlertTriangle, Info, Map } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Fish, Map } from "lucide-react";
+import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 
 const terrainZones = [
   { label: "شاطئ رملي", y: 40, fish: 0 },
-  { label: "حاجز مرجاني", y: 55, fish: 2 },
-  { label: "منحدر قاري", y: 70, fish: 3 },
+  { label: "حاجز صخري/مرجاني", y: 55, fish: 2 },
+  { label: "جرف محلي (Drop-off)", y: 70, fish: 3 },
   { label: "حفرة عميقة", y: 88, fish: 4 },
 ];
 
@@ -26,8 +26,8 @@ export const BathymetrySim = () => {
 
   const getDiagnosis = () => {
     const z = terrainZones[activeZone];
-    if (tideLevel < 25) return { type: "warning" as const, title: "مد منخفض — الجزر", msg: "الأسماك تبتعد عن الشاطئ. ركز على الحفر والقنوات العميقة. استثناء: الحبار والقرنيط ينشطان في الجزر." };
-    if (tideLevel > 75) return { type: "success" as const, title: "مد مرتفع — تغذية مثالية", msg: "المد العالي يجلب الغذاء للأسماك. وقت ممتاز للصيد قرب الشواطئ والمراجيح. السمك يدخل مع التيار ليتغذى." };
+    if (tideLevel < 25) return { type: "warning" as const, title: "مد منخفض — الجزر", msg: "الأسماك تبتعد عن الشاطئ. ركز على الحفر والقنوات العميقة. ملاحظة ميدانية: يذكر صيادون أن الحبار والقرنيط ينشطان في الجزر." };
+    if (tideLevel > 75) return { type: "success" as const, title: "مد مرتفع — قرب الذروة", msg: "المد العالي يغمر مناطق جديدة تجلب الطعام. لكن التيار يهدأ مؤقتاً عند ذروة المد (Slack)، فالأفضل عادة منتصف مراحل الحركة. جرّب قرب الشواطئ والصخور." };
     if (z.fish >= 3) return { type: "info" as const, title: `منطقة واعدة: ${z.label}`, msg: "المنحدرات والحفر العميقة ملاذ الأسماك الكبيرة. هذه النقاط تستحق التركيز في هذا الوقت." };
     return { type: "info" as const, title: `منطقة: ${z.label}`, msg: "المنطقة معتدلة. السمك موجود لكنه ليس في ذروة نشاطه. جرب تغيير العمق أو الطعم." };
   };
@@ -169,7 +169,7 @@ export const BathymetrySim = () => {
         <div className="mt-6 space-y-3">
           <Alert type={diag.type} title={diag.title}>{diag.msg}</Alert>
           <Alert type="info" title="💡 نصيحة الخبير">
-            تغيير المد بمقدار 1 متر يمكن أن يحرك السمك مئات الأمتار. ادرس خريطة الأعماق (Bathymetry) قبل كل رحلة.
+            تغيير منسوب المد قد يغيّر أماكن وقوف السمك ومسارات التيار بشكل ملحوظ. في المتوسط يبلغ المد عادة بضع عشرات من السنتيمترات، لكنه يزيد في مناطق مثل خليج قابس؛ ادرس خريطة الأعماق (Bathymetry) وجدول مد منطقتك قبل كل رحلة.
           </Alert>
         </div>
       </div>

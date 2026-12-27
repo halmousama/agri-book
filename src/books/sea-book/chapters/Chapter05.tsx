@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowLeft, BookOpen, Fish, Anchor, Ship } from "lucide-react";
+import { ArrowRight, ArrowLeft, Fish, Ship } from "lucide-react";
 import { Button } from "../../../common/components/ui/Button";
 import { MarineKnotsSim } from "../../../common/simulators/MarineKnotsSim";
 
@@ -14,13 +14,13 @@ export default function Chapter05() {
       </div>
 
       <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-slate-100 mb-6">
-        الملاحق: قاموس البحر، دليل الأسماك، والعقد البحرية
+        الملاحق: قاموس البحر، دليل الأسماك، وعقد الصيد الطرفية
       </h1>
 
       <div className="prose-custom">
         <p>
           هذا الفصل هو <strong>مرجعك السريع</strong> في الميدان. ثلاثة أقسام مستقلة:
-          قاموس للمصطلحات البحرية، دليل لأشهر أسماك تونس، ودليل تصويري لربط العقد البحرية.
+          قاموس للمصطلحات البحرية، دليل لأشهر أسماك تونس، ودليل مصوّر لعقد الصيد الطرفية (مع تحذير: عقد الربط البحرية كربطة الونش والمرساة شيء منفصل).
         </p>
 
         <h2>📖 القسم الأول: قاموس المصطلحات البحرية</h2>
@@ -48,17 +48,17 @@ export default function Chapter05() {
           <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
             <Ship size={18} className="text-blue-600 inline ml-2" />
             <strong className="text-slate-800 dark:text-slate-200">Swim Bladder:</strong>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">المثانة الهوائية — عضو السباحة في السمكة الذي يتأثر بالضغط الجوي.</p>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">المثانة الهوائية — عضو الطفو والتوازن في معظم الأسماك العظمية القاعية؛ التونة والإسقمري والقرش والشفنين لا تمتلكها.</p>
           </div>
           <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
             <Ship size={18} className="text-blue-600 inline ml-2" />
             <strong className="text-slate-800 dark:text-slate-200">Drop-off:</strong>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">منحدر قاري — انتقال مفاجئ من الماء الضحل إلى العميق. نقطة ساخنة.</p>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">جرف/انخفاض محلي — انتقال مفاجئ في عمق القاع (وليس «المنحدر القاري» الجيولوجي). نقطة ساخنة.</p>
           </div>
           <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
             <Ship size={18} className="text-blue-600 inline ml-2" />
             <strong className="text-slate-800 dark:text-slate-200">Trolling:</strong>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">الصيد بالجر — سحب الطعم خلف القارب بسرعة بطيئة.</p>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">الصيد بالجر — سحب الطعم خلف القارب بسرعة تُضبط حسب النوع والطعم (بطيئة عادة، وقد تكون أسرع للتونة والكنعد).</p>
           </div>
           <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800">
             <Ship size={18} className="text-blue-600 inline ml-2" />
@@ -92,11 +92,11 @@ export default function Chapter05() {
                 <td className="p-3 font-bold text-slate-800 dark:text-slate-200">القاروص (Sea Bass)</td>
                 <td className="p-3 text-slate-600 dark:text-slate-400">Dicentrarchus labrax</td>
                 <td className="p-3 text-slate-600 dark:text-slate-400">سردين، حبار، دود</td>
-                <td className="p-3"><span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] rounded-full font-bold">سبتمبر–ماي</span></td>
+                <td className="p-3"><span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] rounded-full font-bold">طوال السنة (ذروة الخريف–الربيع)</span></td>
               </tr>
               <tr className="bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-900/20">
-                <td className="p-3 font-bold text-slate-800 dark:text-slate-200">الكنعد (Jack)</td>
-                <td className="p-3 text-slate-600 dark:text-slate-400">Caranx spp.</td>
+                <td className="p-3 font-bold text-slate-800 dark:text-slate-200">الكنعد/الدراك (Greater Amberjack)</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">Seriola dumerili</td>
                 <td className="p-3 text-slate-600 dark:text-slate-400">سمك حي، إصبعيات لامعة</td>
                 <td className="p-3"><span className="px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] rounded-full font-bold">ماي–أكتوبر</span></td>
               </tr>
@@ -107,15 +107,21 @@ export default function Chapter05() {
                 <td className="p-3"><span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] rounded-full font-bold">طوال العام</span></td>
               </tr>
               <tr className="bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-900/20">
-                <td className="p-3 font-bold text-slate-800 dark:text-slate-200">الدنيز (Sea Bream)</td>
+                <td className="p-3 font-bold text-slate-800 dark:text-slate-200">الورقة/الوراطة (Sea Bream)</td>
                 <td className="p-3 text-slate-600 dark:text-slate-400">Sparus aurata</td>
                 <td className="p-3 text-slate-600 dark:text-slate-400">سردين، جمبري، بلح</td>
-                <td className="p-3"><span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] rounded-full font-bold">أكتوبر–أفريل</span></td>
+                <td className="p-3"><span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] rounded-full font-bold">سبتمبر–ديسمبر</span></td>
+              </tr>
+              <tr className="bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-900/20">
+                <td className="p-3 font-bold text-slate-800 dark:text-slate-200">الدنيس/الجغالي (Red Porgy)</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">Pagrus pagrus</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">حبار، جمبري، أخطبوط</td>
+                <td className="p-3"><span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] rounded-full font-bold">الربيع–الصيف</span></td>
               </tr>
               <tr className="bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-900/20">
                 <td className="p-3 font-bold text-slate-800 dark:text-slate-200">الحبار (Squid)</td>
                 <td className="p-3 text-slate-600 dark:text-slate-400">Loligo vulgaris</td>
-                <td className="p-3 text-slate-600 dark:text-slate-400">إصبعيات، جيج رأسي</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">إصبعيات (Jigs)، جيج رأسي (Vertical Jigging)</td>
                 <td className="p-3"><span className="px-2 py-0.5 bg-purple-100 text-purple-700 text-[10px] rounded-full font-bold">الخريف–الشتاء</span></td>
               </tr>
             </tbody>
@@ -129,13 +135,14 @@ export default function Chapter05() {
         </p>
         <p>
           <strong>الخرز المضيء (Glowing Beads):</strong> حبات صغيرة تشحنها بالضوء (مصباح الهاتف) ثم تطلق ضوءاً خافتاً تحت الماء.
-          فعالة جداً في الليل أو في المياه العميقة. ضع واحدة أو اثنتين فوق الصنارة مباشرة.
+          قد تساعد في الإضاءة المنخفضة والعمق المحدود؛ فالتوهج خافت ويتلاشى مع العمق ويحتاج شحناً قوياً. ضع واحدة أو اثنتين فوق الصنارة مباشرة.
         </p>
 
-        <h2>🪢 القسم الثالث: العقد البحرية</h2>
+        <h2>🪢 القسم الثالث: عقد الصيد الطرفية</h2>
         <p>
           العقدة الجيدة تفرق بين سمكة في اليد وسمكة "كانت في اليد". أقل من دقيقة تربط عقدة متقنة،
-          لكنها تحتاج تدريباً. هذا المحاكي سيعلمك العقدة الأكثر استخداماً: <strong>عقدة بالومار المحسّنة (Improved Clinch Knot)</strong>.
+          لكنها تحتاج تدريباً. هذا المحاكي يعلّمك <strong>عقدة الكلينش المحسّنة (Improved Clinch Knot)</strong> —
+          وهي غير عقدة بالومار (Palomar Knot)؛ خطوات بالومار وربطات أخرى مفصّلة في الفصل المرجعي.
         </p>
 
         <div className="my-12">
@@ -144,7 +151,7 @@ export default function Chapter05() {
 
         <div className="bg-amber-50 dark:bg-amber-900/30 border-r-4 border-amber-400 dark:border-amber-500 p-4 my-6">
           <strong>نصيحة ختامية عن العقد:</strong> بلل العقدة قبل الشد — دائماً. الماء يمنع الاحتكاك الذي يضعف الخيط.
-          اختبر العقدة قبل الرمي — اشد بقوة جافة. تدرب في البيت — اربط كل عقدة 10 مرات حتى تصبح حركة يديك تلقائية.
+          اختبر العقدة قبل الرمي — بعد أن تجف، اشدّها بشدّ حازم للتأكد أنها محكمة. تدرب في البيت — اربط كل عقدة 10 مرات حتى تصبح حركة يديك تلقائية.
           قص الأطراف بدقة — اترك 2-3 مم من الطرف بعد القص.
         </div>
 

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Ship, Waves, BookOpen, Compass, ArrowLeft } from "lucide-react";
+import { Ship, Waves, Compass, ArrowLeft } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "../../common/components/ui/Button";
 
@@ -26,8 +26,8 @@ export default function SeaBookIntro() {
         </h1>
 
         <p className="text-xl text-slate-300 max-w-2xl mx-auto leading-relaxed font-medium">
-          دليلك المتكامل لفهم البحر وعلوم الصيد — من قراءة المد والجزر إلى ربط
-          العقد البحرية.
+          دليلك المتكامل لفهم البحر وعلوم الصيد — من قراءة المد والجزر إلى إتقان
+          عقد الصيد الطرفية.
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl mx-auto mt-12">
@@ -43,7 +43,7 @@ export default function SeaBookIntro() {
             <h3 className="text-lg font-bold text-white mb-2">علوم الصيد</h3>
             <p className="text-sm text-slate-400 leading-relaxed">
               محاكيات تفاعلية للتضاريس البحرية، الطقس، النظارات المستقطبة،
-              والعقد البحرية.
+              وعقد الصيد.
             </p>
           </div>
         </div>
