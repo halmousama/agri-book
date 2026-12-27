@@ -1,27 +1,26 @@
-import { useState, useCallback, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Sun, Droplets, Flame, Gauge, Wind, Zap } from "lucide-react";
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { Sun, Droplets, Flame, Wind, Zap } from "lucide-react";
 
+// منحنى إشعاع مبسّط: معامل القدرة اللحظية من قدرة 5 ميجاوات
 const SUN_POSITIONS = [
-  { label: "فجر", value: 0, factor: 0.15 },
-  { label: "ظهر", value: 1, factor: 1.0 },
-  { label: "غسق", value: 2, factor: 0.4 },
+  { label: "فجر", value: 0, factor: 0.05 },
+  { label: "ظهر", value: 1, factor: 0.8 },
+  { label: "غسق", value: 2, factor: 0.2 },
   { label: "ليل", value: 3, factor: 0.0 },
 ];
 
-const SUN_POSITION_LABELS = SUN_POSITIONS.map((p) => p.label);
+const DAILY_SOLAR_KWH = 20000; // 5 ميجاوات × نحو 4–5 ساعات ذروة
 
 const EnergyWaterSim = () => {
-  const [sunPosition, setSunPosition] = useState(1); // 0=fajr, 1=noon, 2=dusk, 3=night
-  const [animalCount, setAnimalCount] = useState(30); // cows equivalent
+  const [sunPosition, setSunPosition] = useState(1); // 0=فجر, 1=ظهر, 2=غسق, 3=ليل
+  // 49 مكافئًا بقريًا ≈ 30 بقرة + 20 جملًا + 500 دجاجة (740 كجم روث/يوم)
+  const [animalCount, setAnimalCount] = useState(49);
   const [storageLevel, setStorageLevel] = useState(65); // water storage %
 
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
   const sunFactor = SUN_POSITIONS[sunPosition].factor;
-  const maxPower = 25000;
-  const powerOutput = Math.round(maxPower * sunFactor);
-  const solarPercentage = (sunFactor * 100);
+  const maxPower = 5000; // قدرة المحطة اللحظية (كيلوواط)
+  const powerOutput = Math.round(maxPower * sunFactor); // kW الآن
 
   // Biogas calculations
   const wastePerAnimal = 15; // kg/day per cow equivalent
@@ -32,22 +31,26 @@ const EnergyWaterSim = () => {
 
   // Water sources animation
   const waterSources = [
-    { name: "مطر", icon: "🌧️", pct: 15, color: "#3b82f6" },
-    { name: "بئر", icon: "⛰️", pct: 45, color: "#06b6d4" },
-    { name: "مكثفات جوية", icon: "🌊", pct: 10, color: "#0ea5e9" },
-    { name: "ماء معاد", icon: "🔄", pct: 30, color: "#22c55e" },
+    { name: "مطر (مجموع)", icon: "🌧️", pct: 2, color: "#3b82f6" },
+    { name: "بئر + تحلية", icon: "⛰️", pct: 85, color: "#06b6d4" },
+    { name: "مكثفات (شرب)", icon: "🌊", pct: 1, color: "#0ea5e9" },
+    { name: "ماء معاد", icon: "🔄", pct: 12, color: "#22c55e" },
   ];
 
   // What solar powers
   const solarLoads = [
     { name: "مضخات", value: 1200, unit: "kWh/يوم" },
-    { name: "تبريد", value: 800, unit: "kWh/يوم" },
-    { name: "إنارة", value: 300, unit: "kWh/يوم" },
+    { name: "تحلية", value: 2400, unit: "kWh/يوم" },
+    { name: "تبريد", value: 1100, unit: "kWh/يوم" },
+    { name: "أحواض", value: 900, unit: "kWh/يوم" },
+    { name: "إنارة", value: 400, unit: "kWh/يوم" },
     { name: "عقل رقمي", value: 100, unit: "kWh/يوم" },
+    { name: "مكثفات", value: 200, unit: "kWh/يوم" },
   ];
   const totalLoad = solarLoads.reduce((s, l) => s + l.value, 0);
 
-  const isSolarSufficient = powerOutput >= totalLoad;
+  // الموازنة اليومية (وليس القدرة اللحظية) تحدد الكفاية
+  const isSolarSufficient = DAILY_SOLAR_KWH >= totalLoad;
 
   const gaugeRotation = (powerOutput / maxPower) * 180;
 
@@ -166,7 +169,7 @@ const EnergyWaterSim = () => {
                     {powerOutput.toLocaleString()}
                   </text>
                   <text x="60" y="62" textAnchor="middle" fontSize="6" fill="#64748b">
-                    kWh/يوم
+                    kW الآن
                   </text>
                 </svg>
               </div>
@@ -197,7 +200,7 @@ const EnergyWaterSim = () => {
             </div>
 
             <div className="mt-3 p-2 bg-amber-50 dark:bg-amber-900/10 rounded-xl border border-amber-200 dark:border-amber-700/30">
-              <div className="text-[10px] text-slate-500 dark:text-slate-400">الإجمالي المستهلك</div>
+              <div className="text-[10px] text-slate-500 dark:text-slate-400">الإجمالي المستهلك · الطاقة الشمسية اليومية ~{DAILY_SOLAR_KWH.toLocaleString()} kWh</div>
               <div className="text-sm font-black font-mono text-slate-700 dark:text-slate-200">{totalLoad.toLocaleString()} kWh/يوم</div>
             </div>
           </div>
@@ -233,9 +236,6 @@ const EnergyWaterSim = () => {
                   const rad = (angle * Math.PI) / 180;
                   const sx = 100 + 55 * Math.cos(rad);
                   const sy = 90 + 55 * Math.sin(rad);
-
-                  const midX = (sx + 100) / 2 + (sx - 100) * 0.15;
-                  const midY = (sy + 90) / 2 + (sy - 90) * 0.15 - 8;
 
                   return (
                     <g key={src.name}>
@@ -330,7 +330,7 @@ const EnergyWaterSim = () => {
             {/* Animal waste input */}
             <div className="mb-4">
               <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block mb-1">
-                عدد الحيوانات (المكافئ البقري)
+                عدد الحيوانات (المكافئ البقري حسب الروث)
               </label>
               <input
                 type="range"
@@ -344,6 +344,9 @@ const EnergyWaterSim = () => {
                 <span>5</span>
                 <span className="font-bold text-slate-600 dark:text-slate-300">{animalCount}</span>
                 <span>100</span>
+              </div>
+              <div className="text-[9px] text-slate-500 mt-1">
+                49 ≈ 30 بقرة + 20 جملًا + 500 دجاجة (≈740 كجم روث/يوم)
               </div>
             </div>
 
@@ -406,12 +409,12 @@ const EnergyWaterSim = () => {
                 <div className="flex-1">
                   <h4 className="font-bold mb-1 text-lg">✅ نظام الطاقة متوازن</h4>
                   <div className="text-sm leading-relaxed font-medium opacity-90">
-                    الشمس في موقع {SUN_POSITIONS[sunPosition].label} تُنتج {powerOutput.toLocaleString()} kWh/يوم —
-                    يكفي لتشغيل جميع الأحمال ({totalLoad.toLocaleString()} kWh/يوم).
+                    الشمس في موقع {SUN_POSITIONS[sunPosition].label} تعطي قدرة لحظية {powerOutput.toLocaleString()} kW؛
+                    والطاقة اليومية التقديرية ~{DAILY_SOLAR_KWH.toLocaleString()} kWh/يوم، وهي تكفي لتشغيل جميع الأحمال ({totalLoad.toLocaleString()} kWh/يوم).
                     {sunPosition < 3
-                      ? " الطاقة الفائضة تُخزن في البطاريات لاستخدامها ليلاً."
-                      : " البطاريات تغذي المزرعة الآن."}
-                    {" "}الغاز الحيوي يُضيف {electricityFromBiogas} kWh/يوم إضافية.
+                      ? " الفائض يُخزن في البطاريات (~4 ميجاواط·ساعة) أو يُصدَّر للشبكة."
+                      : " ليلًا تغذي البطاريات الأحمال الأساسية (~3,000 kWh)."}
+                    {" "}الغاز الحيوي يُضيف {electricityFromBiogas} kWh/يوم للمناوبة الليلية والاحتياط.
                   </div>
                 </div>
               </div>
@@ -427,12 +430,12 @@ const EnergyWaterSim = () => {
                 <div className="flex-1">
                   <h4 className="font-bold mb-1 text-lg">⚠ طاقة محدودة</h4>
                   <div className="text-sm leading-relaxed font-medium opacity-90">
-                    الشمس في موقع {SUN_POSITIONS[sunPosition].label} تُنتج {powerOutput.toLocaleString()} kWh/يوم فقط،
-                    بينما الأحمال تحتاج {totalLoad.toLocaleString()} kWh/يوم.
-                    الغاز الحيوي يُغطي {electricityFromBiogas} kWh/يوم من العجز.
+                    الشمس في موقع {SUN_POSITIONS[sunPosition].label} تعطي قدرة لحظية {powerOutput.toLocaleString()} kW فقط.
+                    الموازنة اليومية تقديرية (~{DAILY_SOLAR_KWH.toLocaleString()} kWh/يوم) مقابل أحمال {totalLoad.toLocaleString()} kWh/يوم، لكن الطاقة اللحظية يجب أن تُخزن وتُدار بالبطاريات.
+                    الغاز الحيوي يُغطي {electricityFromBiogas} kWh/يوم من جزء من أحمال الليل.
                     {sunPosition === 3
-                      ? " البطاريات والغاز الحيوي يدعمان المزرعة خلال الليل."
-                      : " يُنصح باستخدام الطاقة الشمسية الفائضة لشحن البطاريات."}
+                      ? " في الليل تعتمد المزرعة على البطاريات والغاز الحيوي."
+                      : " يُنصح بشحن البطاريات من الفائض النهاري."}
                   </div>
                 </div>
               </div>
@@ -444,19 +447,19 @@ const EnergyWaterSim = () => {
             <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-700/30">
               <div className="text-[10px] font-bold text-blue-700 dark:text-blue-300 mb-1">💧 نصيحة مائية</div>
               <div className="text-[10px] text-slate-600 dark:text-slate-400">
-                حافظ على مستوى تخزين الماء فوق 40%. المكثفات الجوية تعمل بكفاءة في الفجر. أعد تدوير كل قطرة.
+                حافظ على مستوى تخزين الماء فوق 40%. المكثفات تكمل مياه الشرب فقط (أقل من 1%). أعد تدوير معظم الماء وعوّض الفاقد بالنتح/التبخر من البئر المحلَّى.
               </div>
             </div>
             <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-700/30">
               <div className="text-[10px] font-bold text-amber-700 dark:text-amber-300 mb-1">☀️ نصيحة طاقة</div>
               <div className="text-[10px] text-slate-600 dark:text-slate-400">
-                أوقات الظهر تولد 25,000 kWh/يوم. خزن الفائض في البطاريات. استخدم الغاز الحيوي ليلاً.
+                ذروة الإنتاج ~5 ميجاوات؛ الطاقة اليومية ~20,000–25,000 kWh. خزّن الفائض في البطاريات أو صدّره. استخدم الغاز الحيوي ليلًا.
               </div>
             </div>
             <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-200 dark:border-emerald-700/30">
               <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 mb-1">🔥 نصيحة غاز حيوي</div>
               <div className="text-[10px] text-slate-600 dark:text-slate-400">
-                {animalCount} حيوان تُنتج {biogasOutput} م³ غاز = {electricityFromBiogas} kWh/يوم. السماد العضوي الناتج مورد إضافي.
+                {animalCount} مكافئ بقري يُنتج {biogasOutput} م³ غاز = {electricityFromBiogas} kWh/يوم (بمعدل 0.045 م³/كجم و2 kWh/م³). الهاضوم (~70% كتلة) سماد مورد إضافي.
               </div>
             </div>
           </div>

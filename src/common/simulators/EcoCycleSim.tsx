@@ -14,15 +14,15 @@ const STEP_DATA: EcoNode[] = [
   { id: 3, icon: "💧", label: "مضخة ماء", description: "الكهرباء تشغل مضخة الماء الجوفي ومحطة التحلية" },
   { id: 4, icon: "🐟", label: "أحواض أسماك", description: "الماء يذهب إلى أحواض الأسماك حيث تعيش أسماك البلطي" },
   { id: 5, icon: "🐠", label: "فضلات أسماك", description: "الأسماك تنتج فضلات غنية بالأمونيا (سماد طبيعي)" },
-  { id: 6, icon: "🧫", label: "بكتيريا نافعة", description: "البكتيريا النافعة تحول الأمونيا إلى نترات — سماد سائل للنباتات" },
+  { id: 6, icon: "🧫", label: "بكتيريا نافعة", description: "بكتيريا النترتة تحوّل الأمونيا إلى نتريت (سام) ثم بكتيريا أخرى تحوّل النتريت إلى نترات — سماد للنباتات" },
   { id: 7, icon: "🌴", label: "ري النخيل", description: "الماء المحمل بالسماد يروي النخيل والخضروات" },
   { id: 8, icon: "🌿", label: "النباتات تنقي", description: "النباتات تمتص السماد وتنقي الماء بشكل طبيعي" },
-  { id: 9, icon: "💧", label: "ماء نظيف يعود", description: "الماء النظيف يعود إلى أحواض الأسماك في دورة مغلقة" },
-  { id: 10, icon: "🍂", label: "أوراق متساقطة", description: "أوراق النخيل المتساقطة تُجمع وتُحرق بلا أكسجين" },
+  { id: 9, icon: "💧", label: "ماء نظيف يعود", description: "الماء المنقّى يعود إلى أحواض الأسماك في دورة شبه مغلقة، مع تعويض الفاقد بالنتح والتبخر" },
+  { id: 10, icon: "🍂", label: "أوراق متساقطة", description: "أوراق النخيل المتساقطة تُجمع وتُعالج بالانحلال الحراري بمعزل عن الأكسجين (Pyrolysis)" },
   { id: 11, icon: "🔥", label: "بيوتشار", description: "البيوچار (الفحم الحيوي) يُخلط بالتربة لتحسين خصوبتها" },
   { id: 12, icon: "🌱", label: "تربة محسنة", description: "التربة المحسنة تنتج محاصيل أكثر وأفضل" },
   { id: 13, icon: "🥬", label: "خضروات", description: "الخضروات غير القابلة للتسويق تذهب ليرقات الجندي الأسود" },
-  { id: 14, icon: "🐛", label: "يرقات ← غذاء", description: "اليرقات تصبح علفًا بروتينيًا للأسماك والدواجن — وتستمر الدورة" },
+  { id: 14, icon: "🐛", label: "يرقات ← غذاء", description: "اليرقات تصبح علفًا بروتينيًا للأسماك والدواجن — وتستمر الدورة شبه المغلقة" },
 ];
 
 const NODE_RADIUS = 130;
@@ -44,6 +44,7 @@ const EcoCycleSim = () => {
   const totalSteps = STEP_DATA.length;
 
   const startCycle = useCallback(() => {
+    if (intervalRef.current) clearInterval(intervalRef.current);
     setIsPlaying(true);
     setActiveStep(1);
     setProgressPercent(0);
@@ -53,18 +54,21 @@ const EcoCycleSim = () => {
       step += 1;
       if (step > totalSteps) {
         if (intervalRef.current) clearInterval(intervalRef.current);
+        intervalRef.current = null;
         setIsPlaying(false);
         setActiveStep(null);
         setProgressPercent(100);
         return;
       }
       setActiveStep(step);
-      setProgressPercent(Math.round((step / totalSteps) * 100));
+      // لا تصل إلى 100% إلا عند اكتمال الدورة فعلاً
+      setProgressPercent(Math.round(((step - 1) / totalSteps) * 100));
     }, 2000);
-  }, []);
+  }, [totalSteps]);
 
   const reset = useCallback(() => {
     if (intervalRef.current) clearInterval(intervalRef.current);
+    intervalRef.current = null;
     setIsPlaying(false);
     setActiveStep(null);
     setProgressPercent(0);
@@ -75,10 +79,6 @@ const EcoCycleSim = () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
   }, []);
-
-  const activeDesc = activeStep
-    ? STEP_DATA[activeStep - 1].description
-    : "";
 
   return (
     <div className="my-8 rounded-2xl bg-slate-900/90 border border-amber-500/20 overflow-hidden shadow-2xl shadow-amber-900/20">
@@ -91,7 +91,7 @@ const EcoCycleSim = () => {
           </span>
         </div>
         <h3 className="text-sm font-bold text-white mt-1">
-          🌿 دورة المزرعة الحية — 14 خطوة في حلقة لا تنتهي
+          🌿 دورة المزرعة الحية — 14 خطوة في حلقة شبه مغلقة
         </h3>
       </div>
 
@@ -188,7 +188,7 @@ const EcoCycleSim = () => {
                 const angleB = (activeStep / totalSteps) * 360;
                 const from = polarToCartesian(CENTER_X, CENTER_Y, NODE_RADIUS, angleA);
                 const to = polarToCartesian(CENTER_X, CENTER_Y, NODE_RADIUS, angleB);
-                const t = ((pi / 5) + (performance.now() / 1000) * 0.3) % 1;
+                const t = (pi + 0.5) / 5.5;
                 const x = from.x + (to.x - from.x) * t;
                 const y = from.y + (to.y - from.y) * t;
                 return (
@@ -196,7 +196,7 @@ const EcoCycleSim = () => {
                     key={`particle-${pi}`}
                     cx={x}
                     cy={y}
-                    r={2 + Math.random() * 1.5}
+                    r={2 + (pi % 2)}
                     fill="#fbbf24"
                     opacity={0.7}
                   />
@@ -363,8 +363,8 @@ const EcoCycleSim = () => {
               className="p-4 rounded-xl bg-slate-800/60 border border-slate-700/50 text-xs text-slate-400"
             >
               {progressPercent >= 100
-                ? "✅ اكتملت الدورة! كل خطوة تخدم الخطوة التي بعدها، وكل شيء يعود إلى نقطة البداية."
-                : "▶️ اضغط 'تشغيل الدورة' لرؤية الخطوات الـ 14 في دورة المزرعة الحية المغلقة."}
+                ? "✅ اكتملت الدورة! كل خطوة تخدم الخطوة التي بعدها، ومعظم ما يخرج يعود إلى نقطة البداية وما لا يعود يُعوَّض."
+                : "▶️ اضغط 'تشغيل الدورة' لرؤية الخطوات الـ 14 في دورة المزرعة الحية شبه المغلقة."}
             </motion.div>
           )}
         </AnimatePresence>
@@ -376,7 +376,7 @@ const EcoCycleSim = () => {
             animate={{ opacity: 1, y: 0 }}
             className="mt-3 p-3 rounded-xl bg-emerald-900/30 border border-emerald-500/30 text-xs text-emerald-300"
           >
-            🌟 وهكذا، في دورة لا تنتهي. كل خطوة تخدم الخطوة التي بعدها، وكل شيء يعود إلى نقطة البداية. لا نفايات — كل شيء مورد!
+            🌟 وهكذا، في دورة شبه مغلقة لا تنتهي. كل خطوة تخدم الخطوة التي بعدها، ومعظم المخلفات تعود كمورد، وما يخرج من الحلقة (ماء بالنتح، ومنتجات مبيعة) يُعوَّض.
           </motion.div>
         )}
       </div>

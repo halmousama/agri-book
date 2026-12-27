@@ -23,7 +23,7 @@ const layers: LayerData[] = [
     plants: ["النخيل", "الزيتون", "الرمان", "التين", "التوت", "الحمضيات", "السدر", "اللوز"],
     functions: ["توفير الظل والمناخ المصغر", "إنتاج الفواكه والزيوت", "تثبيت التربة بجذور عميقة", "مصدر للأخشاب والسعف"],
     products: ["تمور فاخرة", "زيت زيتون", "فواكه طازجة", "حرير طبيعي", "عسل صحراوي"],
-    detail: "العمود الفقري للمزرعة — أشجار معمرة تزرع مرة وتعطي لعقود، وتخلق مناخًا مصغرًا يخفض حرارة التربة 10-15°م",
+    detail: "العمود الفقري للمزرعة — أشجار معمرة تزرع مرة وتعطي لعقود، وتخلق مناخًا مصغرًا يخفض حرارة التربة السطحية بعدة درجات (تُقاس ميدانيًا)",
   },
   {
     id: "ground",
@@ -31,10 +31,10 @@ const layers: LayerData[] = [
     emoji: "🌿",
     color: "#65a30d",
     lightColor: "#84cc16",
-    plants: ["الخضروات الورقية", "البقوليات", "الحبوب", "الأعلاف الخضراء", "الغطاء الأرضي"],
+    plants: ["الخضروات الورقية", "البقوليات", "الحبوب", "الأعلاف الخضراء", "المحاصيل الجذرية", "الغطاء الأرضي"],
     functions: ["مطبخ المزرعة اليومي", "تثبيت النيتروجين", "تغطية التربة وحمايتها", "إنتاج علف الحيوانات"],
-    products: ["خضروات طازجة يوميًا", "فول وعدس وحمص", "قمح وذرة", "برسيم وفصة"],
-    detail: "تحت ظل الأشجار — تطعم الإنسان والحيوان، وتغطي التربة وتحسن خصوبتها عبر الدورة الزراعية",
+    products: ["خضروات طازجة يوميًا", "فول وعدس وحمص", "قمح وذرة", "برسيم حجازي وبرسيم (نفل)", "جزر وبنجر وفجل وبطاطا وبصل وثوم"],
+    detail: "الخضروات الورقية والأعلاف تحت ظل خفيف، أما الحبوب فتحتاج مساحات مفتوحة مشمسة (لا تُزرع تحت الظل الكثيف). المحاصيل الجذرية تنمو في التربة وتُحصد من تحت الأرض.",
   },
   {
     id: "aquatic",
@@ -42,10 +42,10 @@ const layers: LayerData[] = [
     emoji: "💧",
     color: "#0891b2",
     lightColor: "#22d3ee",
-    plants: ["الطحالب (السبيرولينا)", "المحاصيل الجذرية", "النباتات المائية"],
-    functions: ["إنتاج الأكسجين للماء", "امتصاص الكربون", "مصدر بروتين أخضر", "تنقية مياه الأحواض"],
-    products: ["سبيرولينا (بروتين 70%)", "جزر وبنجر وفجل", "بطاطا وبصل وثوم"],
-    detail: "مصنع الأكسجين والبروتين الأخضر — الطحالب تمتص CO₂ وتضخ O₂، والمحاصيل الجذرية تخزن الغذاء تحت التربة",
+    plants: ["الطحالب الدقيقة", "السبيرولينا (سيانوبكتيريا)", "النباتات المائية"],
+    functions: ["إنتاج الأكسجين نهارًا فقط", "امتصاص الكربون", "مصدر بروتين أخضر", "تنقية جزئية لمياه الأحواض"],
+    products: ["سبيرولينا (60–70% بروتين من الوزن الجاف)", "نباتات مائية وأعلاف"],
+    detail: "أحواض مائية منفصلة عن محاصيل التربة — الطحالب تنتج الأكسجين نهارًا وتستهلكه ليلًا، لذا يلزم تهوية ومراقبة كثافة. السبيرولينا سيانوبكتيريا وليست طحلبًا حقيقيًا.",
   },
   {
     id: "service",
@@ -72,9 +72,10 @@ const PlantLayersSim = () => {
   const activeData = layers.find((l) => l.id === activeLayer)!;
 
   // Simulated diagnosis data (changes based on selected layer)
+  // مؤشرات تعليمية توضيحية (ليست قياسًا ميدانيًا): التنوع من 0 إلى 1 تقريبي وعمق الجذور مدى شائع
   const diversityIndex = activeLayer === "tree" ? "0.72" : activeLayer === "ground" ? "0.85" : activeLayer === "aquatic" ? "0.48" : "0.63";
   const canopyCoverage = activeLayer === "tree" ? "65%" : activeLayer === "ground" ? "40%" : activeLayer === "aquatic" ? "15%" : "25%";
-  const rootDepth = activeLayer === "tree" ? "2-8 م" : activeLayer === "ground" ? "0.3-1 م" : activeLayer === "aquatic" ? "0-0.5 م" : "0.5-2 م";
+  const rootDepth = activeLayer === "tree" ? "1–3 م (نخيل حتى ~4 م)" : activeLayer === "ground" ? "0.2–1.5 م" : activeLayer === "aquatic" ? "لا جذور (طحالب)" : "0.3–1.5 م";
 
   return (
     <div className="my-8 rounded-2xl bg-slate-900/90 border border-amber-500/20 overflow-hidden shadow-2xl shadow-amber-900/20">
@@ -320,7 +321,7 @@ const PlantLayersSim = () => {
               >
                 <div className="grid grid-cols-3 gap-3 mt-3 pt-3 border-t border-cyan-500/10">
                   <div className="p-2 rounded-lg bg-slate-900/50 border border-slate-700/30 text-center">
-                    <div className="text-[10px] text-slate-400">مؤشر التنوع</div>
+                    <div className="text-[10px] text-slate-400" title="مؤشر تعليمي توضيحي من 0 إلى 1، ليس مقياسًا ميدانيًا">مؤشر التنوع (توضيحي)</div>
                     <div className="text-sm font-bold text-emerald-400">{diversityIndex}</div>
                   </div>
                   <div className="p-2 rounded-lg bg-slate-900/50 border border-slate-700/30 text-center">
@@ -335,8 +336,8 @@ const PlantLayersSim = () => {
                 <div className="mt-2 p-2 rounded-lg bg-amber-900/20 border border-amber-500/20 text-center">
                   <p className="text-[10px] text-amber-300">
                     {activeLayer === "tree" && "🌳 غطاء شجري جيد — أضف نباتات خادمة لزيادة التنوع"}
-                    {activeLayer === "ground" && "🌿 تنوع ممتاز — استمر بالدورة الزراعية لتحسين التربة"}
-                    {activeLayer === "aquatic" && "💧 طبقة مائية نشطة — وسّع أحواض الطحالب لزيادة الإنتاج"}
+                    {activeLayer === "ground" && "🌿 تنوع جيد — استمر بالدورة الزراعية وزرع الحبوب في الشمس"}
+                    {activeLayer === "aquatic" && "💧 طبقة مائية نشطة — راقب الأكسجين ليلًا ولا تخلطها بمحاصيل التربة"}
                     {activeLayer === "service" && "🌸 نباتات خادمة قوية — زرعها حول كل حوض لحماية المحاصيل"}
                   </p>
                 </div>

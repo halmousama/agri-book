@@ -1,43 +1,45 @@
 import { useState, useCallback } from "react";
 import { motion } from "framer-motion";
 
+const sandParticles = Array.from({ length: 60 }, (_, i) => ({
+  id: i,
+  x: 5 + ((i * 37) % 90),
+  y: 50 + ((i * 23) % 45),
+  size: 2 + (i % 3),
+  delay: (i % 5) * 0.1,
+}));
+
+const biocharParticles = Array.from({ length: 30 }, (_, i) => ({
+  id: i,
+  x: 5 + ((i * 41) % 90),
+  y: 45 + ((i * 29) % 45),
+  size: 3 + (i % 4),
+  delay: (i % 5) * 0.1,
+}));
+
+const fungiParticles = Array.from({ length: 25 }, (_, i) => ({
+  id: i,
+  x: 5 + ((i * 43) % 90),
+  y: 40 + ((i * 31) % 50),
+  size: 2 + (i % 3),
+  delay: (i % 5) * 0.1,
+}));
+
+const wormParticles = Array.from({ length: 20 }, (_, i) => ({
+  id: i,
+  x: 5 + ((i * 47) % 90),
+  y: 30 + ((i * 19) % 60),
+  size: 3 + (i % 4),
+  delay: (i % 5) * 0.1,
+}));
+
 const SoilGenesisSim = () => {
   const [year, setYear] = useState(1);
 
-  const sandParticles = Array.from({ length: 60 }, (_, i) => ({
-    id: i,
-    x: 5 + Math.random() * 90,
-    y: 50 + Math.random() * 45,
-    size: 2 + Math.random() * 3,
-    delay: Math.random() * 0.5,
-  }));
-
-  const biocharParticles = Array.from({ length: 30 }, (_, i) => ({
-    id: i,
-    x: 5 + Math.random() * 90,
-    y: 45 + Math.random() * 45,
-    size: 3 + Math.random() * 4,
-    delay: Math.random() * 0.5,
-  }));
-
-  const fungiParticles = Array.from({ length: 25 }, (_, i) => ({
-    id: i,
-    x: 5 + Math.random() * 90,
-    y: 40 + Math.random() * 50,
-    size: 2 + Math.random() * 3,
-    delay: Math.random() * 0.5,
-  }));
-
-  const wormParticles = Array.from({ length: 20 }, (_, i) => ({
-    id: i,
-    x: 5 + Math.random() * 90,
-    y: 30 + Math.random() * 60,
-    size: 3 + Math.random() * 4,
-    delay: Math.random() * 0.5,
-  }));
-
   const waterRetention = Math.min(10 + (year - 1) * 17.5, 80);
-  const organicMatter = Math.min(0 + year * 1.0, 5);
+  // مادة عضوية تقديرية على مستوى الحقل: من ~0.2% إلى ~1.5% في 5 سنوات
+  // (الوصول إلى 3–5% يحتاج 10–20 سنة ومدخلات عضوية خارجية)
+  const organicMatter = Math.min(0.2 + year * 0.26, 1.5);
   const biocharActive = year >= 1;
   const fungiActive = year >= 1;
   const pioneerPlantsActive = year >= 2;
@@ -45,7 +47,6 @@ const SoilGenesisSim = () => {
   const coverCropActive = year >= 3;
 
   const soilColor = `hsl(${35 - year * 3}, ${30 + year * 5}%, ${70 - year * 7}%)`;
-  const surfacePlants = year >= 2;
 
   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setYear(Number(e.target.value));
@@ -151,14 +152,14 @@ const SoilGenesisSim = () => {
               {Array.from({ length: 8 + year * 3 }, (_, i) => (
                 <motion.path
                   key={`fungi-${i}`}
-                  d={`M${30 + Math.random() * 340},${150 + Math.random() * 120} Q${Math.random() * 400},${Math.random() * 300} ${Math.random() * 400},${Math.random() * 300}`}
+                  d={`M${30 + ((i * 73) % 340)},${150 + ((i * 37) % 120)} Q${(i * 97) % 400},${(i * 61) % 300} ${(i * 43) % 400},${(i * 29) % 300}`}
                   stroke="#a3e635"
-                  strokeWidth={0.5 + Math.random() * 1}
+                  strokeWidth={0.5 + (i % 3) * 0.4}
                   fill="none"
                   opacity={Math.min(0.6, year * 0.2)}
                   initial={{ pathLength: 0 }}
                   animate={{ pathLength: 1 }}
-                  transition={{ duration: 1, delay: Math.random() * 0.5 }}
+                  transition={{ duration: 1, delay: (i % 5) * 0.1 }}
                 />
               ))}
               {/* Fungi nodes */}
@@ -193,26 +194,26 @@ const SoilGenesisSim = () => {
                     x1={60 + i * 80}
                     y1={130}
                     x2={60 + i * 80}
-                    y2={100 - Math.random() * 20}
+                    y2={100 - ((i * 7) % 20)}
                     stroke="#4ade80"
                     strokeWidth="1.5"
                   />
                   {/* Leaves */}
                   <ellipse
                     cx={55 + i * 80}
-                    cy={105 - Math.random() * 15}
+                    cy={105 - ((i * 7) % 15)}
                     rx="5"
                     ry="3"
                     fill="#4ade80"
-                    transform={`rotate(-30, ${55 + i * 80}, ${105 - Math.random() * 15})`}
+                    transform={`rotate(-30, ${55 + i * 80}, ${105 - ((i * 7) % 15)})`}
                   />
                   <ellipse
                     cx={65 + i * 80}
-                    cy={110 - Math.random() * 15}
+                    cy={110 - ((i * 5) % 15)}
                     rx="5"
                     ry="3"
                     fill="#22c55e"
-                    transform={`rotate(30, ${65 + i * 80}, ${110 - Math.random() * 15})`}
+                    transform={`rotate(30, ${65 + i * 80}, ${110 - ((i * 5) % 15)})`}
                   />
                 </motion.g>
               ))}
@@ -293,7 +294,7 @@ const SoilGenesisSim = () => {
         </h4>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/50">
-            <div className="text-[10px] text-slate-500 mb-1">سعة الاحتفاظ بالماء</div>
+            <div className="text-[10px] text-slate-500 mb-1">سعة الاحتفاظ بالماء (توضيحي)</div>
             <div className="text-lg font-extrabold text-cyan-400">{waterRetention}%</div>
             <div className="w-full h-1.5 rounded-full bg-slate-700 mt-1 overflow-hidden">
               <motion.div
@@ -309,7 +310,7 @@ const SoilGenesisSim = () => {
             <div className="w-full h-1.5 rounded-full bg-slate-700 mt-1 overflow-hidden">
               <motion.div
                 className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-green-500"
-                animate={{ width: `${organicMatter * 20}%` }}
+                animate={{ width: `${(organicMatter / 5) * 100}%` }}
                 transition={{ duration: 0.5 }}
               />
             </div>
@@ -334,10 +335,16 @@ const SoilGenesisSim = () => {
           </div>
         </div>
 
+        <div className="mt-3 p-3 rounded-xl bg-slate-800/60 border border-slate-700/50 text-[11px] text-slate-300 leading-relaxed">
+          <strong className="text-slate-200">تركيب التربة التقديري (على مستوى الحقل):</strong>{" "}
+          رمل ~{Math.round(80 - year * 1.2)}% · طمي/طين ~{Math.round(4 + year * 1)}% · بيوچار 10–20 طن/هـ (جرعة تأسيسية في السنة الأولى) · مادة عضوية {organicMatter.toFixed(1)}%.
+          خلطة حفرة الغرس وحدها أغنى (نحو 60% رمل، 20% كومبوست، 10% بيوچار، 10% طمي بالحجم) ولا تُعمَّم على كامل الأرض.
+        </div>
+
         {/* Alert box */}
         {year === 1 && (
           <div className="mt-3 p-3 rounded-xl bg-amber-900/30 border border-amber-500/30 text-xs text-amber-300">
-            ⚠️ التربة لا تزال رملية. أضف البيوچار والفطريات الجذرية لبدء بناء البنية التحتية.
+            ⚠️ التربة لا تزال رملية. أضف البيوچار (10–20 طن/هـ في مناطق الجذور) والفطريات الجذرية لبدء بناء البنية التحتية.
           </div>
         )}
         {year === 3 && (
@@ -347,7 +354,7 @@ const SoilGenesisSim = () => {
         )}
         {year === 5 && (
           <div className="mt-3 p-3 rounded-xl bg-cyan-900/30 border border-cyan-500/30 text-xs text-cyan-300">
-            🌱 التربة حية! نسبة المادة العضوية تجاوزت 5% — أصبحت قادرة على دعم أشجار مثمرة معمرة.
+            🌱 التربة الحية بدأت! المادة العضوية بلغت نحو 1.5% في خمس سنوات (وليس 5%) — كافية لبدء أشجار معمرة في أحواض غرس محسّنة. الوصول إلى 3–5% على كامل الحقل يحتاج 10–20 سنة ومدخلات عضوية خارجية.
           </div>
         )}
       </div>

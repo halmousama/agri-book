@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 
 interface NodeData {
   id: string;
@@ -27,10 +27,8 @@ const edges = [
   { from: "trees", to: "waste" },
 ];
 
-const particles: { x: number; y: number }[] = [];
-for (let i = 0; i < 40; i++) {
-  particles.push({ x: 0, y: 0 });
-}
+const TOTAL_DURATION = 8000;
+const EDGE_DURATION = TOTAL_DURATION / edges.length;
 
 const CircularSymphonySim = () => {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -39,9 +37,6 @@ const CircularSymphonySim = () => {
   const animationRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
 
-  const totalDuration = 8000; // 8 seconds per full cycle
-  const edgeCount = edges.length;
-  const edgeDuration = totalDuration / edgeCount;
 
   useEffect(() => {
     if (!isPlaying) {
@@ -52,11 +47,12 @@ const CircularSymphonySim = () => {
     startTimeRef.current = performance.now();
     
     const animate = (time: number) => {
-      const elapsed = time - startTimeRef.current;
-      const p = (elapsed % totalDuration) / totalDuration;
+      const elapsed = Math.max(0, time - startTimeRef.current);
+      const p = (elapsed % TOTAL_DURATION) / TOTAL_DURATION;
       setProgress(p);
       
-      const currentEdge = Math.floor((elapsed % totalDuration) / edgeDuration);
+      const currentEdge =
+        Math.floor((elapsed % TOTAL_DURATION) / EDGE_DURATION) % edges.length;
       setActiveEdge(currentEdge);
 
       animationRef.current = requestAnimationFrame(animate);
@@ -86,13 +82,22 @@ const CircularSymphonySim = () => {
   };
 
   const getParticlePosition = () => {
-    if (activeEdge === null) return { x: nodes[0].x, y: nodes[0].y };
+    const fallback = { x: nodes[0].x, y: nodes[0].y };
+    if (
+      activeEdge === null ||
+      activeEdge < 0 ||
+      activeEdge >= edges.length
+    ) {
+      return fallback;
+    }
     
     const edge = edges[activeEdge];
-    const from = nodes.find((n) => n.id === edge.from)!;
-    const to = nodes.find((n) => n.id === edge.to)!;
+    if (!edge) return fallback;
+    const from = nodes.find((n) => n.id === edge.from);
+    const to = nodes.find((n) => n.id === edge.to);
+    if (!from || !to) return fallback;
     
-    const localProgress = ((progress * totalDuration) % edgeDuration) / edgeDuration;
+    const localProgress = ((progress * TOTAL_DURATION) % EDGE_DURATION) / EDGE_DURATION;
     const t = localProgress;
     
     const cx = (from.x + to.x) / 2;
@@ -132,8 +137,9 @@ const CircularSymphonySim = () => {
 
           {/* Connector lines */}
           {edges.map((edge, i) => {
-            const from = nodes.find((n) => n.id === edge.from)!;
-            const to = nodes.find((n) => n.id === edge.to)!;
+            const from = nodes.find((n) => n.id === edge.from);
+            const to = nodes.find((n) => n.id === edge.to);
+            if (!from || !to) return null;
             const isActive = activeEdge === i;
             
             return (
@@ -186,10 +192,12 @@ const CircularSymphonySim = () => {
 
           {/* Energy particles */}
           {isPlaying && Array.from({ length: 30 }).map((_, i) => {
-            const edgeIdx = i % edgeCount;
+            const edgeIdx = i % edges.length;
             const edge = edges[edgeIdx];
-            const from = nodes.find((n) => n.id === edge.from)!;
-            const to = nodes.find((n) => n.id === edge.to)!;
+            if (!edge) return null;
+            const from = nodes.find((n) => n.id === edge.from);
+            const to = nodes.find((n) => n.id === edge.to);
+            if (!from || !to) return null;
             const t = ((i / 30) * 8 + progress) % 1;
             const cx = (from.x + to.x) / 2;
             const cy = (from.y + to.y) / 2 - 30;
@@ -201,7 +209,7 @@ const CircularSymphonySim = () => {
                 key={`particle-${i}`}
                 cx={x}
                 cy={y}
-                r={2 + Math.random() * 2}
+                r={2 + (i % 3)}
                 fill={["#34d399", "#fbbf24", "#06b6d4", "#a855f7"][i % 4]}
                 opacity={0.8}
               />

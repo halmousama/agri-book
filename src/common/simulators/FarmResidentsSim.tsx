@@ -21,9 +21,9 @@ const animalGroups: AnimalGroup[] = [
     subtitle: "عمالقة السماد والطاقة",
     color: "#b45309",
     inputs: ["الأعلاف الخضراء", "التبن والقش", "الماء"],
-    outputs: ["الروث (10-20 كجم/يوم)", "الحليب", "الغاز الحيوي", "العجول واللحم"],
+    outputs: ["الروث (12–15 كجم/رأس/يوم)", "الحليب", "الغاز الحيوي", "العجول واللحم"],
     role: "العمود الفقري لخصوبة التربة ومصدر الطاقة الليلية عبر تحويل الروث إلى غاز حيوي",
-    connections: ["worms", "bsf", "fish"],
+    connections: ["bsf", "fish"],
   },
   {
     id: "rabbits",
@@ -33,8 +33,8 @@ const animalGroups: AnimalGroup[] = [
     color: "#d97706",
     inputs: ["الأعلاف الخضراء", "بقايا الخضار", "الماء"],
     outputs: ["فضلات غنية بالنيتروجين", "فراء فاخر", "لحم", "تربة مهواة"],
-    role: "مهندس تربة: يحفر الجحور فيقلب الرمال ويهويها، وفضلاته تسقط مباشرةً لتغذي الديدان",
-    connections: ["worms", "bsf"],
+    role: "مهندس تربة: يحفر الجحور فيقلب الرمال ويهوّيها، وفضلاته تسقط مباشرةً لتغذي الديدان",
+    connections: ["bsf"],
   },
   {
     id: "poultry",
@@ -44,8 +44,8 @@ const animalGroups: AnimalGroup[] = [
     color: "#ca8a04",
     inputs: ["الحبوب", "يرقات الحشرات", "مخلفات المطبخ", "البزاقات"],
     outputs: ["البيض", "اللحم", "روث غني بالنيتروجين", "تربة مخربشة"],
-    role: "جيش مكافحة الآفات: يأكل الحشرات وبذور الأعشاب ويخربش التربة السطحية ويهويها",
-    connections: ["bsf", "fish", "worms"],
+    role: "جيش مكافحة الآفات: يأكل الحشرات وبذور الأعشاب ويخربش التربة السطحية ويهوّيها",
+    connections: ["bsf", "fish"],
   },
   {
     id: "bsf",
@@ -54,7 +54,7 @@ const animalGroups: AnimalGroup[] = [
     subtitle: "مصانع البروتين",
     color: "#65a30d",
     inputs: ["مخلفات المطبخ", "بقايا المحاصيل", "الروث", "الورق والكرتون"],
-    outputs: ["بروتين للعلف (47%)", "السماد الدودي الفاخر", "الفراس السمادي"],
+    outputs: ["بروتين للعلف (40–47% وزنًا جافًا)", "السماد الدودي الفاخر", "الفراس السمادي"],
     role: "مصنع بروتين مصغر: يحول المخلفات العضوية إلى بروتين عالي الجودة وسماد فاخر في 14 يومًا",
     connections: ["poultry", "fish", "cattle"],
   },
@@ -67,7 +67,7 @@ const animalGroups: AnimalGroup[] = [
     inputs: ["يرقات الجندي الأسود", "ديدان الكومبوست", "الطحالب"],
     outputs: ["لحم سمكي أبيض", "ماء غني بالمغذيات", "نظام تنظيف القاع"],
     role: "منتج بروتين مائي: البلطي في الوسط والسلور في القاع، مياههما تروي وتخصب النباتات",
-    connections: ["poultry", "bsf", "worms"],
+    connections: ["poultry", "bsf"],
   },
   {
     id: "bees",
@@ -77,8 +77,19 @@ const animalGroups: AnimalGroup[] = [
     color: "#eab308",
     inputs: ["أزهار النباتات", "أوراق التوت", "رحيق الأشجار"],
     outputs: ["العسل", "الشمع", "الحرير الطبيعي", "تلقيح المحاصيل"],
-    role: "عامل التلقيح الأساسي: يضمن إنتاجية الأشجار المثمرة، وينتج العسل الفاخر والحرير الطبيعي",
+    role: "يلقّح الرمان والحمضيات واللوز ومعظم الفواكه وأشجار السدر والطلح، وينتج العسل والحرير. الزيتون والنخيل يُلقَّحان بالريح/يدويًا",
     connections: ["cattle", "poultry", "all"],
+  },
+  {
+    id: "goats",
+    emoji: "🐐",
+    title: "الماعز والأغنام",
+    subtitle: "المقلمون والمجزون",
+    color: "#a16207",
+    inputs: ["أعشاب وشجيرات", "أوراق تقليم", "ماء"],
+    outputs: ["الحليب واللحم", "الصوف", "روث للكومبوست", "تقليم طبيعي للغطاء"],
+    role: "رعي دوراني مُراقب تحت الأشجار؛ تحتاج حماية جذوع الأشجار الصغيرة من القضم، ولا تُترك ترعى بشكل جائر",
+    connections: ["cattle", "bsf"],
   },
 ];
 
@@ -88,7 +99,8 @@ const foodWebText = [
   { from: "🐇 فضلات الأرانب", arrow: "⬇️", to: "🐛 ديدان الكومبوست" },
   { from: "🐟 ماء الأحواض", arrow: "⬇️", to: "🌱 ري وتخصيب النباتات" },
   { from: "🐔 الدجاج في الحقول", arrow: "⬇️", to: "🌾 مكافحة آفات وتسميد" },
-  { from: "🐝 النحل", arrow: "⬇️", to: "🌸 تلقيح كل الأشجار" },
+  { from: "🐝 النحل", arrow: "⬇️", to: "🌸 تلقيح الفواكه الحشرية" },
+  { from: "🐐 الماعز والأغنام", arrow: "⬇️", to: "🌿 تقليم الغطاء وسماد" },
   { from: "🍃 مخلفات التقليم", arrow: "⬇️", to: "🐛 يرقات وديدان 🐐 الماعز" },
 ];
 
@@ -112,7 +124,7 @@ const FarmResidentsSim = () => {
           </span>
         </div>
         <h3 className="text-sm font-bold text-white mt-1">
-          🐄 سكان المزرعة — 6 وحدات وظيفية في نظام واحد
+          🐄 سكان المزرعة — 7 وحدات وظيفية في نظام واحد
         </h3>
       </div>
 
@@ -203,13 +215,24 @@ const FarmResidentsSim = () => {
                 <div className="text-[10px] text-cyan-400/70 uppercase tracking-wider mb-1">🔗 روابط مع وحدات أخرى</div>
                 <div className="flex flex-wrap gap-2 mt-1">
                   {selected.connections.map((conn) => {
-                    const linked = animalGroups.find((g) => g.id === conn || conn === "all");
+                    if (conn === "all") {
+                      return (
+                        <span
+                          key={conn}
+                          className="text-xs px-2 py-1 rounded-full bg-slate-700/50 text-slate-300 border border-slate-600/50"
+                        >
+                          🌐 جميع الوحدات
+                        </span>
+                      );
+                    }
+                    const linked = animalGroups.find((g) => g.id === conn);
+                    if (!linked) return null;
                     return (
                       <span
                         key={conn}
                         className="text-xs px-2 py-1 rounded-full bg-slate-700/50 text-slate-300 border border-slate-600/50"
                       >
-                        {conn === "all" ? "🌐 جميع الوحدات" : `${linked?.emoji} ${linked?.title}`}
+                        {linked.emoji} {linked.title}
                       </span>
                     );
                   })}
@@ -240,7 +263,7 @@ const FarmResidentsSim = () => {
             ))}
           </div>
           <div className="mt-3 p-2 rounded-lg bg-emerald-900/20 border border-emerald-500/20 text-center">
-            <p className="text-xs text-emerald-300">🔁 نظام الحلقات المغلقة: لا شيء يُهدر في هذه المزرعة، كل مخرج هو مدخل لشيء آخر</p>
+            <p className="text-xs text-emerald-300">🔁 نظام الحلقات شبه المغلقة: معظم المخلفات تعود كمورد، وما يخرج بالمنتجات أو النتح يُعوَّض</p>
           </div>
         </div>
       </div>

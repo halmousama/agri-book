@@ -1,27 +1,11 @@
 import { useState, useCallback, useEffect, useRef } from "react";
-import {
-  Shield,
-  Bug,
-  Search,
-  Leaf,
-  Timer,
-  AlertTriangle,
-  CheckCircle,
-  XCircle,
-  Eye,
-  Radio,
-  Drone,
-  Zap,
-  RotateCcw,
-  Star,
-} from "lucide-react";
+import { Shield, Search, Leaf, Timer, Radio, RotateCcw, Star } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
-import { Alert } from "../components/ui/Alert";
 
 /* ───── Types ───── */
 type PestType = "aphids" | "mildew" | "caterpillars" | "mealybugs" | "root_rot";
-type RemedyType = "neem" | "garlic" | "chili";
+type RemedyType = "neem" | "bt" | "bicarbonate" | "biocontrol";
 
 interface PestOutbreak {
   pest: PestType;
@@ -40,16 +24,17 @@ interface RoundResult {
 /* ───── Data ───── */
 const PEST_SCENARIOS: PestOutbreak[] = [
   { pest: "aphids", pestLabel: "حشرة المن", pestIcon: "🐜", correctRemedy: "neem", description: "حشرة المن تمتص عصارة الأوراق وتسبب تشوهها" },
-  { pest: "mildew", pestLabel: "البياض الدقيقي", pestIcon: "🍄", correctRemedy: "garlic", description: "فطر أبيض يغطي الأوراق ويمنع التمثيل الضوئي" },
-  { pest: "caterpillars", pestLabel: "اليرقات", pestIcon: "🐛", correctRemedy: "chili", description: "يرقات تأكل الأوراق وتحدث ثقوبًا في المحصول" },
+  { pest: "mildew", pestLabel: "البياض الدقيقي", pestIcon: "🍄", correctRemedy: "bicarbonate", description: "فطر أبيض يغطي الأوراق ويمنع التمثيل الضوئي" },
+  { pest: "caterpillars", pestLabel: "اليرقات", pestIcon: "🐛", correctRemedy: "bt", description: "يرقات تأكل الأوراق وتحدث ثقوبًا في المحصول" },
   { pest: "mealybugs", pestLabel: "البق الدقيقي", pestIcon: "🦟", correctRemedy: "neem", description: "حشرات صغيرة مغطاة بطبقة شمعية تمتص العصارة" },
-  { pest: "root_rot", pestLabel: "عفن الجذور", pestIcon: "🦠", correctRemedy: "garlic", description: "فطريات تصيب الجذور وتسبب ذبول النبات" },
+  { pest: "root_rot", pestLabel: "عفن الجذور", pestIcon: "🦠", correctRemedy: "biocontrol", description: "فطريات تصيب الجذور وتسبب ذبول النبات" },
 ];
 
 const REMEDY_META: Record<RemedyType, { label: string; icon: string; description: string }> = {
-  neem: { label: "النيم (مبيد حشري طبيعي)", icon: "🌿", description: "مستخلص شجرة النيم — يربك دورة حياة الحشرات" },
-  garlic: { label: "الثوم (مضاد فطري)", icon: "🧄", description: "مركبات كبريتية طبيعية مقاومة للفطريات والبكتيريا" },
-  chili: { label: "الفلفل الحار (طارد للحشرات)", icon: "🌶️", description: "الكابسايسين يطرد الحشرات ويمنع التغذي على الأوراق" },
+  neem: { label: "النيم (مبيد حيوي انتقائي)", icon: "🌿", description: "يُربك دورة حياة المن والبق؛ يُستخدم بحذر وسام للأسماك" },
+  bt: { label: "بكتيريا Bt (لليرقات)", icon: "🦠", description: "مبيد حيوي متخصص ليرقات حرشفية الأجنحة، آمن نسبيًا للأعداء" },
+  bicarbonate: { label: "بيكربونات البوتاسيوم", icon: "🧴", description: "رش وقائي موضعي للبياض الدقيقي؛ الأفضل مع تهوية وتقليم" },
+  biocontrol: { label: "إدارة حيوية وتربة", icon: "🌱", description: "تحسين الصرف والري وتقليل الرطوبة الزائدة وإضافة أحياء نافعة" },
 };
 
 const TOTAL_ROUNDS = 5;
@@ -76,13 +61,15 @@ export const FarmHealthSim = () => {
   const [lastAnswerCorrect, setLastAnswerCorrect] = useState<boolean | null>(null);
   const [showScanAnim, setShowScanAnim] = useState(false);
 
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const outbreakTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scanTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   /* Derived values */
   const shieldLevel = [preventionClean, preventionQuarantine, preventionNutrition].filter(Boolean).length;
+  // مؤشر تعليمي تقريبي 0–100 (ليس مقياس مناعة حقيقيًا)
   const immunityScore = Math.max(0, Math.min(100,
-    (shieldLevel / 3) * 30 + (preventionNutrition ? 10 : 0) + (isMonitoring ? 15 : 0) - (100 - score) * 0.1
+    shieldLevel * 15 + (isMonitoring ? 15 : 0) + score * 0.4
   ));
 
   const preventionActive = preventionClean || preventionQuarantine || preventionNutrition;
@@ -90,24 +77,11 @@ export const FarmHealthSim = () => {
   /* Cleanup timers on unmount */
   useEffect(() => {
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
+      if (timerRef.current) clearTimeout(timerRef.current);
       if (outbreakTimerRef.current) clearTimeout(outbreakTimerRef.current);
+      if (scanTimerRef.current) clearTimeout(scanTimerRef.current);
     };
   }, []);
-
-  /* Timer countdown during outbreak */
-  useEffect(() => {
-    if (gamePhase === "outbreak" && timeLeft > 0) {
-      timerRef.current = setInterval(() => {
-        setTimeLeft((t) => t - 1);
-      }, 1000);
-      return () => { if (timerRef.current) clearInterval(timerRef.current); };
-    }
-    if (gamePhase === "outbreak" && timeLeft === 0) {
-      /* Time's up — auto wrong answer */
-      handleAnswer(null);
-    }
-  }, [gamePhase, timeLeft]);
 
   /* Random pest outbreak */
   const triggerOutbreak = useCallback(() => {
@@ -125,7 +99,7 @@ export const FarmHealthSim = () => {
   const handleAnswer = useCallback((remedy: RemedyType | null) => {
     if (gamePhase !== "outbreak" || !currentPest) return;
 
-    if (timerRef.current) clearInterval(timerRef.current);
+    if (timerRef.current) clearTimeout(timerRef.current);
 
     const isCorrect = remedy === currentPest.correctRemedy;
     if (isCorrect) setScore((s) => s + 20);
@@ -150,13 +124,28 @@ export const FarmHealthSim = () => {
         setLastAnswerCorrect(null);
         setGamePhase("idle");
         setShowScanAnim(true);
-        setTimeout(() => {
+        if (scanTimerRef.current) clearTimeout(scanTimerRef.current);
+        scanTimerRef.current = setTimeout(() => {
           setShowScanAnim(false);
           triggerOutbreak();
         }, 2000);
       }
     }, 2000);
   }, [gamePhase, currentPest, currentRound, triggerOutbreak]);
+
+  /* Timer countdown during outbreak */
+  useEffect(() => {
+    if (gamePhase !== "outbreak") return;
+    timerRef.current = setTimeout(() => {
+      if (timeLeft <= 1) {
+        setTimeLeft(0);
+        handleAnswer(null);
+      } else {
+        setTimeLeft(timeLeft - 1);
+      }
+    }, 1000);
+    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+  }, [gamePhase, timeLeft, handleAnswer]);
 
   /* Start game */
   const startGame = useCallback(() => {
@@ -167,7 +156,8 @@ export const FarmHealthSim = () => {
     setLastAnswerCorrect(null);
     setGamePhase("idle");
     setShowScanAnim(true);
-    setTimeout(() => {
+    if (scanTimerRef.current) clearTimeout(scanTimerRef.current);
+    scanTimerRef.current = setTimeout(() => {
       setShowScanAnim(false);
       triggerOutbreak();
     }, 2000);
@@ -175,8 +165,9 @@ export const FarmHealthSim = () => {
 
   /* Reset entire sim */
   const resetSim = useCallback(() => {
-    if (timerRef.current) clearInterval(timerRef.current);
+    if (timerRef.current) clearTimeout(timerRef.current);
     if (outbreakTimerRef.current) clearTimeout(outbreakTimerRef.current);
+    if (scanTimerRef.current) clearTimeout(scanTimerRef.current);
     setPreventionClean(false);
     setPreventionQuarantine(false);
     setPreventionNutrition(false);
@@ -191,8 +182,6 @@ export const FarmHealthSim = () => {
     setLastAnswerCorrect(null);
     setShowScanAnim(false);
   }, []);
-
-  const isGameRunning = gamePhase === "outbreak" || gamePhase === "answered";
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-amber-200 dark:border-amber-700/30 my-10 font-cairo relative">
@@ -209,14 +198,14 @@ export const FarmHealthSim = () => {
             <span className="w-2 h-2 rounded-full bg-amber-500" />
             <span className="text-xs font-bold text-amber-400/80 tracking-wider uppercase">Farm Health Simulator</span>
           </div>
-          <h3 className="text-sm font-bold text-white mt-1">🛡️ النظام الصحي — مناعة المزرعة الطبيعية</h3>
+          <h3 className="text-sm font-bold text-white mt-1">🛡️ النظام الصحي — مؤشر الحماية التعليمي (تقريبي)</h3>
         </div>
 
         {/* ── Immunity Score Bar ── */}
         <div className="mt-5 mb-6 p-4 rounded-2xl bg-gradient-to-r from-slate-50 to-amber-50 dark:from-slate-800/80 dark:to-amber-900/20 border border-amber-200/50 dark:border-amber-700/30">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
-              <Shield size={14} className="text-amber-500" /> مناعة المزرعة
+              <Shield size={14} className="text-amber-500" /> مؤشر الحماية التعليمي (تقريبي)
             </span>
             <motion.span
               key={Math.round(immunityScore)}
@@ -227,6 +216,9 @@ export const FarmHealthSim = () => {
             >
               {Math.round(immunityScore)}%
             </motion.span>
+          </div>
+          <div className="text-[10px] text-slate-500 dark:text-slate-400 mb-1">
+            مؤشر توضيحي يجمع الوقاية والمراقبة ونتائج التحدي — وليس مقياس مناعة علميًا.
           </div>
           <div className="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
             <motion.div
@@ -247,7 +239,7 @@ export const FarmHealthSim = () => {
           <h4 className="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-3 flex items-center gap-1.5">
             <Shield size={14} /> خط الدفاع الأول: الوقاية
           </h4>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
             <button
               onClick={() => setPreventionClean((v) => !v)}
               className={cn(
@@ -380,7 +372,7 @@ export const FarmHealthSim = () => {
           {!gameStarted ? (
             <div className="text-center py-4">
               <p className="text-sm text-slate-500 dark:text-slate-400 mb-3">
-                اختبر قدرتك على حماية المزرعة! واجه 5 هجمات آفات واختر العلاج الطبيعي الصحيح.
+                اختبر قدرتك على حماية المزرعة! واجه 5 هجمات آفات واختر الإجراء المناسب ضمن الإدارة المتكاملة.
               </p>
               <button
                 onClick={startGame}
@@ -399,7 +391,7 @@ export const FarmHealthSim = () => {
                 النتيجة: {score} / 100
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
-                {score >= 80 ? "مزارع محترف! مناعتك قوية!" : score >= 60 ? "أداء جيد! واصل التعلم." : "حاول مرة أخرى لتحسين مناعتك."}
+                {score >= 80 ? "مزارع محترف! قراراتك سديدة!" : score >= 60 ? "أداء جيد! واصل التعلم." : "حاول مرة أخرى لتحسين قراراتك."}
               </p>
               <div className="flex flex-wrap gap-2 justify-center mb-4">
                 {roundResults.map((r, i) => (
@@ -490,9 +482,9 @@ export const FarmHealthSim = () => {
 
                     {/* Remedy cards */}
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-2 text-center">
-                      اختر العلاج الطبيعي المناسب:
+                      اختر الإجراء المناسب:
                     </p>
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                       {(Object.entries(REMEDY_META) as [RemedyType, typeof REMEDY_META[RemedyType]][]).map(([key, meta]) => (
                         <motion.button
                           key={key}
@@ -529,7 +521,7 @@ export const FarmHealthSim = () => {
                           ✅
                         </motion.span>
                         <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">إجابة صحيحة!</p>
-                        <p className="text-[11px] text-emerald-600/60">+20 نقطة — مناعة المزرعة قوية!</p>
+                        <p className="text-[11px] text-emerald-600/60">+20 نقطة — قرار مناسب!</p>
                       </div>
                     ) : (
                       <div>
@@ -540,9 +532,9 @@ export const FarmHealthSim = () => {
                         >
                           ❌
                         </motion.span>
-                        <p className="text-sm font-bold text-red-600 dark:text-red-400">إجابة خاطئة!</p>
+                        <p className="text-sm font-bold text-red-600 dark:text-red-400">قرار غير مناسب!</p>
                         <p className="text-[11px] text-red-600/60">
-                          العلاج الصحيح: {currentPest && (() => {
+                          الإجراء الصحيح: {currentPest && (() => {
                             const r = REMEDY_META[currentPest.correctRemedy];
                             return `${r.icon} ${r.label}`;
                           })()}
@@ -585,8 +577,8 @@ export const FarmHealthSim = () => {
         {/* ── Status summary during game ── */}
         {gameStarted && gamePhase !== "finished" && (
           <div className="bg-gradient-to-r from-amber-50 to-emerald-50 dark:from-amber-900/20 dark:to-emerald-900/20 border border-amber-200/50 dark:border-amber-700/30 rounded-xl p-2 text-center text-[10px] text-slate-500 dark:text-slate-400 font-bold shadow-sm">
-            🛡️ مناعة {Math.round(immunityScore)}% | 🎯 {score} نقطة | 🔄 جولة {currentRound + 1}/{TOTAL_ROUNDS}
-            {!preventionActive && " | ⚠ فعّل الوقاية لتعزيز المناعة"}
+            🛡️ مؤشر الحماية {Math.round(immunityScore)}% | 🎯 {score} نقطة | 🔄 جولة {currentRound + 1}/{TOTAL_ROUNDS}
+            {!preventionActive && " | ⚠ فعّل الوقاية لرفع المؤشر"}
           </div>
         )}
 

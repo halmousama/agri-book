@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 
 interface Faucet {
   id: string;
@@ -22,7 +22,6 @@ const RevenueFaucetsSim = () => {
   const [faucets, setFaucets] = useState<Faucet[]>(initialFaucets);
   const [tankLevel, setTankLevel] = useState(50);
   const [crashActive, setCrashActive] = useState(false);
-  const [animating, setAnimating] = useState(false);
 
   const totalFlow = faucets.filter(f => f.active).reduce((sum, f) => sum + f.flow, 0);
 
@@ -49,25 +48,14 @@ const RevenueFaucetsSim = () => {
   // Animate tank level based on active faucets
   useEffect(() => {
     const targetLevel = Math.min(20 + totalFlow * 1.3, 100);
-    setAnimating(true);
     const timer = setTimeout(() => {
       setTankLevel(targetLevel);
-      setAnimating(false);
     }, 100);
     return () => clearTimeout(timer);
   }, [totalFlow]);
 
   // Visual indicator
   const tankHeight = tankLevel;
-  const tankColor =
-    tankLevel > 80
-      ? "from-emerald-500 to-emerald-600"
-      : tankLevel > 50
-      ? "from-amber-400 to-amber-500"
-      : tankLevel > 30
-      ? "from-orange-400 to-orange-500"
-      : "from-red-400 to-red-500";
-
   return (
     <div className="my-8 rounded-2xl bg-slate-900/90 border border-amber-500/20 overflow-hidden shadow-2xl shadow-amber-900/20">
       {/* Header */}
@@ -290,7 +278,7 @@ const RevenueFaucetsSim = () => {
                 ))}
 
                 {/* Drip animations from active faucets */}
-                {faucets.filter(f => f.active).map((faucet) => (
+                {faucets.filter(f => f.active).map((faucet, fi) => (
                   <motion.circle
                     key={`drip-${faucet.id}`}
                     cx={40 + faucets.indexOf(faucet) * 25}
@@ -302,9 +290,9 @@ const RevenueFaucetsSim = () => {
                       opacity: [1, 0],
                     }}
                     transition={{
-                      duration: 2 + Math.random(),
+                      duration: 2 + (fi % 3),
                       repeat: Infinity,
-                      delay: Math.random() * 2,
+                      delay: (fi % 4) * 0.4,
                     }}
                   />
                 ))}

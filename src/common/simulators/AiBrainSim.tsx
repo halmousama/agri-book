@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface LogEntry {
@@ -10,24 +10,24 @@ interface LogEntry {
 const analyzeSteps: LogEntry[] = [
   { time: "13:00:01", text: "System ⚡ Querying ThingsBoard API...", type: "system" },
   { time: "13:00:02", text: "Fetching latest telemetry from Sector 4...", type: "info" },
-  { time: "13:00:03", text: "Soil moisture: 28% (threshold: 35%)", type: "warning" },
-  { time: "13:00:04", text: "Air temperature: 43.2°C at sensor #7", type: "info" },
-  { time: "13:00:05", text: "Querying Open-Meteo forecast API...", type: "info" },
-  { time: "13:00:06", text: "Forecast: temp peak at 14:30 (47°C)", type: "warning" },
-  { time: "13:00:07", text: "Loading farmOS history for Sector 4...", type: "info" },
-  { time: "13:00:08", text: "Last irrigation: 2026-05-12 18:00 (19h ago)", type: "info" },
-  { time: "13:00:09", text: "EVapotranspiration rate: 8.2mm/day", type: "info" },
-  { time: "13:00:10", text: "Running local LLM (llama3.2-farm-v1)...", type: "system" },
+  { time: "13:00:03", text: "Soil moisture: 28% of available water (target 50%, irrigation threshold 35%, alarm 30%)", type: "warning" },
+  { time: "13:00:04", text: "Air temperature: 41.0°C at station #7", type: "info" },
+  { time: "13:00:05", text: "Reading local weather-station forecast (optional Open-Meteo sync if online)...", type: "info" },
+  { time: "13:00:06", text: "Forecast: temp peak at 14:30 (47°C), no rain", type: "warning" },
+  { time: "13:00:07", text: "Loading farmOS history for Sector 4 (wheat, 0.25 ha)...", type: "info" },
+  { time: "13:00:08", text: "Last irrigation: 3 days ago (16:00)", type: "info" },
+  { time: "13:00:09", text: "Crop evapotranspiration (ETc): 8.2 mm/day", type: "info" },
+  { time: "13:00:10", text: "Running local LLM (phi-4-mini)...", type: "system" },
   { time: "13:00:11", text: "--- Reasoning ---", type: "system" },
-  { time: "13:00:12", text: "Input: moisture=28%, temp=43.2°C, forecast=47°C peak", type: "info" },
+  { time: "13:00:12", text: "Input: moisture=28%, temp=41.0°C, forecast=47°C peak, stage=grain filling", type: "info" },
   { time: "13:00:13", text: "Rule #1: Do NOT irrigate during peak heat (>40°C)", type: "info" },
-  { time: "13:00:14", text: "Rule #2: ETc loss at 47°C is 80% — water would evaporate", type: "info" },
-  { time: "13:00:15", text: "Rule #3: Plants are stressed → irrigating now causes shock", type: "info" },
-  { time: "13:00:16", text: "✅ Decision: DELAY irrigation until 18:00", type: "success" },
-  { time: "13:00:17", text: "Calculating optimal volume for 18:00 schedule...", type: "info" },
-  { time: "13:00:18", text: "Suggested volume: 2.4L/m² (based on VPD = 4.2kPa)", type: "info" },
+  { time: "13:00:14", text: "Rule #2: Midday evaporation losses are high; irrigate in late afternoon", type: "info" },
+  { time: "13:00:15", text: "Rule #3: Wheat at grain filling needs one last light irrigation before maturity", type: "info" },
+  { time: "13:00:16", text: "✅ Decision: DELAY irrigation until 16:00", type: "success" },
+  { time: "13:00:17", text: "Calculating volume from soil-water deficit for 0.25 ha...", type: "info" },
+  { time: "13:00:18", text: "Suggested volume: 2.4 mm = 24,000 L/ha → 6,000 L for 0.25 ha (VPD ~4.2 kPa)", type: "info" },
   { time: "13:00:19", text: "Saving decision to farmOS log...", type: "info" },
-  { time: "13:00:20", text: "✅ Analysis complete. Irrigation scheduled for 18:00.", type: "success" },
+  { time: "13:00:20", text: "✅ Analysis complete. Irrigation scheduled for 16:00.", type: "success" },
 ];
 
 const AiBrainSim = () => {
@@ -35,23 +35,35 @@ const AiBrainSim = () => {
   const [visibleLogs, setVisibleLogs] = useState<number>(0);
   const [showAlert, setShowAlert] = useState(true);
   const [irrigationScheduled, setIrrigationScheduled] = useState(false);
+  const runIdRef = useRef(0);
+
+  // إلغاء أي تشغيل جارٍ عند إزالة المكوّن
+  useEffect(() => {
+    return () => {
+      runIdRef.current += 1;
+    };
+  }, []);
 
   const startAnalysis = useCallback(async () => {
     if (isAnalyzing) return;
+    const runId = ++runIdRef.current;
     setIsAnalyzing(true);
     setVisibleLogs(0);
     setIrrigationScheduled(false);
 
     for (let i = 0; i < analyzeSteps.length; i++) {
       await new Promise((r) => setTimeout(r, 150 + Math.random() * 100));
+      if (runIdRef.current !== runId) return;
       setVisibleLogs(i + 1);
     }
 
+    if (runIdRef.current !== runId) return;
     setIsAnalyzing(false);
     setIrrigationScheduled(true);
   }, [isAnalyzing]);
 
   const reset = useCallback(() => {
+    runIdRef.current += 1;
     setIsAnalyzing(false);
     setVisibleLogs(0);
     setIrrigationScheduled(false);
@@ -104,14 +116,14 @@ const AiBrainSim = () => {
                   transition={{ duration: 0.5 }}
                 />
               </div>
-              <div className="text-[10px] mt-1 text-slate-500">الحد الأدنى: 35%</div>
+              <div className="text-[10px] mt-1 text-slate-500">الهدف 50% · عتبة الري 35% · عتبة الإنذار 30%</div>
             </div>
 
             {/* Temperature */}
             <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/50">
               <div className="flex justify-between items-center">
                 <span className="text-xs text-slate-400">حرارة الهواء</span>
-                <span className="text-lg font-extrabold text-orange-400">{showAlert ? '43.2°C' : '38.1°C'}</span>
+                <span className="text-lg font-extrabold text-orange-400">{showAlert ? '41.0°C' : '38.1°C'}</span>
               </div>
             </div>
 
@@ -130,7 +142,7 @@ const AiBrainSim = () => {
                   </div>
                   <div className="text-[11px] text-red-300 mt-1 leading-relaxed">
                     رطوبة القطاع 4: 28% عند 13:00<br />
-                    تجاوزت العتبة الآمنة (35%)
+                    أقل من عتبة الإنذار (30%) منذ ساعة
                   </div>
                 </motion.div>
               )}
@@ -148,7 +160,7 @@ const AiBrainSim = () => {
                     <span className="text-xs font-bold text-emerald-400">✅ تم الجدولة</span>
                   </div>
                   <div className="text-[11px] text-emerald-300 mt-1">
-                    الري المجدول: 18:00 — 2.4 لتر/م²
+                    الري المجدول: 16:00 — 2.4 مم (6,000 لتر لـ0.25 هكتار)
                   </div>
                 </motion.div>
               )}
@@ -165,13 +177,13 @@ const AiBrainSim = () => {
                 <div className="w-2.5 h-2.5 rounded-full bg-amber-500" />
                 <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
               </div>
-              <span className="text-[10px] font-bold text-slate-500">Ollama Terminal — llama3.2-farm-v1</span>
+              <span className="text-[10px] font-bold text-slate-500">Ollama Terminal — phi-4-mini</span>
             </div>
             <span className="text-[10px] text-slate-600">local</span>
           </div>
           <div className="p-4 font-mono text-[11px] leading-relaxed h-[280px] overflow-y-auto" dir="ltr">
             <div className="text-emerald-500 mb-2">
-              $ <span className="text-slate-400">ollama run llama3.2-farm-v1</span>
+              $ <span className="text-slate-400">ollama run phi-4-mini</span>
             </div>
             <div className="text-slate-500 mb-2">
               &gt; Analyzing sensor data from Sector 4...
@@ -251,7 +263,7 @@ const AiBrainSim = () => {
           </div>
           <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/50">
             <div className="text-[10px] text-slate-500 mb-1">٣. القرار</div>
-            <div className="text-xs text-slate-400">يسجل في farmOS ويُبلغ المزارع</div>
+            <div className="text-xs text-slate-400">قرار مقيّد بحدود المتحكم الحتمية، ويُسجل في farmOS</div>
           </div>
         </div>
         {!isAnalyzing && visibleLogs === 0 && (

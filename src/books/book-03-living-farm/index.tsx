@@ -1,17 +1,17 @@
 import { Link } from "react-router-dom";
-import { Sprout, Leaf, Sun, Droplets, Brain, DollarSign, ArrowLeft, Shield, Trees, Music } from "lucide-react";
+import { Sprout, Sun, Droplets, Brain, DollarSign, ArrowLeft, Shield, Trees, Music } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "../../common/components/ui/Button";
 
 const features = [
   { icon: Sprout, title: "التربة الحية", desc: "من الرمل إلى الذهب الأسود — رحلة تحويل الصحراء إلى تربة خصبة", color: "amber" },
-  { icon: Sun, title: "الطاقة النظيفة", desc: "الشمس كمحرك رئيسي — طاقة شمسية، غاز حيوي، ودورة مغلقة", color: "yellow" },
-  { icon: Droplets, title: "الماء المقدس", desc: "كل قطرة في حلقة مغلقة — تحلية، تكثيف، ري ذكي", color: "cyan" },
+  { icon: Sun, title: "الطاقة النظيفة", desc: "الشمس كمحرك رئيسي — طاقة شمسية، غاز حيوي، ودورة شبه مغلقة", color: "yellow" },
+  { icon: Droplets, title: "الماء المقدس", desc: "دورة ماء شبه مغلقة — تحلية، مياه معادة، ري ذكي", color: "cyan" },
   { icon: Trees, title: "التنوع الحيوي", desc: "جيش المزرعة الصامت — من البكتيريا إلى الأبقار، كل كائن له وظيفة", color: "emerald" },
-  { icon: Music, title: "السيمفونيات", desc: "حلقات مغلقة لا نفايات فيها — البروتين، الطاقة، والماء في دورة أبدية", color: "purple" },
+  { icon: Music, title: "السيمفونيات", desc: "حلقات شبه مغلقة — البروتين، الطاقة، والماء في دورة متجددة", color: "purple" },
   { icon: Shield, title: "الصحة المتكاملة", desc: "المزرعة كجسد حي — مناعة طبيعية بدون كيماويات", color: "rose" },
   { icon: Brain, title: "العقل الرقمي", desc: "Ollama + ThingsBoard + farmOS — ذكاء اصطناعي محلي يدير المزرعة", color: "blue" },
-  { icon: DollarSign, title: "الاقتصاد الحي", desc: "5 حنفيات دخل — من التمور إلى أرصدة الكربون والأكواخ السياحية", color: "green" },
+  { icon: DollarSign, title: "الاقتصاد الحي", desc: "5 حنفيات دخل — من التمور إلى أرصدة الكربون والسياحة البيئية", color: "green" },
 ];
 
 const colorMap: Record<string, string> = {
@@ -36,6 +36,7 @@ const chapterLinks = [
   { num: 8, title: "النظام الصحي", path: "/farm/book-03-living-farm/chapter08" },
   { num: 9, title: "العقل الرقمي", path: "/farm/book-03-living-farm/chapter09" },
   { num: 10, title: "المائدة وحنفية المال", path: "/farm/book-03-living-farm/chapter10" },
+  { num: 11, title: "الدليل المرجعي الشامل", path: "/farm/book-03-living-farm/chapter11" },
 ];
 
 export default function FarmBookIntro() {
@@ -123,16 +124,16 @@ export default function FarmBookIntro() {
         <div className="mt-12 p-6 rounded-2xl bg-gradient-to-r from-amber-500/10 via-emerald-500/10 to-amber-500/10 border border-amber-500/20 text-center max-w-3xl mx-auto">
           <div className="grid grid-cols-3 gap-6">
             <div>
-              <div className="text-2xl font-extrabold text-amber-400">10</div>
+              <div className="text-2xl font-extrabold text-amber-400">11</div>
               <div className="text-xs text-slate-400 mt-1">فصول</div>
             </div>
             <div>
-              <div className="text-2xl font-extrabold text-emerald-400">4</div>
+              <div className="text-2xl font-extrabold text-emerald-400">9</div>
               <div className="text-xs text-slate-400 mt-1">محاكيات تفاعلية</div>
             </div>
             <div>
               <div className="text-2xl font-extrabold text-amber-400">∞</div>
-              <div className="text-xs text-slate-400 mt-1">حلقة مغلقة</div>
+              <div className="text-xs text-slate-400 mt-1">حلقة شبه مغلقة</div>
             </div>
           </div>
         </div>
