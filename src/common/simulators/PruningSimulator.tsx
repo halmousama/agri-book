@@ -2,11 +2,9 @@ import { useState } from "react";
 import {
   Scissors,
   RefreshCw,
-  ArrowDown,
-  Sprout,
   TreePine,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Alert } from "../components/ui/Alert";
 
@@ -45,7 +43,7 @@ export const PruningSimulator = () => {
             animate={!isPruned ? { scale: [1, 1.02, 1] } : {}}
             transition={{ duration: 2, repeat: Infinity }}
           >
-            {isPruned ? "🟢 ثورة الفروع" : "🟡 دكتاتورية القمة"}
+            {isPruned ? "🟢 نمو جانبي متدرج" : "🟡 سيادة قمية"}
           </motion.div>
         </div>
 
@@ -152,7 +150,7 @@ export const PruningSimulator = () => {
                     fontWeight="bold"
                     transform="rotate(90, 125, 140)"
                   >
-                    Auxin (قمع!)
+                    Auxin (مثبط)
                   </text>
                 </g>
 
@@ -294,22 +292,23 @@ export const PruningSimulator = () => {
               {isPruned ? (
                 <Alert
                   type="success"
-                  title="✅ النتيجة: ثورة الفروع الجانبية"
+                  title="✅ النتيجة: نشاط البراعم الجانبية تدريجياً"
                 >
-                  بمجرد إزالة القمة، اختفى هرمون القمع (الأوكسين). استيقظت
-                  البراعم النائمة فوراً (بعد 24-48 ساعة) وانطلقت لتصبح فروعاً
-                  جديدة تحمل الثمار. الشجرة الآن مفتوحة القلب — الضوء والهواء
-                  يدخلان إلى جميع الأجزاء.
+                  قص القمة يقلل تثبيط الأوكسين للبراعم الجانبية، فتستيقظ تدريجياً
+                  خلال أيام إلى أسابيع حسب النوع والصنف والعمر والتوقيت، لا «فوراً
+                  بعد 24-48 ساعة» كقاعدة. عدد الفروع وقوتها يختلفان حسب الشجرة،
+                  والتقليم المفرط قد ينتج نمواً مائياً بلا ثمار. عند التوازن،
+                  يصبح قلب الشجرة أكثر انفتاحاً للضوء والهواء.
                 </Alert>
               ) : (
                 <Alert
                   type="info"
-                  title="ℹ الحالة: دكتاتورية القمة (سيادة قمية)"
+                  title="ℹ الحالة: سيادة قمية (Apical Dominance)"
                 >
-                  القمة النامية تفرز هرموناً (أوكسين — Auxin) ينزل للأسفل ويصدر
-                  أمراً صارماً للبراعم الجانبية: ابقوا نائمين! أنا فقط من ينمو.
-                  لذلك الشجرة تطول فقط ولا تتعرض. هذه ظاهرة تسمى السيادة القمية
-                  (Apical Dominance).
+                  القمة النامية تفرز الأوكسين الذي ينتقل للأسفل ويثبط البراعم
+                  الجانبية ضمن شبكة هرمونية متكاملة تشمل السيتوكينين والستراغولاكتونات
+                  (ليس «أمراً صارماً» مباشراً). لذلك تميل الشجرة للنمو الطولي
+                  وتأخر البراعم الجانبية. هذا يسمى السيادة القمية.
                 </Alert>
               )}
             </motion.div>
@@ -318,8 +317,8 @@ export const PruningSimulator = () => {
             <div className="bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-600 leading-relaxed">
               <strong className="text-slate-800">نصيحة هندسية:</strong> هذا
               المبدأ يستخدم لتشكيل أشجار الفاكهة (النظام الكأسي — Open Center)
-              وتكثيف شجيرات الزينة والريحان. التقليم يحول الشجرة من برج عمودي
-              إلى مظلة منتجة.
+              وتكثيف شجيرات الزينة والريحان، لكن الحاجة للتقليم ونظامه تختلفان
+              حسب النوع والصنف والغرض؛ والتقليم المفرط قد يضر.
             </div>
 
             {/* Quick stats */}
@@ -329,7 +328,7 @@ export const PruningSimulator = () => {
                   عدد الفروع
                 </div>
                 <div className="text-sm font-black font-mono text-emerald-600">
-                  {isPruned ? "4 فروع" : "1 فرع"}
+                  {isPruned ? "عدة فروع (تختلف)" : "فرع رئيسي واحد"}
                 </div>
               </div>
               <div className="bg-white rounded-xl border border-slate-200 p-2">

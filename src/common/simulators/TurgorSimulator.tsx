@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Droplets, AlertTriangle, CheckCircle, Sprout } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Droplets } from "lucide-react";
+import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
@@ -183,7 +183,7 @@ export const TurgorSimulator = () => {
                   انخفاض الماء يفقد الخلايا ضغطها، فتخضع النبتة للجاذبية وتنحني.
                   الفجوة العصارية تقلصت إلى {Math.round(vacuoleScale * 100)}% من حجمها الأقصى.
                   الثغور أغلقت، النتح توقف، النبتة في حالة إنقاذ ذاتي.
-                  اسقِ فوراً لاستعادة الانتصاب!
+                  افحص رطوبة التربة أولاً؛ إن كانت منخفضة فأعد الري (يفضل باكراً أو مساءً) لاستعادة الانتصاب.
                 </Alert>
               ) : isHealthy ? (
                 <Alert type="success" title={`✅ ضغط امتلاء ممتاز — نبتة منتصبة (${waterLevel}%)`}>

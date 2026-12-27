@@ -1,26 +1,19 @@
 import { useState } from "react";
 import {
   Beaker,
-  ArrowRight,
-  ArrowLeft,
-  AlertTriangle,
-  CheckCircle,
-  UtensilsCrossed,
-  Droplets,
-  RotateCcw,
-  RefreshCw,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 
 export const OsmosisSimulator = () => {
-  const rootSalt = 30;
-  const [soilSalt, setSoilSalt] = useState(10);
+  // مؤشر نسبي لتركيز محلول التربة (0-100) وليس ppm أو EC فعلياً
+  const rootSalt = 50;
+  const [soilSalt, setSoilSalt] = useState(20);
 
   const isBurn = soilSalt > rootSalt;
-  const isStarvation = soilSalt < 5;
+  const isStarvation = soilSalt < 10;
   const isEqual = Math.abs(soilSalt - rootSalt) < 2;
   const isOptimal = !isBurn && !isStarvation && !isEqual;
 
@@ -59,8 +52,8 @@ export const OsmosisSimulator = () => {
   };
   const status = getStatus();
 
-  const rootParticles = Math.floor(rootSalt / 2);
-  const soilParticles = Math.floor(soilSalt / 2);
+  const rootParticles = Math.round(rootSalt / 4);
+  const soilParticles = Math.round(soilSalt / 4);
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-blue-200 dark:border-blue-700/30 my-10 font-cairo relative">
@@ -79,7 +72,7 @@ export const OsmosisSimulator = () => {
                 ميزان الماء والغذاء — الخاصية الأسموزية
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                حركة الماء من التركيز المنخفض إلى المرتفع عبر الغشاء
+                حركة الماء من الجهد المائي الأعلى (التركيز الأقل) إلى الأقل عبر غشاء شبه منفذ
               </p>
             </div>
           </div>
@@ -146,7 +139,7 @@ export const OsmosisSimulator = () => {
                   transition={{ type: "spring", stiffness: 40, damping: 10 }}
                 />
                 <text x="50" y="250" textAnchor="middle" fontSize="7" fill="#1e40af" fontWeight="bold">
-                  {rootSalt} ppm
+                  مؤشر {rootSalt}
                 </text>
               </g>
 
@@ -158,20 +151,20 @@ export const OsmosisSimulator = () => {
                 </text>
               </g>
 
-              {/* ===== أيونات تعبر الغشاء ===== */}
-              {rootParticles > 0 && soilParticles > 0 && !isEqual && (
+              {/* ===== جزيئات الماء تعبر الغشاء (الأيونات لا تعبر بحرية) ===== */}
+              {!isEqual && (
                 <g>
                   {Array.from({ length: 3 }).map((_, i) => (
                     <motion.circle
-                      key={`ion-${i}`}
+                      key={`water-ion-${i}`}
                       r="3"
-                      fill={isBurn ? "#ef4444" : "#3b82f6"}
-                      opacity="0.5"
-                      initial={{ x: isBurn ? 145 : 115, y: 80 + i * 50 }}
+                      fill={isBurn ? "#f87171" : "#3b82f6"}
+                      opacity="0.6"
+                      initial={{ x: isBurn ? 112 : 148, y: 80 + i * 50 }}
                       animate={{
-                        x: isBurn ? [145, 115] : [115, 145],
+                        x: isBurn ? [112, 148] : [148, 112],
                         y: [80 + i * 50, 120 + i * 30],
-                        opacity: [0.5, 0],
+                        opacity: [0.6, 0],
                       }}
                       transition={{
                         duration: 2,
@@ -259,7 +252,7 @@ export const OsmosisSimulator = () => {
                   transition={{ type: "spring", stiffness: 40, damping: 10 }}
                 />
                 <text x="50" y="250" textAnchor="middle" fontSize="7" fill={isBurn ? "#dc2626" : "#1e40af"} fontWeight="bold">
-                  {soilSalt} ppm
+                  مؤشر {soilSalt}
                 </text>
               </g>
 
@@ -267,17 +260,17 @@ export const OsmosisSimulator = () => {
               <g transform="translate(10, 285)">
                 <rect x="0" y="0" width="240" height="28" rx="6" fill="white" opacity="0.9" stroke="#e2e8f0" strokeWidth="1" />
 
-                <text x="10" y="10" fontSize="5.5" fill="#64748b">تركيز الجذر</text>
-                <text x="10" y="21" fontSize="7" fontFamily="monospace" fill="#16a34a" fontWeight="bold">{rootSalt} ppm</text>
+                <text x="10" y="10" fontSize="5.5" fill="#64748b">مؤشر الجذر</text>
+                <text x="10" y="21" fontSize="7" fontFamily="monospace" fill="#16a34a" fontWeight="bold">{rootSalt}</text>
 
                 <text x="85" y="10" fontSize="5.5" fill="#64748b">اتجاه الماء</text>
                 <text x="85" y="21" fontSize="7" fontFamily="monospace" fill={isBurn ? "#dc2626" : "#059669"} fontWeight="bold">
                   {waterFlowLabel}
                 </text>
 
-                <text x="180" y="10" fontSize="5.5" fill="#64748b">تركيز التربة</text>
+                <text x="180" y="10" fontSize="5.5" fill="#64748b">مؤشر التربة</text>
                 <text x="180" y="21" fontSize="7" fontFamily="monospace" fill={isBurn ? "#dc2626" : "#d97706"} fontWeight="bold">
-                  {soilSalt} ppm
+                  {soilSalt}
                 </text>
               </g>
             </svg>
@@ -286,11 +279,11 @@ export const OsmosisSimulator = () => {
           {/* ===== لوحة التحكم ===== */}
           <div className="flex-1 space-y-3">
             <Slider
-              label="تركيز الأملاح في التربة"
+              label="مؤشر تركيز الأملاح في التربة (نسبي)"
               value={soilSalt}
               min={0}
-              max={60}
-              unit="ppm"
+              max={100}
+              unit=""
               color={
                 isBurn ? "rose" : isStarvation ? "amber" : "emerald"
               }
@@ -303,12 +296,12 @@ export const OsmosisSimulator = () => {
                 <div className="text-[10px] font-bold text-green-700">داخل الجذر</div>
                 <div className="text-xl font-black font-mono text-green-600">
                   {rootSalt}{" "}
-                  <span className="text-xs">ppm</span>
+                  <span className="text-xs">مؤشر</span>
                 </div>
                 <div className="w-full h-1.5 bg-green-200 rounded-full mt-1 overflow-hidden">
                   <motion.div
                     className="h-full bg-green-500 rounded-full"
-                    animate={{ width: `${(rootSalt / 60) * 100}%` }}
+                    animate={{ width: `${rootSalt}%` }}
                     transition={{ type: "spring", stiffness: 60 }}
                   />
                 </div>
@@ -331,7 +324,7 @@ export const OsmosisSimulator = () => {
                   )}
                 >
                   {soilSalt}{" "}
-                  <span className="text-xs">ppm</span>
+                  <span className="text-xs">مؤشر</span>
                 </div>
                 <div className="w-full h-1.5 bg-amber-200 rounded-full mt-1 overflow-hidden">
                   <motion.div
@@ -339,7 +332,7 @@ export const OsmosisSimulator = () => {
                       "h-full rounded-full",
                       isBurn ? "bg-red-500" : "bg-amber-500"
                     )}
-                    animate={{ width: `${(soilSalt / 60) * 100}%` }}
+                    animate={{ width: `${soilSalt}%` }}
                     transition={{ type: "spring", stiffness: 60 }}
                   />
                 </div>
@@ -353,23 +346,26 @@ export const OsmosisSimulator = () => {
                 <div className="flex-1 bg-amber-100 text-amber-800 rounded-lg p-1.5 text-center font-bold">
                   🟡 مجاعة
                   <br />
-                  <span className="text-[8px] font-normal">0-5</span>
+                  <span className="text-[8px] font-normal">0-10</span>
                 </div>
                 <div className="flex-1 bg-emerald-100 text-emerald-800 rounded-lg p-1.5 text-center font-bold">
                   🟢 مثالي
                   <br />
-                  <span className="text-[8px] font-normal">5-25</span>
+                  <span className="text-[8px] font-normal">10-48</span>
                 </div>
                 <div className="flex-1 bg-blue-100 text-blue-800 rounded-lg p-1.5 text-center font-bold">
-                  🔵 جيد
+                  🔵 توازن
                   <br />
-                  <span className="text-[8px] font-normal">25-30</span>
+                  <span className="text-[8px] font-normal">48-50</span>
                 </div>
                 <div className="flex-1 bg-red-100 text-red-800 rounded-lg p-1.5 text-center font-bold">
                   🔴 بلزمة
                   <br />
-                  <span className="text-[8px] font-normal">&gt;30</span>
+                  <span className="text-[8px] font-normal">&gt;50</span>
                 </div>
+              </div>
+              <div className="text-[9px] text-slate-400 mt-2">
+                القيم مؤشر نسبي توضيحي لتركيز محلول التربة، وليست ppm أو EC محددة.
               </div>
             </div>
 
@@ -380,31 +376,30 @@ export const OsmosisSimulator = () => {
               animate={{ opacity: 1, y: 0 }}
             >
               {isBurn ? (
-                <Alert type="danger" title="🚨 بلزمة (احتراق الجذور)!">
-                  تركيز التربة ({soilSalt} ppm) أعلى من الجذر ({rootSalt} ppm) —
-                  انقلاب خطير! الماء يخرج من الجذر إلى التربة بدلاً من الدخول.
-                  النبتة تذبل رغم أن التربة رطبة. هذا يحدث عند الإفراط في
-                  التسميد. الحل: اغسل التربة بماء عذب فوراً وقلل التسميد.
+                <Alert type="danger" title="🚨 بلزمة وإجهاد ملحي!">
+                  مؤشر تركيز التربة ({soilSalt}) أعلى من الجذر ({rootSalt}) —
+                  انقلاب في اتجاه الماء: يخرج من الجذر إلى محلول التربة الأكثر تركيزاً بدلاً من الدخول.
+                  النبتة تذبل رغم أن التربة رطبة (وقد يرافق ذلك سمية أيونية). هذا يحدث عند الإفراط في
+                  التسميد. الحل: أغسل التربة بماء عذب مع صرف جيد وقلل التسميد.
                 </Alert>
               ) : isStarvation ? (
-                <Alert type="warning" title="⚠ نقص غذاء (ماء فقط)">
-                  تركيز التربة ({soilSalt} ppm) منخفض جداً. الماء يدخل الجذر
-                  بكميات كبيرة (انتشار) لكنه خالٍ من الغذاء. النبتة ستنتفخ
-                  وتمتلئ ماءً (استسقاء) لكنها ستصفر لاحقاً من الجوع. أضف سماداً
-                  لرفع التركيز إلى 10-25 ppm.
+                <Alert type="warning" title="⚠ نقص غذاء (ماء فقير بالأملاح)">
+                  مؤشر تركيز التربة ({soilSalt}) منخفض جداً. الماء يدخل الجذر
+                  بفعل الأسموزية لكنه فقير بالأملاح المعدنية. قد تظهر أعراض نقص
+                  غذائي لاحقاً. ارفع خصوبة المحلول بسماد متوازن.
                 </Alert>
               ) : isEqual ? (
-                <Alert type="info" title="⚖️ توازن تام — امتصاص متوقف">
-                  تركيز الجذر = التربة ({rootSalt} ppm). لا يوجد فرق في التركيز،
-                  لذا لا توجد قوة دافعة لحركة الماء. الامتصاص توقف. لاستعادة
-                  الحركة، اضبط تركيز التربة ليصبح أقل من الجذر.
+                <Alert type="info" title="⚖️ توازن تقريبي — لا قوة دافعة">
+                  مؤشر الجذر = التربة ({rootSalt}). لا يوجد فرق تركيز كبير،
+                  لذا لا توجد قوة دافعة للأسموزية. في النبات الحقيقي يبقى النتح
+                  وضغط الخشب عاملين مهمين. لاستعادة حركة واضحة، اجعل تركيز التربة أقل من الجذر.
                 </Alert>
               ) : (
-                <Alert type="success" title="✅ توازن مثالي — امتصاص طبيعي!">
-                  تركيز التربة ({soilSalt} ppm) أقل من الجذر ({rootSalt} ppm).
-                  الماء ينتقل من التربة (تركيز منخفض) إلى الجذر (تركيز مرتفع)
-                  حاملاً معه العناصر الغذائية الذائبة. النبتة تتغذى وتشرب
-                  بكفاءة. هذا هو السر وراء التسميد المتوازن!
+                <Alert type="success" title="✅ توازن مثالي — امتصاص بالماء!">
+                  مؤشر التربة ({soilSalt}) أقل من الجذر ({rootSalt}).
+                  الماء ينتقل بالأسموزية من التربة إلى الجذر عبر الغشاء (قنوات الماء)،
+                  والأملاح المعدنية تدخل بشكل منفصل عبر نواقل متخصصة (الغشاء شبه المنفذ لا يعبرها بحرية).
+                  النبتة تشرب وتتغذى بكفاءة. هذا هو مبدأ التسميد المتوازن!
                 </Alert>
               )}
             </motion.div>
@@ -412,8 +407,8 @@ export const OsmosisSimulator = () => {
             {/* تلميح */}
             {isOptimal && (
               <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl p-2 text-center text-xs text-emerald-700 font-bold">
-                💡 الخاصية الأسموزية: الماء يتحرك دائماً من التركيز المنخفض
-                (تربة مخففة) إلى المرتفع (داخل الجذر) — وليس العكس!
+                💡 الخاصية الأسموزية: الماء يتحرك عبر الغشاء من الجهد المائي الأعلى
+                (التركيز الأقل) إلى الأقل؛ وفي النبات يتدخل الضغط أيضاً في تحديد الاتجاه.
               </div>
             )}
           </div>

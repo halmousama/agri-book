@@ -1,11 +1,6 @@
 import { useState } from "react";
 import {
-  Sun,
-  Wind,
-  Droplets,
   Zap,
-  AlertTriangle,
-  Activity,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
@@ -40,21 +35,24 @@ export const PhotosynthesisSimulator = () => {
   };
   const [light, setLight] = useState(50);
   const [water, setWater] = useState(70);
-  const [co2, setCo2] = useState(30);
+  // CO₂ بوحدة ppm: الهواء المحيط ≈400 ppm، والتدعيم في البيوت المحمية غالباً 700–1000 ppm
+  const [co2, setCo2] = useState(400);
 
-  const productionRate = Math.min(light, water, co2);
+  // تحويل ppm إلى مؤشر توفر نسبي (100% عند ≈1000 ppm)
+  const co2Availability = Math.min(100, (co2 / 1000) * 100);
+  const productionRate = Math.min(light, water, co2Availability);
 
-  let limitingFactor = { name: "", value: 0, color: "" };
+  let limitingFactor = { name: "", value: 0, color: "", display: "" };
   if (productionRate === light)
-    limitingFactor = { name: "الضوء", value: light, color: "text-yellow-500" };
+    limitingFactor = { name: "الضوء", value: light, color: "text-yellow-500", display: `${light}%` };
   else if (productionRate === water)
-    limitingFactor = { name: "الماء", value: water, color: "text-blue-500" };
+    limitingFactor = { name: "الماء", value: water, color: "text-blue-500", display: `${water}%` };
   else
-    limitingFactor = { name: "غاز CO₂", value: co2, color: "text-slate-500" };
+    limitingFactor = { name: "غاز CO₂", value: co2Availability, color: "text-slate-500", display: `${co2} ppm` };
 
   const wastedLight = light - productionRate;
   const wastedWater = water - productionRate;
-  const wastedCo2 = co2 - productionRate;
+  const wastedCo2 = co2Availability - productionRate;
 
   const animDuration = productionRate > 0 ? 200 / productionRate : 0;
   const isOperating = productionRate > 0;
@@ -81,7 +79,7 @@ export const PhotosynthesisSimulator = () => {
                 مفاعل التركيب الضوئي (قانون البرميل)
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                ضوء + ماء + CO₂ ← سكر + O₂
+                ضوء + ماء + CO₂ ← سكر + O₂ (نموذج توضيحي)
               </p>
             </div>
           </div>
@@ -219,7 +217,7 @@ export const PhotosynthesisSimulator = () => {
               </g>
 
               {/* CO2 from left */}
-              <g opacity={co2 / 100} className="transition-opacity duration-300">
+              <g opacity={co2Availability / 100} className="transition-opacity duration-300">
                 <motion.path
                   d="M20,140 L70,140"
                   stroke={C.co2}
@@ -240,7 +238,7 @@ export const PhotosynthesisSimulator = () => {
                   fill={C.co2}
                   fontWeight="bold"
                 >
-                  CO₂ {co2}%
+                  CO₂ {co2} ppm
                 </text>
               </g>
 
@@ -448,7 +446,7 @@ export const PhotosynthesisSimulator = () => {
               </g>
               <g transform="translate(205, 280)">
                 <text x="0" y="8" fontSize="6" fill={C.textMuted}>
-                  CO₂ {co2.toFixed(0)}%
+                  CO₂ {co2.toFixed(0)} ppm
                 </text>
                 <rect x="28" y="2" width="40" height="4" rx="2" fill={C.grid} />
                 <motion.rect
@@ -457,7 +455,7 @@ export const PhotosynthesisSimulator = () => {
                   height="4"
                   rx="2"
                   fill={C.co2}
-                  animate={{ width: `${(co2 / 100) * 40}px` }}
+                  animate={{ width: `${(co2Availability / 100) * 40}px` }}
                 />
                 {wastedCo2 > 0 && (
                   <text x="72" y="8" fontSize="5" fill={C.alertRed}>
@@ -480,12 +478,13 @@ export const PhotosynthesisSimulator = () => {
               onChange={(e) => setLight(Number(e.target.value))}
             />
             <Slider
-              label="هواء (CO₂)"
+              label="ثاني أكسيد الكربون (CO₂)"
               value={co2}
               min={0}
-              max={100}
-              unit="%"
-              color={co2 < 20 ? "rose" : "blue"}
+              max={1500}
+              step={50}
+              unit="ppm"
+              color={co2 < 300 ? "rose" : "blue"}
               onChange={(e) => setCo2(Number(e.target.value))}
             />
             <Slider
@@ -550,7 +549,7 @@ export const PhotosynthesisSimulator = () => {
                     limitingFactor.color.replace("text", "")
                   )}
                 >
-                  {limitingFactor.name} ({limitingFactor.value.toFixed(0)}%)
+                  {limitingFactor.name} ({limitingFactor.display})
                 </div>
               </div>
             </div>
@@ -567,7 +566,7 @@ export const PhotosynthesisSimulator = () => {
                   title="🔴 المصنع متوقف — عنق الزجاجة!"
                 >
                   حسب قانون ليبيج، الإنتاج يتوقف عند أضعف مورد.{" "}
-                  {limitingFactor.name} عند {limitingFactor.value.toFixed(0)}%
+                  {limitingFactor.name} عند {limitingFactor.display}
                   — هذا هو العنق الزجاجة. الإنتاج الفعلي{" "}
                   {Math.round(productionRate)}% فقط.{" "}
                   {wastedWater > 0 &&
@@ -580,7 +579,7 @@ export const PhotosynthesisSimulator = () => {
                   type="warning"
                   title={`🟡 عنق الزجاجة: نقص في ${limitingFactor.name}`}
                 >
-                  {limitingFactor.name} عند {limitingFactor.value.toFixed(0)}% —
+                  {limitingFactor.name} عند {limitingFactor.display} —
                   الإنتاج الفعلي {Math.round(productionRate)}%. المصنع يعمل
                   لكنه مقيد. ارفع مستوى {limitingFactor.name} لتحسين الإنتاج.{" "}
                   {wastedWater > 0 &&
@@ -593,10 +592,11 @@ export const PhotosynthesisSimulator = () => {
                   type="success"
                   title="✅ إنتاجية قصوى — توازن تام!"
                 >
-                  المصنع يعمل بكفاءة {Math.round(productionRate)}%! التوازن
-                  تام بين الضوء ({light.toFixed(0)}%)، CO₂ (
-                  {co2.toFixed(0)}%)، والماء ({water.toFixed(0)}%). كل الموارد
-                  تتحول إلى سكر يغذي الشجرة.
+                  المصنع يعمل بمؤشر {Math.round(productionRate)}% وفق هذا
+                  النموذج! التوازن بين الضوء ({light.toFixed(0)}%)،
+                  CO₂ ({co2.toFixed(0)} ppm)، والماء ({water.toFixed(0)}%)
+                  يسمح بتحويل معظم الموارد المتاحة إلى سكر. النموذج توضيحي
+                  والقيم نسبية.
                 </Alert>
               )}
             </motion.div>

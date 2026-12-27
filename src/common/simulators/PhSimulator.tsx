@@ -3,9 +3,6 @@ import {
   Beaker,
   Lock,
   Unlock,
-  AlertTriangle,
-  Droplets,
-  Sprout,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
@@ -15,16 +12,17 @@ import { Alert } from "../components/ui/Alert";
 export const PhSimulator = () => {
   const [ph, setPh] = useState(7.0);
 
-  const ironAvailability = ph > 7.5 ? 0 : ph > 7.0 ? 40 : 100;
-  const macroAvailability = ph >= 6.0 && ph <= 7.5 ? 100 : 60;
+  // منحنيات توفر مبسطة: لا يوجد pH تتوفر عنده جميع العناصر 100%
+  const ironAvailability = Math.max(5, Math.min(100, 100 - Math.max(0, ph - 6.5) * 40));
+  const macroAvailability =
+    ph < 5.5 ? 50 : ph < 6.0 ? 80 : ph <= 7.0 ? 100 : ph <= 7.5 ? 85 : ph <= 8.0 ? 65 : 45;
 
-  const leafBaseColor = ironAvailability === 0 ? "#fef08a" : "#16a34a";
+  const leafBaseColor = ironAvailability < 50 ? "#fef08a" : ironAvailability < 75 ? "#bef264" : "#16a34a";
   const veinColor = "#166534";
 
   const isPrecipitated = ph > 7.5;
   const isAcidic = ph < 5.5;
-  const isOptimal = ph >= 6.0 && ph <= 7.5;
-  const isWarning = (ph > 7.0 && ph <= 7.5) || (ph >= 5.5 && ph < 6.0);
+  const isOptimal = ph >= 6.0 && ph <= 7.0;
 
   const statusColor = isPrecipitated
     ? "bg-red-100 text-red-700 border-red-300"
@@ -38,7 +36,7 @@ export const PhSimulator = () => {
     : isAcidic
       ? "🟠 حامضي جداً"
       : isOptimal
-        ? "🟢 مثالي"
+        ? "🟢 النطاق الأفضل"
         : "🟡 حدودي";
 
   return (
@@ -305,7 +303,7 @@ export const PhSimulator = () => {
                   height="10"
                   rx="3"
                   fill={
-                    ironAvailability === 0
+                    ironAvailability < 50
                       ? "#ef4444"
                       : ironAvailability < 80
                         ? "#f59e0b"
@@ -372,7 +370,7 @@ export const PhSimulator = () => {
               step={0.5}
               unit=""
               color={
-                ph > 7.5 ? "rose" : ph < 5.5 ? "amber" : "emerald"
+                ph > 7.5 ? "rose" : ph < 5.5 || ph > 7.0 ? "amber" : "emerald"
               }
               onChange={(e) => setPh(Number(e.target.value))}
             />
@@ -382,7 +380,7 @@ export const PhSimulator = () => {
               <div
                 className={cn(
                   "rounded-xl border p-2",
-                  ironAvailability === 0
+                  ironAvailability < 50
                     ? "bg-red-50 border-red-200"
                     : ironAvailability < 80
                       ? "bg-amber-50 border-amber-200"
@@ -392,7 +390,16 @@ export const PhSimulator = () => {
                 <div className="text-[9px] font-bold text-slate-600">
                   الحديد
                 </div>
-                <div className="text-sm font-black font-mono text-red-600">
+                <div
+                  className={cn(
+                    "text-sm font-black font-mono",
+                    ironAvailability < 50
+                      ? "text-red-600"
+                      : ironAvailability < 80
+                        ? "text-amber-600"
+                        : "text-emerald-600"
+                  )}
+                >
                   {ironAvailability.toFixed(0)}%
                 </div>
               </div>
@@ -419,9 +426,9 @@ export const PhSimulator = () => {
                     style={{ backgroundColor: leafBaseColor }}
                   />
                   <span className="text-[10px] font-bold text-slate-700">
-                    {ironAvailability === 0
+                    {ironAvailability < 35
                       ? "مصفر"
-                      : ironAvailability < 80
+                      : ironAvailability < 75
                         ? "باهت"
                         : "أخضر"}
                   </span>
@@ -440,11 +447,12 @@ export const PhSimulator = () => {
                   type="danger"
                   title={`🔴 تربة قلوية (pH ${ph.toFixed(1)}) — الحديد محجوب!`}
                 >
-                  عند pH {ph.toFixed(1)}، الحديد يترسب كصخر صلب لا يستطيع
-                  الجذر امتصاصه. النبتة تعاني من فقر دم (نقص حديد) رغم وجود
-                  السماد في الأرض. العروق تبقى خضراء ولكن الورقة 전체 تصفر —
-                  هذه علامة تشخيصية كلاسيكية. توفر الحديد:{" "}
-                  {ironAvailability.toFixed(0)}%.
+                  عند pH {ph.toFixed(1)} يقل توفر الحديد بشدة (تقدير {" "}
+                  {ironAvailability.toFixed(0)}%) فيترسب/يثبت ولا يستطيع
+                  الجذر امتصاصه بسهولة. النبتة تعاني نقص حديد رغم وجوده
+                  في الأرض. العروق تبقى خضراء بينما تصفر الورقة الفتية —
+                  من أشهر العلامات وليست قاطعة وحدها. الحديد المخلّب (Fe-EDDHA)
+                  أنسب في الترب القلوية.
                 </Alert>
               ) : isAcidic ? (
                 <Alert
@@ -461,28 +469,29 @@ export const PhSimulator = () => {
                   type="success"
                   title={`✅ نطاق مثالي (pH ${ph.toFixed(1)})`}
                 >
-                  البوابة مفتوحة! درجة الحموضة بين 6.0 و 7.5 — جميع العناصر
-                  (الحديد {ironAvailability.toFixed(0)}%، والعناصر الكبرى{" "}
-                  {macroAvailability.toFixed(0)}%) ذائبة في الماء وجاهزة
-                  للشرب. النبات يمتص غذاءه بكفاءة.
+                  درجة الحموضة بين 6.0 و 7.0 — من أفضل النطاقات عملياً لمعظم
+                  المحاصيل: العناصر الكبرى في أفضل توفر (تقدير{" "}
+                  {macroAvailability.toFixed(0)}%) والحديد (تقدير{" "}
+                  {ironAvailability.toFixed(0)}%). هذا لا يعني ذوبان جميع العناصر
+                  100%، فالتوفر يختلف حسب العنصر والتربة.
                 </Alert>
               ) : (
                 <Alert
                   type="info"
                   title={`ℹ حدودي (pH ${ph.toFixed(1)})`}
                 >
-                  الحموضة في النطاق الحدودي. الحديد متوفر بنسبة{" "}
-                  {ironAvailability.toFixed(0)}% والعناصر الكبرى بنسبة{" "}
-                  {macroAvailability.toFixed(0)}%. الوضع مستقر لكنه ليس
-                  مثالياً. استهدف 6.0-7.5 لأفضل أداء.
+                  الحموضة في النطاق الحدودي. توفر الحديد تقديرياً{" "}
+                  {ironAvailability.toFixed(0)}% والعناصر الكبرى{" "}
+                  {macroAvailability.toFixed(0)}%. الوضع مقبول لكنه ليس
+                  مثالياً. استهدف 6.0-7.0 لأفضل أداء لمعظم المحاصيل.
                 </Alert>
               )}
             </motion.div>
 
             {isOptimal && (
               <div className="bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-200 rounded-xl p-2 text-center text-xs text-emerald-700 font-bold">
-                💡 النطاق المثالي للامتصاص: 6.0-7.5 — جميع العناصر متوفرة
-                بأقصى كفاءة.
+                💡 أفضل نطاق عملي لمعظم المحاصيل: 6.0-7.0 — توفر جيد للعناصر
+                الكبرى والحديد معاً (لا يوجد pH تتوفر عنده جميع العناصر 100%).
               </div>
             )}
           </div>

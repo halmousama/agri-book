@@ -1,10 +1,6 @@
 import { useState } from "react";
 import {
   Wheat,
-  AlertTriangle,
-  CheckCircle,
-  Apple,
-  ArrowRight,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
@@ -18,10 +14,11 @@ export const PotassiumSimulator = () => {
   const isOptimal = kLevel >= 35 && kLevel < 80;
   const isExcess = kLevel >= 80;
 
-  const fruitScale = 0.5 + (kLevel / 100) * 0.7;
+  const fruitScale = 0.55 + 0.45 * (1 - Math.exp(-kLevel / 45));
   const fruitColor =
     kLevel < 40 ? "#fde047" : kLevel < 70 ? "#facc15" : "#f97316";
-  const brix = Math.floor(kLevel / 8);
+  // مؤشر Brix تقديري غير خطي (مواد صلبة ذائبة، وليست سكراً خالصاً)
+  const brix = 4 + 10 * (1 - Math.exp(-kLevel / 35));
 
   const leafEdgeColor = isDeficiency ? "#78350f" : "#16a34a";
 
@@ -56,7 +53,7 @@ export const PotassiumSimulator = () => {
                 مختبر الجودة (البوتاسيوم K)
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                بوتاسيوم — نقل السكر وتحجيم الثمار
+                بوتاسيوم — تنظيم ضغط اللحاء وجودة الثمار (مؤشرات نسبية)
               </p>
             </div>
           </div>
@@ -208,7 +205,7 @@ export const PotassiumSimulator = () => {
                   fill={kLevel > 40 ? "white" : "#78350f"}
                   fontWeight="black"
                 >
-                  {brix}°
+                  {brix.toFixed(1)}°
                 </text>
               </g>
 
@@ -280,7 +277,7 @@ export const PotassiumSimulator = () => {
                   fill="#64748b"
                   fontWeight="bold"
                 >
-                  السكر (Brix)
+                  مواد صلبة ذائبة (Brix)
                 </text>
                 <rect
                   x="55"
@@ -296,13 +293,13 @@ export const PotassiumSimulator = () => {
                   height="10"
                   rx="3"
                   fill={
-                    brix < 4
+                    brix < 5
                       ? "#ef4444"
                       : brix < 8
                         ? "#f59e0b"
                         : "#22c55e"
                   }
-                  animate={{ width: `${(kLevel / 100) * 140}px` }}
+                  animate={{ width: `${Math.min(100, (brix / 14) * 100) * 1.4}px` }}
                   transition={{ type: "spring", stiffness: 60 }}
                 />
                 <text
@@ -313,7 +310,7 @@ export const PotassiumSimulator = () => {
                   fill="#1e293b"
                   fontWeight="bold"
                 >
-                  {brix.toFixed(0)}%
+                  {brix.toFixed(1)}°Bx
                 </text>
               </g>
             </svg>
@@ -322,7 +319,7 @@ export const PotassiumSimulator = () => {
           {/* ===== Controls Panel ===== */}
           <div className="flex-1 space-y-3">
             <Slider
-              label="مستوى البوتاسيوم (K)"
+              label="مستوى البوتاسيوم (K) — مؤشر نسبي"
               value={kLevel}
               min={0}
               max={100}
@@ -335,7 +332,7 @@ export const PotassiumSimulator = () => {
             <div className="grid grid-cols-3 gap-2">
               <div className="bg-white rounded-xl border border-slate-200 p-2">
                 <div className="text-[9px] font-bold text-slate-600">
-                  حجم الثمرة
+                  حجم الثمرة (نسبي)
                 </div>
                 <div className="text-sm font-black font-mono text-orange-600">
                   {(fruitScale * 100).toFixed(0)}%
@@ -350,15 +347,15 @@ export const PotassiumSimulator = () => {
               </div>
               <div className="bg-white rounded-xl border border-slate-200 p-2">
                 <div className="text-[9px] font-bold text-slate-600">
-                  نسبة السكر
+                  Brix تقديري
                 </div>
                 <div className="text-sm font-black font-mono text-amber-600">
-                  {brix}%
+                  {brix.toFixed(1)}°
                 </div>
                 <div className="w-full h-1 bg-slate-200 rounded-full mt-1 overflow-hidden">
                   <motion.div
                     className="h-full bg-amber-500 rounded-full"
-                    animate={{ width: `${(brix / 12) * 100}%` }}
+                    animate={{ width: `${Math.min(100, (brix / 14) * 100)}%` }}
                     transition={{ type: "spring", stiffness: 60 }}
                   />
                 </div>
@@ -384,12 +381,13 @@ export const PotassiumSimulator = () => {
               {isDeficiency ? (
                 <Alert
                   type="danger"
-                  title={`🔴 الطريق مغلق — احتراق الحواف!`}
+                  title={`🔴 نقص بوتاسيوم — احتراق الحواف!`}
                 >
-                  البوتاسيوم عند {kLevel.toFixed(0)}% — أقل من 35%. المصنع
-                  (الورقة) ينتج السكر، لكن لا يوجد ناقل (بوتاسيوم) لأخذه
-                  للثمرة. النتيجة: الثمار صغيرة ({(fruitScale * 100).toFixed(0)}%) وحامضة (Brix {brix}%)
-                  ، وتكدس السكر في حواف الورقة حتى تحترق.
+                  البوتاسيوم عند {kLevel.toFixed(0)}% — أقل من 35%. البوتاسيوم
+                  ينظّم الضغط الأسموزي وفرق الجهد اللازمين لتحميل السكر في اللحاء
+                  ونقله؛ عند نقصه يضعف النقل. النتيجة: ثمار أصغر ({(fruitScale * 100).toFixed(0)}%)
+                  وجودة أقل (Brix تقديري {brix.toFixed(1)}°)، ويختل تنظيم الضغط
+                  والنقل فتموت أنسجة الحواف وتظهر محترقة.
                 </Alert>
               ) : isExcess ? (
                 <Alert
@@ -397,27 +395,28 @@ export const PotassiumSimulator = () => {
                   title={`🟡 زيادة في البوتاسيوم`}
                 >
                   البوتاسيوم عند {kLevel.toFixed(0)}% — تجاوز 80%. رغم أن
-                  الثمار كبيرة ({(fruitScale * 100).toFixed(0)}%) والسكر مرتفع
-                  (Brix {brix}%)، إلا أن الزيادة قد تمنع امتصاص
-                  الكالسيوم والمغنيسيوم. حافظ على التوازن بين 35-80%.
+                  الثمار كبيرة نسبياً ({(fruitScale * 100).toFixed(0)}%) والمواد
+                  الصلبة الذائبة مرتفعة (Brix تقديري {brix.toFixed(1)}°)، إلا أن
+                  الزيادة قد تمنع امتصاص الكالسيوم والمغنيسيوم. حافظ على التوازن بين 35-80%.
                 </Alert>
               ) : (
                 <Alert
                   type="success"
-                  title={`✅ حركة مرور ممتازة — ثمار عملاقة!`}
+                  title={`✅ نقل جيد للسكر — جودة أفضل`}
                 >
-                  البوتاسيوم عند {kLevel.toFixed(0)}% — في النطاق المثالي.
-                  السكريات تُضخ بسرعة نحو الثمرة، مما يزيد حجمها (
-                  {(fruitScale * 100).toFixed(0)}%) وحلاوتها (Brix {brix}%).
-                  الطريق من المصنع إلى المخزن مفتوح بالكامل!
+                  البوتاسيوم عند {kLevel.toFixed(0)}% — في النطاق المناسب.
+                  يدعم نقل السكريات وتحميلها في اللحاء ويحسّن حجم الثمرة
+                  وجودتها ضمن إدارة متوازنة مع الماء والضوء والحمل
+                  ({(fruitScale * 100).toFixed(0)}%، Brix تقديري {brix.toFixed(1)}°).
+                  (Brix يقيس المواد الصلبة الذائبة لا السكر الخالص).
                 </Alert>
               )}
             </motion.div>
 
             {isOptimal && (
               <div className="bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-200 rounded-xl p-2 text-center text-xs text-orange-700 font-bold">
-                💡 البوتاسيوم يضاعف حجم الثمار ويرفع السكر — حافظ على 35-80%
-                لأفضل إنتاج.
+                💡 البوتاسيوم يحسّن حجم الثمار وجودتها ضمن برنامج متوازن؛
+                وBrix مؤشر للمواد الصلبة الذائبة لا للسكر الخالص — حافظ على 35-80%.
               </div>
             )}
           </div>

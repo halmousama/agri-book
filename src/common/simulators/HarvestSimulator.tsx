@@ -1,16 +1,11 @@
 import { useState } from "react";
 import {
-  Calendar,
   Truck,
-  ShoppingBasket,
   AlertTriangle,
   CheckCircle,
   XCircle,
   Apple,
-  Grape,
   Calculator,
-  Timer,
-  RotateCcw,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
@@ -62,18 +57,18 @@ export const HarvestSimulator = () => {
         quality: 100,
       };
     return {
-      msg: "تالفة (طرية جداً) — فقط للعصر أو التصنيع",
+      msg: "نضج مفرط — طرية؛ افحصها وبعها فوراً محلياً أو للتصنيع",
       color: "#991b1b",
       darkColor: "#450a0a",
-      status: "bad" as const,
-      quality: 20,
+      status: "overripe" as const,
+      quality: 65,
     };
   };
 
   const getGrapeStatus = (val: number) => {
     if (val < 60)
       return {
-        msg: "حامض (غير ناضج) — يبقى حامضاً للأبد! لا يقطف أبداً",
+        msg: "حامض (غير ناضج) — لا يكمل نضجه بعد القطف؛ اتركه على الكرمة",
         color: "#a3e635",
         darkColor: "#3f6212",
         status: "bad" as const,
@@ -96,11 +91,11 @@ export const HarvestSimulator = () => {
         quality: 100,
       };
     return {
-      msg: "تخمر وتلف — بدأ يتحول إلى خل/نبيذ",
+      msg: "نضج مفرط — قرب التعفن/الجفاف؛ اقطف فوراً",
       color: "#581c87",
       darkColor: "#2e1065",
-      status: "bad" as const,
-      quality: 10,
+      status: "overripe" as const,
+      quality: 55,
     };
   };
 
@@ -110,7 +105,7 @@ export const HarvestSimulator = () => {
       : getGrapeStatus(maturity);
 
   const harvestReadiness =
-    status.status === "perfect" || status.status === "local"
+    status.status === "perfect" || status.status === "local" || status.status === "overripe"
       ? 100
       : status.status === "export"
         ? 65
@@ -138,19 +133,29 @@ export const HarvestSimulator = () => {
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2 flex items-center gap-1.5",
               status.status === "bad"
                 ? "bg-red-100 text-red-700 border-red-300"
-                : status.status === "export"
-                  ? "bg-blue-100 text-blue-700 border-blue-300"
-                  : "bg-emerald-100 text-emerald-700 border-emerald-300"
+                : status.status === "overripe"
+                  ? "bg-amber-100 text-amber-700 border-amber-300"
+                  : status.status === "export"
+                    ? "bg-blue-100 text-blue-700 border-blue-300"
+                    : "bg-emerald-100 text-emerald-700 border-emerald-300"
             )}
           >
             {status.status === "bad" ? (
               <XCircle size={12} />
             ) : status.status === "export" ? (
               <Truck size={12} />
+            ) : status.status === "overripe" ? (
+              <AlertTriangle size={12} />
             ) : (
               <CheckCircle size={12} />
             )}
-            {status.quality > 80 ? "جاهز!" : status.quality > 50 ? "ممكن" : "غير جاهز"}
+            {status.status === "overripe"
+              ? "نضج مفرط"
+              : status.quality > 80
+                ? "جاهز!"
+                : status.quality > 50
+                  ? "ممكن"
+                  : "غير جاهز"}
           </motion.div>
         </div>
 
@@ -255,11 +260,13 @@ export const HarvestSimulator = () => {
                     x="130" y="235" textAnchor="middle" fontSize="10"
                     fill={status.darkColor} fontWeight="bold"
                   >
-                    {status.quality > 80
-                      ? "🍅 طماطم ناضجة!"
-                      : status.quality > 50
-                        ? "🍅 في مرحلة النضج"
-                        : "🍅 غير ناضجة"}
+                    {status.status === "overripe"
+                      ? "🍅 نضج مفرط — سارع بالبيع"
+                      : status.quality > 80
+                        ? "🍅 طماطم ناضجة!"
+                        : status.quality > 50
+                          ? "🍅 في مرحلة النضج"
+                          : "🍅 غير ناضجة"}
                   </text>
                 </g>
               ) : (
@@ -331,11 +338,13 @@ export const HarvestSimulator = () => {
                     x="130" y="200" textAnchor="middle" fontSize="10"
                     fill={status.darkColor} fontWeight="bold"
                   >
-                    {status.quality > 80
-                      ? "🍇 عنب حلو وجاهز!"
-                      : status.quality > 30
-                        ? "🍇 ينضج على الكرمة"
-                        : "🍇 حامض — لا تقطف!"}
+                    {status.status === "overripe"
+                      ? "🍇 نضج مفرط — اقطف فوراً"
+                      : status.quality > 80
+                        ? "🍇 عنب حلو وجاهز!"
+                        : status.quality > 30
+                          ? "🍇 ينضج على الكرمة"
+                          : "🍇 حامض — لا تقطف!"}
                   </text>
                 </g>
               )}
@@ -407,7 +416,7 @@ export const HarvestSimulator = () => {
               color={
                 status.status === "bad"
                   ? "rose"
-                  : status.status === "export"
+                  : status.status === "overripe" || status.status === "export"
                     ? "amber"
                     : "emerald"
               }
@@ -464,7 +473,7 @@ export const HarvestSimulator = () => {
               </div>
               <div className="flex justify-between items-center bg-white p-3 rounded-xl shadow-sm border border-emerald-100">
                 <span className="text-sm font-bold text-slate-600">
-                  العائد الإجمالي:
+                  الإيراد الإجمالي (قبل الفاقد والمصاريف):
                 </span>
                 <span className="text-xl font-black text-emerald-600 font-mono">
                   {totalRevenue.toLocaleString()}{" "}
@@ -482,17 +491,19 @@ export const HarvestSimulator = () => {
               {status.status === "bad" ? (
                 <Alert type="danger" title="⛔ ليس وقت الحصاد!">
                   {fruitType === "grape" && maturity < 80
-                    ? `العنب عند ${maturity}% نضج — لا يزال حامضاً! العنب لا يكمل نضجه بعد القطف، فإذا قطفته الآن سيبقى حامضاً للأبد. انتظر حتى 80% على الأقل.`
-                    : `الثمرة في حالة غير قابلة للتسويق (جودة ${status.quality}%). ${
-                        maturity > 90
-                          ? "تجاوزت مرحلة النضج المثالية. استخدمها للتصنيع أو العصر فوراً."
-                          : "لم تصل إلى مرحلة النضج بعد. الصبر مفتاح الحصاد!"
-                      }`}
+                    ? `العنب عند ${maturity}% نضج — لا يزال حامضاً! العنب لا يكمل نضجه بعد القطف، فإذا قطفته الآن لن تتحسن حلاوته جوهراً. انتظر حتى 80% على الأقل.`
+                    : `الثمرة غير ناضجة بعد (جودة ${status.quality}%). الصبر مفتاح الحصاد!`}
+                </Alert>
+              ) : status.status === "overripe" ? (
+                <Alert type="warning" title="⚠ نضج مفرط — سارع بالحصاد أو البيع المحلي">
+                  {fruitType === "tomato"
+                    ? `الطماطم عند ${maturity}% — نضج مفرط وطرية. افحصها: إن لم تكن متعفنة فبعها محلياً فوراً أو استخدمها للتصنيع/العصر.`
+                    : `العنب عند ${maturity}% — نضج مفرط، وقد يبدأ الجفاف أو التعفن على الكرمة. اقطفه فوراً واستعمله محلياً أو للتصنيع.`}
                 </Alert>
               ) : status.status === "export" ? (
                 <Alert type="warning" title="🚛 مناسبة للتصدير والشحن">
                   {fruitType === "tomato"
-                    ? `الطماطم عند ${maturity}% — في مرحلة التلوين (Breaker). مثالية للتصدير لأنها ستكمل نضجها في الطريق. جودة ${status.quality}%. السعر المتوقع: ${(
+                    ? `الطماطم عند ${maturity}% — في مرحلة النضج الفسيولوجي/بداية التلون (Mature Green/Breaker). مناسبة للتصدير لأنها ستكمل نضجها في الطريق. جودة ${status.quality}%. السعر المتوقع: ${(
                         price * 1.2
                       ).toFixed(1)} د.ت للتصدير.`
                     : `العنب عند ${maturity}% — يقترب من الحلاوة. انتظر قليلاً للوصول إلى الجودة المثالية (80-95%).`}
@@ -500,13 +511,8 @@ export const HarvestSimulator = () => {
               ) : (
                 <Alert type="success" title="✅ وقت الحصاد المثالي!">
                   {fruitType === "tomato"
-                    ? `الطماطم ناضجة تماماً (${maturity}%) — جودة ${status.quality}%. مثالية للسوق المحلي. $
-                        {
-                          maturity >= 90
-                            ? "تنبيه: ستتلف قريباً، بيعها اليوم!"
-                            : "قطفها الآن لأفضل نكهة وقيمة."
-                        } العائد المتوقع: ${totalRevenue.toLocaleString()} د.ت`
-                    : `العنب حلو وجاهز (${maturity}%) — الجودة ${status.quality}%. هذا هو وقت الحصاد المثالي! لا تتأخر وإلا سيبدأ التخمر. العائد المتوقع: ${totalRevenue.toLocaleString()} د.ت`}
+                    ? `الطماطم ناضجة (${maturity}%) — جودة ${status.quality}%. مناسبة للسوق المحلي. قطفها الآن لأفضل نكهة وقيمة. الإيراد الإجمالي المتوقع: ${totalRevenue.toLocaleString()} د.ت`
+                    : `العنب حلو وجاهز (${maturity}%) — الجودة ${status.quality}%. هذا هو وقت الحصاد المثالي! لا تتأخر وإلا يبدأ النضج المفرط أو التعفن. الإيراد الإجمالي المتوقع: ${totalRevenue.toLocaleString()} د.ت`}
                 </Alert>
               )}
             </motion.div>
@@ -514,14 +520,15 @@ export const HarvestSimulator = () => {
             {/* نصيحة */}
             {fruitType === "grape" && maturity >= 80 && maturity < 95 && (
               <div className="bg-gradient-to-r from-purple-50 to-violet-50 border border-purple-200 rounded-xl p-2 text-center text-xs text-purple-700 font-bold">
-                💡 العنب لا يكمل نضجه بعد القطف. ما تقطفه اليوم هو ما ستأكله.
-                تأكد من الحلاوة قبل القطف!
+                💡 العنب لا يكمل نضجه بعد القطف؛ ما تقطفه اليوم هو ما ستأكله.
+                تأكد من الحلاوة والنضج قبل القطف!
               </div>
             )}
             {fruitType === "tomato" && maturity >= 45 && maturity < 70 && (
               <div className="bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-xl p-2 text-center text-xs text-blue-700 font-bold">
-                💡 الطماطم من الفواكه Climaetric — تكمل نضجها بعد القطف! يمكن
-                شحنها في مرحلة التلوين وتنضج في الطريق.
+                💡 الطماطم من الثمار ذات الذروة التنفسية (Climacteric) — تكمل
+                نضجها بعد القطف! يمكن شحنها في مرحلة النضج الفسيولوجي/بداية التلوين
+                وتنضج في الطريق.
               </div>
             )}
           </div>

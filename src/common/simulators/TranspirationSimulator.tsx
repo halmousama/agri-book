@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Wind, ThermometerSun, CloudRain, AlertTriangle, CheckCircle, Droplets } from "lucide-react";
+import { Wind } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
@@ -9,16 +9,23 @@ export const TranspirationSimulator = () => {
   const [temperature, setTemperature] = useState(30);
   const [humidity, setHumidity] = useState(40);
 
-  // === المنطق الفيزيائي ===
-  let evaporationRate = (temperature * 2) - humidity;
-  if (evaporationRate < 0) evaporationRate = 0;
+  // === المنطق الفيزيائي: VPD من معادلة تيتنس (بافتراض حرارة ورقة ≈ حرارة الهواء) ===
+  const es = 0.6108 * Math.exp((17.27 * temperature) / (temperature + 237.3)); // kPa
+  const ea = es * (humidity / 100);
+  const vpd = Math.max(0, es - ea); // kPa
+  const isSaturated = humidity >= 99;
 
   const isHeatStress = temperature > 45;
-  if (isHeatStress) evaporationRate = 0;
+  // مؤشر نسبي لتسهيل الرسم (0-100) لا وحدة فيزيائية
+  const evaporationRate =
+    isHeatStress || isSaturated ? 0 : Math.min(100, (vpd / 4) * 100);
 
-  const animDuration = evaporationRate > 0 ? 50 / evaporationRate : 0;
+  const animDuration =
+    evaporationRate > 0
+      ? Math.min(3, Math.max(0.6, 50 / evaporationRate))
+      : 0;
 
-  const stomataColor = isHeatStress ? "#ef4444" : (evaporationRate > 0 ? "#86efac" : "#fde047");
+  const stomataColor = isHeatStress ? "#ef4444" : evaporationRate > 0 ? "#86efac" : "#fde047";
   const skyOpacity = humidity / 100;
 
   return (
@@ -180,17 +187,18 @@ export const TranspirationSimulator = () => {
                   النتح توقف تماماً. التمثيل الضوئي متوقف أيضاً. النبتة في حالة صدمة حرارية.
                   الحل: وفر الظل والرش بالماء البارد.
                 </Alert>
-              ) : evaporationRate === 0 ? (
-                <Alert type="warning" title="🌫 رطوبة مشبعة — توقف التبخر">
-                  الرطوبة {humidity}% والهواء مشبع بالماء. لا يوجد فرق في الضغط البخاري (VPD ≈ 0).
-                  توقف سحب الماء والامتصاص. النبات لا يستطيع امتصاص العناصر الغذائية.
+              ) : isSaturated ? (
+                <Alert type="warning" title="🌫 رطوبة قرب التشبع — توقف التبخر">
+                  الرطوبة {humidity}% والهواء قرب التشبع (VPD ≈ {vpd.toFixed(2)} kPa).
+                  لا يوجد فرق ضغط بخاري تقريباً. توقف سحب الماء والامتصاص تقريباً.
                   الحل: قم بالتهوية لخفض الرطوبة.
                 </Alert>
               ) : (
-                <Alert type="success" title={`💨 نتح نشط — معدل ${evaporationRate.toFixed(0)} وحدة`}>
-                  حرارة {temperature}°C ورطوبة {humidity}% يخلقان فرق ضغط بخاري يدفع الماء للأعلى.
+                <Alert type="success" title={`💨 نتح نشط — VPD ≈ ${vpd.toFixed(2)} kPa`}>
+                  حرارة {temperature}°C ورطوبة {humidity}% يعطيان فرق ضغط بخاري VPD ≈ {vpd.toFixed(2)} kPa
+                  (مؤشر النتح النسبي {evaporationRate.toFixed(0)}%) يدفع الماء للأعلى.
                   الثغور مفتوحة، الماء يسحب من الجذور إلى الأوراق، والعناصر الغذائية تنتقل معه.
-                  هذا هو المحرك الأساسي لدورة الحياة في النبات.
+                  النموذج توضيحي وبافتراض حرارة ورقة ≈ حرارة الهواء.
                 </Alert>
               )}
             </motion.div>

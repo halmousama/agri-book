@@ -19,62 +19,62 @@ import { Button } from "../../common/components/ui/Button";
 export default function Book01Intro() {
   const chapters = [
     {
-      title: "السر الإلهي: الماء والحياة",
+      title: "ميكانيكا الوقوف: سر البالون المائي",
       icon: <Droplets className="text-blue-500" />,
       desc: "كيف يقف النبات بلا عظام؟ (ضغط الامتلاء)",
     },
     {
-      title: "سنة التوازن: الأسموزية",
+      title: "سنة التوازن: لماذا يقتل \"الكرم\" الزرع؟",
       icon: <Beaker className="text-purple-500" />,
       desc: "قانون حركة الماء والملح",
     },
     {
-      title: "المضخة الربانية: النتح",
+      title: "المضخة الطبيعية: كيف يشرب النبات بلا فم؟",
       icon: <Sun className="text-amber-500" />,
       desc: "كيف يصعد الماء ضد الجاذبية؟",
     },
     {
-      title: "مصنع الرزق: التركيب الضوئي",
+      title: "مصنع الرزق: قانون العامل المحدد",
       icon: <Sun className="text-yellow-600" />,
       desc: "تحويل الضوء إلى طعام",
     },
     {
-      title: "النمو: عنصر النيتروجين",
+      title: "محرك النمو: النيتروجين (دواسة البنزين)",
       icon: <Sprout className="text-green-600" />,
       desc: "محرك النمو الخضري",
     },
     {
-      title: "الطاقة: عنصر الفوسفور",
+      title: "بطارية الحياة: الفوسفور (مهندس الجذور)",
       icon: <Zap className="text-orange-500" />,
       desc: "بطارية الطاقة والجذور",
     }, // سنحتاج لإضافة أيقونة Zap
     {
-      title: "الجودة: عنصر البوتاسيوم",
+      title: "حارس الجودة: البوتاسيوم (شرطي المرور)",
       icon: <Wheat className="text-amber-700" />,
       desc: "شرطي المرور والمناعة",
     },
     {
-      title: "الخزنة: أنواع التربة",
+      title: "خزائن الأرض: الرمل والطين (المصفاة والإسفنجة)",
       icon: <Archive className="text-stone-600" />,
       desc: "الفرق بين الرمل والطين",
     }, // سنحتاج لإضافة أيقونة Archive
     {
-      title: "البوابات: الحموضة (pH)",
+      title: "بوابات الغذاء: سر الـ (pH) الغامض",
       icon: <Beaker className="text-rose-500" />,
       desc: "مفتاح خزائن الأرض",
     },
     {
-      title: "سنن الدفاع: الوقاية",
+      title: "الدفاع الذاتي: من هو العدو؟ (فطر، بكتيريا، أم حشرة؟)",
       icon: <Shield className="text-red-500" />,
       desc: "الفطريات والحشرات والبكتيريا",
     }, // Shield
     {
-      title: "هندسة الشكل: التقليم",
+      title: "هندسة الشكل: الانقلاب على \"الديكتاتور\"",
       icon: <Scissors className="text-slate-600" />,
       desc: "التحكم في الهرمونات",
     },
     {
-      title: "حساب الرزق: الحصاد",
+      title: "رياضيات الربح: الحصاد ليس عشوائياً",
       icon: <Ruler className="text-emerald-600" />,
       desc: "تقدير الغلة والربح",
     },

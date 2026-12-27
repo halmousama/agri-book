@@ -1,16 +1,7 @@
 import { useState } from "react";
 import {
   Sprout,
-  AlertTriangle,
-  Bug,
-  CheckCircle,
-  Ban,
   Droplets,
-  Thermometer,
-  Beaker,
-  RotateCcw,
-  Leaf,
-  Skull,
   Pill,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -50,7 +41,7 @@ export const NitrogenSimulator = () => {
   const [soilPH, setSoilPH] = useState(6.8);
   const [rainIntensity, setRainIntensity] = useState(30);
 
-  // كيمياء النيتروجين:pH يحدد شكل النيتروجين
+  // تقدير مبسط لنسبة NH₄⁺/NO₃⁻ يعتمد على pH فقط؛ في الواقع تتأثر أيضاً بالتهوية والرطوبة والحرارة والزمن
   const nh4Ratio =
     soilPH <= 6.0
       ? 0.85
@@ -156,7 +147,7 @@ export const NitrogenSimulator = () => {
                 مختبر النيتروجين — دورة N في التربة
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                كيف يؤثر النيتروجين و pH على صحة النبات؟
+                كيف يؤثر النيتروجين و pH على صحة النبات؟ (نسبة NH₄⁺/NO₃⁻ مؤشر مبسط)
               </p>
             </div>
           </div>
@@ -623,8 +614,10 @@ export const NitrogenSimulator = () => {
                   N عند {nLevel.toFixed(0)}% — مجاعة نيتروجينية! الأوراق
                   السفلية صفرت تماماً وماتت لأن النبات سحب النيتروجين منها
                   لإنقاذ القمة. النمو متوقف والجذر ضعيف. الحل: أضف سماداً
-                  نيتروجينياً سريعاً (نترات الأمونيوم أو اليوريا) بمعدل
-                  50-80 كغ/هكتار. NH₄⁺ عند {nh4Level.toFixed(0)} و NO₃⁻ عند{" "}
+                  غنياً بالنيتروجين (مثل اليوريا أو نترات الأمونيوم) بمعدل
+                  محسوب من كغ N/هكتار حسب المحصول والمرحلة وتحليل التربة
+                  (مثال إرشادي لبعض الخضروات: نحو 50-80 كغ N/هكتار على دفعات).
+                  NH₄⁺ عند {nh4Level.toFixed(0)} و NO₃⁻ عند{" "}
                   {no3Level.toFixed(0)}.
                 </Alert>
               ) : status === "mild-deficiency" ? (
@@ -632,8 +625,9 @@ export const NitrogenSimulator = () => {
                   N عند {nLevel.toFixed(0)}% — النبات شاحب وأصفر اللون. النمو
                   الخضري محدود والأوراق السفلية بدأت تصفر. النوع: NH₄⁺ بنسبة{" "}
                   {(nh4Ratio * 100).toFixed(0)}% و NO₃⁻ بنسبة{" "}
-                  {(no3Ratio * 100).toFixed(0)}%. أضف سماداً متوازناً (NPK 20-10-10)
-                  لتصحيح النقص. تجنب الإفراط لأن الزيادة تأتي سريعاً!
+                  {(no3Ratio * 100).toFixed(0)}%. أضف سماداً غنياً بالنيتروجين
+                  مثل (NPK 20-10-10) بمعدل محسوب من كغ N/هكتار حسب المحصول
+                  والمرحلة. تجنب الإفراط لأن الزيادة تأتي سريعاً!
                 </Alert>
               ) : status === "optimal" ? (
                 <Alert type="success" title="✅ نيتروجين متوازن — نمو مثالي!">
@@ -649,8 +643,8 @@ export const NitrogenSimulator = () => {
                   N عند {nLevel.toFixed(0)}% — الأوراق خضراء داكنة جداً وكبيرة
                   الحجم {nh4Toxicity ? "وهناك سمية أمونيوم محتملة!" : ""}.
                   المشكلة: {hasFruit ? "" : "لا إثمار — كل الطاقة للأوراق!"}{" "}
-                  {hasPests ? `الآفات بدأت تظهر (${pestCount} حشرة) لأن الجدار الخلوي رقيق.` : ""}
-                  الجدران الخلوية مائية وضعيفة — النبات عرضة للأمراض والحشرات.
+                  {hasPests ? `الآفات بدأت تظهر (${pestCount} حشرة) لأن الأنسجة غضة وأكثر عرضة للإصابة.` : ""}
+                  النمو غض والأنسجة ضعيفة أكثر عرضة للأمراض والحشرات.
                   خفف التسميد فوراً! NO₃⁻ عند {no3Level.toFixed(0)} —{" "}
                   {isHighLeaching ? "خطر غسيل مرتفع!" : "قابل للغسيل."}
                 </Alert>
@@ -660,8 +654,10 @@ export const NitrogenSimulator = () => {
                   تقريباً وهناك {pestCount} آفة تهاجم النبات. {nh4Toxicity
                     ? `⚠ سمية NH₄⁺ حادة عند pH ${soilPH.toFixed(1)}! الأمونيوم سام للجذور بهذا التركيز.`
                     : `NO₃⁻ عند ${no3Level.toFixed(0)} — ${isHighLeaching ? "خطر غسيل كارثي!" : "خطر غسيل مرتفع"}`}
-                  . الحل: اغسل التربة بماء غزير لإزالة النترات ثم سمد باعتدال.
-                  استخدم سماداً متوازناً NPK وليس نيتروجين فقط!
+                  . الحل: {nh4Toxicity
+                    ? "قلل السماد النيتروجيني وارفع pH تدريجياً بالجير وحسّن التهوية؛ غسل التربة لا يزيل NH₄⁺ المثبت بسهولة."
+                    : "اغسل التربة بماء غزير لإزالة النترات ثم سمد باعتدال."}
+                  استخدم برنامجاً متوازناً حسب المحصول وليس نيتروجيناً فقط!
                 </Alert>
               )}
             </motion.div>
@@ -669,8 +665,8 @@ export const NitrogenSimulator = () => {
             {/* تلميحات حسب الحالة */}
             {status === "optimal" && nLevel > 45 && (
               <div className="bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/50 dark:to-teal-950/50 border border-emerald-200 dark:border-emerald-800 rounded-xl p-2 text-center text-xs text-emerald-700 dark:text-emerald-300 font-bold">
-                💡 النيتروجين مسؤول عن اللون الأخضر (الكلوروفيل). في النطاق
-                المثالي (40-70%)، النبات يصنع طعامه بكفاءة ويثمر.
+                💡 النيتروجين ضروري لبناء الكلوروفيل والبروتينات. في النطاق
+                المثالي (40-70%)، النبات ينمو ويتفرع بكفاءة. (نسبة NH₄⁺/NO₃⁻ هنا مؤشر مبسط يعتمد على pH).
               </div>
             )}
             {status === "excess" && (

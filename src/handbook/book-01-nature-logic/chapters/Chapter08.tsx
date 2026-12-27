@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowLeft, Layers, PaintBucket } from "lucide-react";
+import { ArrowRight, ArrowLeft, PaintBucket } from "lucide-react";
 import { Button } from "../../../common/components/ui/Button";
 import { SoilSimulator } from "../../../common/simulators/SoilSimulator";
 
@@ -46,7 +46,7 @@ export default function Chapter08() {
                         2. التربة الطينية (الإسفنجة)
                     </h3>
                     <p className="text-sm text-slate-700 dark:text-slate-300 mb-0">
-                        حبيباتها دقيقة جداً (صفائح). تلتصق ببعضها كالمغناطيس.
+                        حبيباتها دقيقة جداً (صفائح). تترابط بقوى كهربائية ساكنة وشعيرية (وليست مغناطيسية).
                         <br/>
                         <strong>المشكلة:</strong> هي "خزنة مغلقة". تمسك الماء بقوة شديدة لدرجة أنها قد تمنع الهواء عن الجذور فتخنقها.
                     </p>
@@ -71,8 +71,8 @@ export default function Chapter08() {
             <h4>2. في الأرض الطينية: نظرية "التنفس"</h4>
             <p>
                 مشكلتك هي الهواء، ليس الماء.
-                باعد بين فترات الري لتسمح للأرض بالجفاف والتشقق قليلاً ليدخل الأكسجين. 
-                وازرع على "مصاطب" (أكوام ترابية) ليصرف الماء الزائد بفعل الجاذبية.
+                تجنب الري الزائد والانضغاط ليحتفظ التربة بالهواء في مسامها (التشقق ليس هدفاً فقد يقطع الجذور).
+                ازرع على "مصاطب" (أكوام ترابية) ليصرف الماء الزائد، وأضف مادة عضوية جيدة التخمر لتحسين البناء والمسامية.
             </p>
 
             <div className="flex items-start gap-4 p-4 border rounded-xl bg-stone-50 dark:bg-stone-800/50 shadow-sm mt-8">
@@ -82,7 +82,7 @@ export default function Chapter08() {
                 <div>
                     <h4 className="font-bold text-slate-900 dark:text-slate-100 mt-0">الحل السحري: المادة العضوية (الكمبوست)</h4>
                     <p className="text-sm text-slate-600 dark:text-slate-400 mb-0">
-                        هل تعلم أن "السباخ/الغبار" يعالج المشكلتين؟
+                        هل تعلم أن <strong>الكمبوست/السماد العضوي المتخمر جيداً</strong> (أو السباخ البلدي المعالج، وليس "الغبار") يعالج المشكلتين؟
                         <br/>
                         في الرمل: يعمل كإسفنجة ليمسك الماء.
                         <br/>

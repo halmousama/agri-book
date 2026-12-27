@@ -1,14 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   CloudRain,
   Layers,
-  AlertTriangle,
-  CheckCircle,
   Droplets,
   Info,
-  Sprout,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   AreaChart,
   Area,
@@ -79,45 +76,54 @@ export const SoilSimulator = () => {
   const [waterLevel, setWaterLevel] = useState(0);
   const [isPouring, setIsPouring] = useState(false);
   const [history, setHistory] = useState<{ time: number; water: number }[]>([]);
-  const [timeStep, setTimeStep] = useState(0);
+  const pourTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const waterLevelRef = useRef(0);
 
   const physics = SOIL_PHYSICS[soilType];
 
   const pourWater = () => {
+    if (pourTimer.current) clearTimeout(pourTimer.current);
     setIsPouring(true);
+    waterLevelRef.current = physics.saturation;
     setWaterLevel(physics.saturation);
     setHistory([]);
-    setTimeStep(0);
-    setTimeout(() => setIsPouring(false), 800);
+    pourTimer.current = setTimeout(() => setIsPouring(false), 800);
   };
 
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-    if (!isPouring && waterLevel > 0) {
-      interval = setInterval(() => {
-        setWaterLevel((prev) => {
-          let next = prev;
-          if (prev > physics.fieldCapacity) next = prev - physics.drainageRate;
-          else if (prev > physics.wiltingPoint) next = prev - 0.5;
-          else next = physics.wiltingPoint;
+    waterLevelRef.current = waterLevel;
+  }, [waterLevel]);
 
-          setHistory((h) => {
-            const newHistory = [...h, { time: timeStep, water: Math.max(0, next) }];
-            if (newHistory.length > 40) newHistory.shift();
-            return newHistory;
-          });
+  useEffect(() => {
+    return () => {
+      if (pourTimer.current) clearTimeout(pourTimer.current);
+    };
+  }, []);
 
-          setTimeStep((t) => t + 1);
-          return Math.max(0, next);
-        });
-      }, 150);
-    }
+  const hasDrainableWater = waterLevel > physics.wiltingPoint;
+
+  useEffect(() => {
+    if (isPouring || !hasDrainableWater) return;
+    const interval = setInterval(() => {
+      const prev = waterLevelRef.current;
+      const next =
+        prev > physics.fieldCapacity
+          ? Math.max(physics.fieldCapacity, prev - physics.drainageRate)
+          : Math.max(physics.wiltingPoint, prev - 0.5);
+      waterLevelRef.current = next;
+      setWaterLevel(next);
+      setHistory((h) => {
+        const lastTime = h.length > 0 ? h[h.length - 1].time : 0;
+        const nextHistory = [...h, { time: lastTime + 1, water: next }];
+        if (nextHistory.length > 40) nextHistory.shift();
+        return nextHistory;
+      });
+    }, 150);
     return () => clearInterval(interval);
-  }, [isPouring, waterLevel, physics, timeStep]);
+  }, [isPouring, hasDrainableWater, physics]);
 
   const isDrowning = waterLevel > physics.fieldCapacity;
   const isWilting = waterLevel <= physics.wiltingPoint;
-  const isHappy = !isDrowning && !isWilting && waterLevel > 0;
 
   const leafColor = isDrowning ? C.leafDrown : isWilting ? C.leafWilt : C.leafGreen;
   const rootColor = isDrowning ? C.rootDrowning : C.root;
@@ -163,7 +169,7 @@ export const SoilSimulator = () => {
             {(["sand", "loam", "clay"] as SoilType[]).map((type) => (
               <button
                 key={type}
-                onClick={() => { setSoilType(type); setWaterLevel(0); setHistory([]); }}
+                onClick={() => { setSoilType(type); waterLevelRef.current = 0; setWaterLevel(0); setHistory([]); }}
                 className={cn(
                   "px-4 py-2 rounded-lg text-sm font-bold transition-all",
                   soilType === type
@@ -267,7 +273,7 @@ export const SoilSimulator = () => {
               </div>
 
               <div className="h-48 w-full">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 192 }}>
                   <AreaChart data={history} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <defs>
                       <linearGradient id="colorWater" x1="0" y1="0" x2="0" y2="1">
@@ -293,8 +299,8 @@ export const SoilSimulator = () => {
             {/* خصائص التربة */}
             <div className="grid grid-cols-3 gap-3">
               <div className="bg-amber-50 dark:bg-amber-900/30 rounded-xl p-3 border border-amber-200 dark:border-amber-800">
-                <div className="text-[10px] font-bold text-amber-800 dark:text-amber-300">معدل الصرف</div>
-                <div className="text-lg font-black text-amber-700 dark:text-amber-400 font-mono">{physics.drainageRate}/ث</div>
+                <div className="text-[10px] font-bold text-amber-800 dark:text-amber-300">سرعة الصرف النسبية</div>
+                <div className="text-lg font-black text-amber-700 dark:text-amber-400 font-mono">{physics.drainageRate}/خطوة</div>
               </div>
               <div className="bg-emerald-50 dark:bg-emerald-900/30 rounded-xl p-3 border border-emerald-200 dark:border-emerald-800">
                 <div className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300">السعة الحقلية</div>
@@ -314,15 +320,15 @@ export const SoilSimulator = () => {
             >
               {isDrowning ? (
                 <Alert type="warning" title="🌊 مرحلة الغرق — فوق السعة الحقلية">
-                  الماء يملأ كل الفراغات ويطرد الأكسجين. الجذور تختنق (لاحظ لونها الأزرق) والأوراق تصفر.
+                  الماء يملأ معظم الفراغات ويطرد الأكسجين. الجذور تختنق (تتحول للبني/الأسود الطري) والأوراق تصفر.
                   في التربة {physics.name.split(" ")[0]}، الماء ينزل بسرعة {physics.drainageRate} وحدات بفعل الجاذبية.
                   المستوى الحالي: {Math.round(waterLevel)}% — السعة الحقلية: {physics.fieldCapacity}%.
                 </Alert>
               ) : isWilting ? (
                 <Alert type="danger" title="⚠ مرحلة الذبول الدائم — عطش قاتل">
-                  الماء المتبقي ({Math.round(waterLevel)}%) محبوس بقوة مغناطيسية داخل حبيبات التربة.
+                  الماء المتبقي ({Math.round(waterLevel)}%) محبوس بقوى كهربائية ساكنة وشعيرية داخل مسام التربة.
                   الجذور لا تستطيع شفطه فتذبل الأوراق وتنحني!
-                  الطين يخدع الفلاح، يبدو مبللاً لكن النبتة تموت عطشاً. اسقِ فوراً!
+                  الطين يخدع الفلاح، يبدو مبللاً لكن النبتة تموت عطشاً. اسقِ الحقل.
                 </Alert>
               ) : waterLevel > 0 ? (
                 <Alert type="success" title="✅ المرحلة الذهبية — الماء الميسر">

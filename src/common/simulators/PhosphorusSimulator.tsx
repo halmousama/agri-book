@@ -1,11 +1,6 @@
 import { useState } from "react";
 import {
   Zap,
-  Battery,
-  AlertTriangle,
-  CheckCircle,
-  Anchor,
-  Gauge,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
@@ -22,7 +17,8 @@ export const PhosphorusSimulator = () => {
   const rootScale = 0.3 + (pLevel / 100) * 0.7;
   const rootColor = "#d97706";
   const leafColor = isDeficiency ? "#9333ea" : "#16a34a";
-  const energyLevel = pLevel;
+  // مؤشر نسبي غير خطي: الفوسفور مكوّن في ATP وليس هو الطاقة نفسها
+  const energyLevel = 100 * (1 - Math.exp(-pLevel / 30));
 
   const statusColor = isDeficiency
     ? "bg-red-100 text-red-700 border-red-300"
@@ -30,10 +26,10 @@ export const PhosphorusSimulator = () => {
       ? "bg-emerald-100 text-emerald-700 border-emerald-300"
       : "bg-amber-100 text-amber-700 border-amber-300";
   const statusText = isDeficiency
-    ? "🔴 نقص طاقة"
+    ? "🔴 نقص فوسفور"
     : isOptimal
       ? "🟢 نظام قوي"
-      : "🟡 زيادة خطرة";
+      : "🟡 زيادة فوسفور";
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-yellow-200 dark:border-yellow-700/30 my-10 font-cairo relative">
@@ -53,7 +49,7 @@ export const PhosphorusSimulator = () => {
                 مختبر الطاقة (الفوسفور P)
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                فوسفور — شحن الجذور بالطاقة ونقل السكر
+                فوسفور — مكوّن في ATP ونمو الجذور ونقل السكر (مؤشرات نسبية)
               </p>
             </div>
           </div>
@@ -294,7 +290,7 @@ export const PhosphorusSimulator = () => {
                   fill="#64748b"
                   fontWeight="bold"
                 >
-                  طاقة ATP
+                  مؤشر ATP
                 </text>
                 <rect
                   x="50"
@@ -336,7 +332,7 @@ export const PhosphorusSimulator = () => {
           {/* ===== Controls Panel ===== */}
           <div className="flex-1 space-y-3">
             <Slider
-              label="مستوى الفوسفور (P)"
+              label="مستوى الفوسفور (P) — مؤشر نسبي"
               value={pLevel}
               min={0}
               max={100}
@@ -364,7 +360,7 @@ export const PhosphorusSimulator = () => {
               </div>
               <div className="bg-white rounded-xl border border-slate-200 p-2">
                 <div className="text-[9px] font-bold text-slate-600">
-                  طاقة ATP
+                  مؤشر الطاقة (ATP)
                 </div>
                 <div className="text-sm font-black font-mono text-yellow-600">
                   {energyLevel.toFixed(0)}%
@@ -409,26 +405,29 @@ export const PhosphorusSimulator = () => {
               {isDeficiency ? (
                 <Alert
                   type="danger"
-                  title="🔴 نقص طاقة — الجذور مشلولة!"
+                  title="🔴 نقص فوسفور — نمو الجذور متوقف!"
                 >
-                  الفوسفور عند {pLevel.toFixed(0)}% — أقل من حد 40%. الجذور
-                  توقفت عن النمو لعدم وجود وقود (ATP). السكر المصنوع في الورقة
-                  محبوس فيها ولا يستطيع النزول للجذر، فتتحول الورقة للون
-                  البنفسجي. شبكة الجذور عند{" "}
-                  {(rootScale * 100).toFixed(0)}% فقط من حجمها الطبيعي.
+                  الفوسفور عند {pLevel.toFixed(0)}% — أقل من حد 40%. الفوسفور
+                  مكوّن أساسي في ATP والأحماض النووية والأغشية، وتعانيه الجذور
+                  أولاً. يعيق نقصه تصدير السكريات ويحفز تراكم الأنثوسيانين
+                  (اللون البنفسجي) في بعض المحاصيل. شبكة الجذور عند{" "}
+                  {(rootScale * 100).toFixed(0)}% من حجمها الأمثل، ومؤشر الطاقة
+                  النسبي {energyLevel.toFixed(0)}%.
                 </Alert>
               ) : isExcess ? (
-                <Alert type="warning" title="🟡 زيادة خطرة — تسمم فوسفوري">
+                <Alert type="warning" title="🟡 زيادة فوسفور — تثبيط الزنك والحديد">
                   الفوسفور عند {pLevel.toFixed(0)}% — تجاوز حد 80%. زيادة
-                  الفوسفور تمنع امتصاص الزنك والحديد. التزم بالوسطية (40-80%).
-                  الجذور كبيرة لكن العناصر الأخرى محجوبة.
+                  الفوسفور تمنع امتصاص الزنك والحديد (وليس تسمماً حاداً بذاته
+                  بالضرورة). التزم بالوسطية (40-80%). الجذور كبيرة لكن العناصر
+                  الأخرى قد تتعارض.
                 </Alert>
               ) : (
-                <Alert type="success" title="🟢 نظام قوي — طاقة متدفقة">
+                <Alert type="success" title="🟢 نظام قوي — جذور وطاقة جيدة">
                   الفوسفور عند {pLevel.toFixed(0)}% — في النطاق المثالي (40-80%).
                   شبكة الجذور عند {(rootScale * 100).toFixed(0)}% من حجمها
-                  الكامل. الطاقة (ATP) كافية لنقل الغذاء من الأوراق إلى جميع
-                  أجزاء النبات.
+                  الأمثل. مؤشر الطاقة النسبي (ATP) {energyLevel.toFixed(0)}%،
+                  والبناء الحيوي ونقل الغذاء يعملان بكفاءة. القيم نسبية توضيحية
+                  ولا تمثل تحليلاً مخبرياً.
                 </Alert>
               )}
             </motion.div>
