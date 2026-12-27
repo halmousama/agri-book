@@ -1,5 +1,5 @@
-import { useState, useCallback } from "react";
-import { Sun, Zap, Thermometer, Leaf, AlertTriangle, CheckCircle, TrendingUp, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { Sun, Thermometer, RefreshCw } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
@@ -10,17 +10,35 @@ export const AgrivoltaicSim = () => {
   const [panelTilt, setPanelTilt] = useState(30);
   const [hasPanels, setHasPanels] = useState(true);
 
-  const plantStress = hasPanels
-    ? Math.max(5, (temperature - 25) * 2 - panelTilt * 0.5)
-    : Math.max(5, (temperature - 20) * 5);
-  const electricityGen = hasPanels ? Math.max(0, 100 - (temperature - 25) * 1.5 + Math.abs(panelTilt - 30) * 0.3) : 0;
-  const plantHealth = Math.max(5, 100 - plantStress);
-  const coolingEffect = hasPanels ? Math.min(6, (temperature - 20) * 0.15 + panelTilt * 0.02) : 0;
-  const panelEfficiency = 100 - Math.abs(temperature - 25) * 1.2 + coolingEffect * 5 + (panelTilt === 30 ? 10 : Math.abs(panelTilt - 30) * 0.5);
+  // Simplified illustrative model. Panel efficiency is relative to standard
+  // conditions; temperature coefficient ~ -0.4%/°C above 25°C (typical -0.25..-0.45).
+  const OPTIMAL_TILT = 30;
+  const PANEL_TEMP_OFFSET = 15; // panel runs warmer than ambient air (°C)
+  const TEMP_COEFF = 0.4; // % relative loss per °C above 25°C
 
-  const isOptimal = hasPanels && temperature <= 38 && plantHealth > 70 && panelEfficiency > 70;
+  const plantStress = hasPanels
+    ? Math.max(5, Math.min(100, (temperature - 25) * 2.2 - panelTilt * 0.15))
+    : Math.max(5, Math.min(100, (temperature - 20) * 5));
+  const plantHealth = Math.max(5, 100 - plantStress);
+
+  // Transpiration cooling, bounded to a realistic 0–3°C benefit.
+  const coolingEffect = hasPanels
+    ? Math.max(0, Math.min(3, 1 + (temperature - 20) * 0.08))
+    : 0;
+
+  const panelTemperature = temperature + PANEL_TEMP_OFFSET;
+  const tempLoss = Math.max(0, (panelTemperature - 25) * TEMP_COEFF);
+  const tiltLoss = Math.abs(panelTilt - OPTIMAL_TILT) * 0.4;
+  const panelEfficiency = hasPanels
+    ? Math.max(0, Math.min(100, 100 - tempLoss - tiltLoss + coolingEffect * TEMP_COEFF))
+    : 0;
+  const electricityGen = hasPanels
+    ? Math.max(0, Math.min(100, panelEfficiency * (1 - Math.abs(panelTilt - OPTIMAL_TILT) / 180)))
+    : 0;
+
+  const isTooHot = hasPanels && temperature > 40;
+  const isOptimal = hasPanels && !isTooHot && temperature <= 38 && plantHealth > 65 && panelEfficiency > 70;
   const isWilting = !hasPanels && temperature > 30;
-  const isTooHot = temperature > 42 && hasPanels;
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-amber-200 dark:border-amber-700/30 my-10 font-cairo relative">
@@ -117,11 +135,11 @@ export const AgrivoltaicSim = () => {
                 <div className={cn("text-lg font-black font-mono", plantHealth > 70 ? "text-emerald-400" : plantHealth > 30 ? "text-amber-400" : "text-rose-400")}>{plantHealth.toFixed(0)}%</div>
               </div>
               <div className="rounded-xl bg-slate-100 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600/50 p-2.5 text-center">
-                <div className="text-[10px] font-bold text-amber-600 dark:text-amber-300">الكهرباء</div>
+                <div className="text-[10px] font-bold text-amber-600 dark:text-amber-300">إنتاج كهرباء نسبي</div>
                 <div className={cn("text-lg font-black font-mono", hasPanels ? "text-yellow-400" : "text-zinc-500")}>{hasPanels ? `${electricityGen.toFixed(0)}%` : "—"}</div>
               </div>
               <div className="rounded-xl bg-slate-100 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600/50 p-2.5 text-center">
-                <div className="text-[10px] font-bold text-amber-600 dark:text-amber-300">كفاءة اللوح</div>
+                <div className="text-[10px] font-bold text-amber-600 dark:text-amber-300">كفاءة اللوح النسبية</div>
                 <div className={cn("text-lg font-black font-mono", panelEfficiency > 70 ? "text-emerald-400" : "text-amber-400")}>{hasPanels ? `${panelEfficiency.toFixed(0)}%` : "—"}</div>
               </div>
             </div>
@@ -132,17 +150,17 @@ export const AgrivoltaicSim = () => {
                   درجة الحرارة {temperature}°C بدون ألواح شمسية. الشمس تحرق النبات مباشرة — الإجهاد {plantStress.toFixed(0)}%.
                   مع الألواح: تظليل يحمي النبات ويبرد اللوح بالنتح. وفّر الكهرباء وأنقذ المحصول!
                 </Alert>
-              ) : isOptimal ? (
-                <Alert type="success" title="✅ تكامل رابح-رابح!">
-                  درجة الحرارة {temperature}°C. الألواح تظلل النبات وتحميه — صحة {plantHealth.toFixed(0)}%.
-                  النبات يطلق بخار الماء (النتح) فيبرد الألواح من الأسفل — كفاءة الألواح {panelEfficiency.toFixed(0)}%.
-                  إنتاج الكهرباء: {electricityGen.toFixed(0)}%. دخل إضافي للمزارع + محصول محمي!
-                </Alert>
               ) : isTooHot ? (
                 <Alert type="warning" title="⚠ حرارة شديدة — الألواح لا تكفي وحدها">
                   الحرارة {temperature}°C مرتفعة جداً حتى مع الألواح. صحة النبات {plantHealth.toFixed(0)}%.
                   في الحقول الحقيقية، يضاف شبك تظليل إضافي أو محاصيل متحملة للحرارة.
                   الألواح وحدها قد لا تكفي في موجات الحر القصوى.
+                </Alert>
+              ) : isOptimal ? (
+                <Alert type="success" title="✅ تكامل رابح-رابح!">
+                  درجة الحرارة {temperature}°C. الألواح تظلل النبات وتحميه — صحة {plantHealth.toFixed(0)}%.
+                  النبات يطلق بخار الماء (النتح) فيبرد الألواح من الأسفل — كفاءة الألواح النسبية {panelEfficiency.toFixed(0)}%.
+                  إنتاج الكهرباء النسبي: {electricityGen.toFixed(0)}%. دخل إضافي للمزارع + محصول محمي!
                 </Alert>
               ) : (
                 <Alert type="info" title={hasPanels ? "💡 أداء مقبول — قابل للتحسين" : "💡 جرب تركيب الألواح"}>
@@ -152,6 +170,10 @@ export const AgrivoltaicSim = () => {
                 </Alert>
               )}
             </motion.div>
+            <p className="text-[11px] text-slate-400 dark:text-zinc-500 leading-relaxed">
+              نموذج توضيحي مبسّط: الكفاءة والإنتاج نسبيان إلى الظروف القياسية، والتبريد التحرّي محدود بـ 1–3°م.
+              الزراعة تحت الألواح ليست مناسبة لكل محصول، والأرقام تختلف بحسب الموقع والتصميم.
+            </p>
           </div>
         </div>
       </div>

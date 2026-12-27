@@ -3,19 +3,13 @@ import {
   Fish,
   Sprout,
   Droplets,
-  AlertTriangle,
-  CheckCircle,
-  Gauge,
   Thermometer,
   FlaskConical,
   Ban,
-  RefreshCw,
   Play,
   Pause,
   Wind,
-  Skull,
   Heart,
-  Timer,
   RotateCcw,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -44,57 +38,68 @@ const PLANT_TYPES = [
 
 export const AquaponicsCycleSim = () => {
   const [fishFeed, setFishFeed] = useState(5);
-  const [plantCount, setPlantCount] = useState(5);
+  const [plantCount, setPlantCount] = useState(7);
   const [waterTemp, setWaterTemp] = useState(26);
   const [selectedFish, setSelectedFish] = useState(0);
   const [selectedPlant, setSelectedPlant] = useState(0);
   const [isAutoPlay, setIsAutoPlay] = useState(false);
-  const [simTime, setSimTime] = useState(0);
-  const [emergencyAction, setEmergencyAction] = useState<string | null>(null);
   const [waterChanged, setWaterChanged] = useState(false);
   const [bacteriaBoost, setBacteriaBoost] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const waterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const bacteriaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const fish = FISH_TYPES[selectedFish];
   const biofilterSize = fishFeed * 1.5 + (bacteriaBoost ? 8 : 0);
   const ratio = plantCount / Math.max(1, fishFeed);
+  const estimatedFish = Math.round(fishFeed * 30);
 
-  const tempFactor = selectedFish === 0
-    ? Math.max(0.3, 1 - Math.abs(waterTemp - 27) / 15)
-    : Math.max(0.3, 1 - Math.abs(waterTemp - 23) / 12);
-  const feedFactor = waterChanged ? Math.max(0.4, 1 - (simTime % 20) / 30) : 1;
+  const tempComfort = Math.min(1, Math.max(0.3,
+    1 - Math.max(0, fish.tempMin - waterTemp, waterTemp - fish.tempMax) / 10
+  ));
 
-  const rawAmmonia = Math.min(100, Math.max(0, (fishFeed - plantCount * 0.6) * 18 * (1 / Math.max(0.5, tempFactor))));
-  const ammoniaLevel = emergencyAction === "reduceFeed"
-    ? rawAmmonia * 0.4
-    : waterChanged
-      ? rawAmmonia * 0.3
-      : rawAmmonia;
+  // Simplified steady-state nitrogen cascade:
+  // feed -> TAN -> ammonia -> nitrite -> nitrate -> plant uptake (plants take nitrate, not ammonia)
+  const biofilterEfficiency = Math.min(0.9, Math.max(0.45,
+    0.72 + (bacteriaBoost ? 0.08 : 0) - Math.max(0, fishFeed - 5) * 0.03
+  ));
+  const tanProduction = fishFeed * 10;
+  const rawAmmonia = Math.min(100, Math.max(0, tanProduction * (1 - biofilterEfficiency)));
+  const oxidizedNitrogen = Math.max(0, tanProduction - rawAmmonia);
+  const nitriteConversion = Math.min(0.92, Math.max(0.4,
+    0.75 + (bacteriaBoost ? 0.15 : 0) - Math.max(0, fishFeed - 5) * 0.01
+  ));
+  const rawNitrite = oxidizedNitrogen * (1 - nitriteConversion);
+  const rawNitrate = Math.max(0, oxidizedNitrogen * nitriteConversion * 2 - plantCount * 2.5);
 
-  const rawNitrite = ammoniaLevel > 40 ? (ammoniaLevel - 20) * 0.5 : Math.max(1, ammoniaLevel * 0.08);
-  const nitriteLevel = bacteriaBoost ? rawNitrite * 0.3 : rawNitrite;
+  // Water exchange dilutes dissolved nutrients proportionally (it does not add nitrate).
+  const dilution = waterChanged ? 0.6 : 1;
+  const ammoniaLevel = Math.min(100, rawAmmonia * dilution);
+  const nitriteLevel = Math.min(100, rawNitrite * dilution);
+  const nitrateLevel = Math.min(100, rawNitrate * dilution);
 
-  const rawNitrate = Math.min(100, Math.max(0, 60 - (plantCount - fishFeed * 0.8) * 15));
-  const nitrateLevel = waterChanged ? rawNitrate + 5 : rawNitrate;
-
-  const pH = Math.min(9, Math.max(5, 7 - (ammoniaLevel / 100) * 2.5 + (nitriteLevel / 100) * 0.5));
-  const oxygenLevel = Math.min(100, Math.max(20, 85 - waterTemp * 1.2 + (plantCount * 2) - (ammoniaLevel * 0.3)));
+  const pH = Math.min(9, Math.max(5, 7.2 - (ammoniaLevel / 100) * 1.5 + (nitriteLevel / 100) * 0.3));
+  const oxygenLevel = Math.min(100, Math.max(20, 85 - (waterTemp - 20) * 1.2 + plantCount - ammoniaLevel * 0.2));
 
   const fishHealth = Math.min(100, Math.max(5,
-    (ammoniaLevel > 60 ? 20 : 100) *
+    (ammoniaLevel > 45 ? 30 : 100) *
     (pH < 6 || pH > 8 ? 0.6 : 1) *
     (oxygenLevel < 40 ? 0.4 : 1) *
     (nitriteLevel > 30 ? 0.5 : 1) *
-    tempFactor
+    tempComfort
   ));
 
   const plantHealth = Math.min(100, Math.max(5,
-    nitrateLevel < 10 ? 30 : nitrateLevel > 80 ? 60 : 95,
+    nitrateLevel < 10 ? Math.max(20, nitrateLevel * 5) : nitrateLevel > 80 ? 70 : 95
   ));
 
-  const isCritical = ammoniaLevel > 65 || nitriteLevel > 40 || pH < 5.5 || pH > 8.5 || oxygenLevel < 25 || fishHealth < 20;
-  const isWarning = ammoniaLevel > 35 || nitriteLevel > 20 || pH < 6 || pH > 8.2 || oxygenLevel < 50 || fishHealth < 50;
-  const isEquilibrium = !isCritical && !isWarning && ammoniaLevel < 25 && nitrateLevel > 20 && nitriteLevel < 15 && fishHealth > 80 && plantHealth > 80;
-  const isBalanced = ratio >= 0.8 && ratio <= 2.2 && !isCritical;
+  const isCritical = ammoniaLevel >= PARAM_RANGES.ammonia.danger[0] || nitriteLevel >= PARAM_RANGES.nitrite.danger[0] || pH < 5.5 || pH > 8.5 || oxygenLevel < 25 || fishHealth < 20;
+  const isWarning = ammoniaLevel >= PARAM_RANGES.ammonia.warn[0] || nitriteLevel >= PARAM_RANGES.nitrite.warn[0] || pH < PARAM_RANGES.pH.good[0] || pH > PARAM_RANGES.pH.good[1] || oxygenLevel < PARAM_RANGES.oxygen.good[0] || fishHealth < 50;
+  const isEquilibrium = !isCritical && !isWarning &&
+    ammoniaLevel < 15 && nitriteLevel < 10 &&
+    nitrateLevel >= 20 && nitrateLevel <= PARAM_RANGES.nitrate.good[1] &&
+    fishHealth > 70 && plantHealth > 70 &&
+    ratio >= 1.2 && ratio <= 1.8;
 
   const waterColor = isCritical ? "#ef4444" : isWarning ? "#f59e0b" : pH > 7.5 ? "#0ea5e9" : "#06b6d4";
   const waterOpacity = isCritical ? 0.5 : isWarning ? 0.35 : 0.25;
@@ -114,7 +119,6 @@ export const AquaponicsCycleSim = () => {
   useEffect(() => {
     if (isAutoPlay) {
       intervalRef.current = setInterval(() => {
-        setSimTime((t) => t + 0.5);
         setFishFeed((f) => {
           const delta = Math.random() * 0.6 - 0.2;
           return Math.min(10, Math.max(1, Math.round((f + delta) * 10) / 10));
@@ -130,31 +134,47 @@ export const AquaponicsCycleSim = () => {
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, [isAutoPlay]);
 
+  useEffect(() => {
+    return () => {
+      if (waterTimerRef.current) clearTimeout(waterTimerRef.current);
+      if (bacteriaTimerRef.current) clearTimeout(bacteriaTimerRef.current);
+    };
+  }, []);
+
   const handleEmergency = useCallback((action: string) => {
-    setEmergencyAction(action);
     if (action === "waterChange") {
       setWaterChanged(true);
-      setTimeout(() => setWaterChanged(false), 8000);
-    }
-    if (action === "boostBacteria") {
+      if (waterTimerRef.current) clearTimeout(waterTimerRef.current);
+      waterTimerRef.current = setTimeout(() => {
+        setWaterChanged(false);
+        waterTimerRef.current = null;
+      }, 8000);
+    } else if (action === "boostBacteria") {
       setBacteriaBoost(true);
-      setTimeout(() => setBacteriaBoost(false), 12000);
+      if (bacteriaTimerRef.current) clearTimeout(bacteriaTimerRef.current);
+      bacteriaTimerRef.current = setTimeout(() => {
+        setBacteriaBoost(false);
+        bacteriaTimerRef.current = null;
+      }, 12000);
+    } else if (action === "reduceFeed") {
+      setFishFeed((f) => Math.max(1, Math.round(f / 2)));
     }
-    setTimeout(() => setEmergencyAction(null), 1500);
   }, []);
 
   const resetSim = useCallback(() => {
     setFishFeed(5);
-    setPlantCount(5);
+    setPlantCount(7);
     setWaterTemp(26);
     setSelectedFish(0);
     setSelectedPlant(0);
     setIsAutoPlay(false);
-    setSimTime(0);
-    setEmergencyAction(null);
     setWaterChanged(false);
     setBacteriaBoost(false);
     if (intervalRef.current) clearInterval(intervalRef.current);
+    if (waterTimerRef.current) clearTimeout(waterTimerRef.current);
+    if (bacteriaTimerRef.current) clearTimeout(bacteriaTimerRef.current);
+    waterTimerRef.current = null;
+    bacteriaTimerRef.current = null;
   }, []);
 
   const flowParticles = Array.from({ length: 12 }).map((_, i) => ({
@@ -166,14 +186,6 @@ export const AquaponicsCycleSim = () => {
   const fishCount = Math.min(6, Math.max(1, Math.round(fishFeed * 0.8)));
   const plantSvgCount = Math.min(6, plantCount);
 
-  const gaugeValue = (val: number, max: number) => Math.min(100, (val / max) * 100);
-
-  const gaugeColor = (val: number, good: number[], warn: number[], danger: number[]) => {
-    if (val >= danger[0] && val <= danger[1]) return "#ef4444";
-    if (val >= warn[0] && val <= warn[1]) return "#f59e0b";
-    return "#22c55e";
-  };
-
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-teal-200 dark:border-teal-700/30 my-10 font-cairo relative">
       <div className="relative z-10">
@@ -184,9 +196,9 @@ export const AquaponicsCycleSim = () => {
             </div>
             <div>
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 leading-tight">
-                أكوابونيك — مصنع الحياة المغلق
+                أكوابونيك — نظام شبه مغلق
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">نظام تدوير مغلق: سمك ↔ بكتيريا ↔ نبات</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">تدوير شبه مغلق: سمك + علف ↔ بكتيريا ↔ نبات (مع مكمّلات)</p>
             </div>
           </div>
           <motion.div
@@ -239,6 +251,7 @@ export const AquaponicsCycleSim = () => {
 
                 <text x="47" y="14" textAnchor="middle" fontSize="8" fill="#0284c7" fontWeight="bold">حوض الأسماك</text>
                 <text x="47" y="107" textAnchor="middle" fontSize="6" fill={waterColor === "#ef4444" ? "#dc2626" : "#0ea5e9"}>{waterTemp}°C</text>
+                <text x="47" y="117" textAnchor="middle" fontSize="4.5" fill="#64748b">≈{estimatedFish} سمكة تقديرية</text>
 
                 <AnimatePresence>
                   {waterChanged && (
@@ -360,7 +373,7 @@ export const AquaponicsCycleSim = () => {
                       animate={{ opacity: [0, 0.8, 0] }}
                       transition={{ duration: 2, repeat: Infinity, delay: i * 0.6 }}
                     >
-                      {ammoniaLevel > 40 ? "NH₃→NO₃" : "NH₃✓"}
+                      {ammoniaLevel > 40 ? "NH₃→NO₂→NO₃" : "نترتة✓"}
                     </motion.text>
                   ))}
                 </g>
@@ -559,7 +572,7 @@ export const AquaponicsCycleSim = () => {
                 min={15}
                 max={35}
                 unit="°C"
-                color={tempFactor < 0.7 ? "rose" : "blue"}
+                color={tempComfort < 0.7 ? "rose" : "blue"}
                 onChange={(e) => setWaterTemp(Number(e.target.value))}
               />
               <div className="bg-white rounded-xl border border-slate-200 p-3">
@@ -706,7 +719,7 @@ export const AquaponicsCycleSim = () => {
             </div>
             <button
               onClick={() => handleEmergency("reduceFeed")}
-              disabled={emergencyAction === "reduceFeed" && fishFeed <= 2}
+              disabled={fishFeed <= 1}
               className="w-full py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-xs transition-all active:scale-[0.97] shadow-md flex items-center justify-center gap-1.5"
             >
               <Ban size={14} />
@@ -743,28 +756,28 @@ export const AquaponicsCycleSim = () => {
             >
               {isCritical ? (
                 <Alert type="danger" title="🚨 حالة حرجة — تدخل فوري مطلوب!">
-                  {ammoniaLevel > 60 && `⚠ الأمونيا ${ammoniaLevel.toFixed(0)}% — سامة للأسماك! `}
-                  {nitriteLevel > 30 && `⚠ النتريت ${nitriteLevel.toFixed(0)}% — يمنع وصول الأكسجين! `}
+                  {ammoniaLevel >= PARAM_RANGES.ammonia.danger[0] && `⚠ الأمونيا ${ammoniaLevel.toFixed(0)}% — سامة للأسماك! `}
+                  {nitriteLevel >= PARAM_RANGES.nitrite.danger[0] && `⚠ النتريت ${nitriteLevel.toFixed(0)}% — يمنع وصول الأكسجين! `}
                   {(pH < 5.5 || pH > 8.5) && `⚠ pH ${pH.toFixed(1)} — خارج النطاق الآمن (6.5-7.8)! `}
-                  {oxygenLevel < 30 && `⚠ الأكسجين ${oxygenLevel.toFixed(0)}% — الأسماك تختنق! `}
+                  {oxygenLevel < 25 && `⚠ الأكسجين ${oxygenLevel.toFixed(0)}% — الأسماك تختنق! `}
                   {fishHealth < 20 && `⚠ الأسماك على وشك النفوق (${fishHealth.toFixed(0)}%)! `}
                   الحل: استخدم أزرار الطوارئ (تغيير الماء فوراً + تعزيز البكتيريا) ثم اضبط العلف والنباتات.
                 </Alert>
               ) : isWarning ? (
                 <Alert type="warning" title="⚠ تحذير — مؤشرات خارج النطاق الأمثل">
-                  {ammoniaLevel > 35 ? `الأمونيا ${ammoniaLevel.toFixed(0)}% — زد النباتات أو قلل العلف. ` : ""}
-                  {nitriteLevel > 20 ? `النتريت ${nitriteLevel.toFixed(0)}% — البكتيريا لا تستطيع مواكبة التحويل. ` : ""}
-                  {pH < 6 || pH > 8.2 ? `pH ${pH.toFixed(1)} — يؤثر على صحة الأسماك. ` : ""}
-                  {oxygenLevel < 50 ? `الأكسجين ${oxygenLevel.toFixed(0)}% — انخفاض خطير. ` : ""}
-                  النسبة الحالية: علف {fishFeed} : نباتات {plantCount} = 1:{ratio.toFixed(1)}. اهدف إلى 1:1.5.
+                  {ammoniaLevel >= PARAM_RANGES.ammonia.warn[0] ? `الأمونيا ${ammoniaLevel.toFixed(0)}% — قلّل العلف أو حسّن الفلتر الحيوي. ` : ""}
+                  {nitriteLevel >= PARAM_RANGES.nitrite.warn[0] ? `النتريت ${nitriteLevel.toFixed(0)}% — البكتيريا لا تستطيع مواكبة التحويل. ` : ""}
+                  {(pH < PARAM_RANGES.pH.good[0] || pH > PARAM_RANGES.pH.good[1]) ? `pH ${pH.toFixed(1)} — يؤثر على صحة الأسماك. ` : ""}
+                  {oxygenLevel < PARAM_RANGES.oxygen.good[0] ? `الأكسجين ${oxygenLevel.toFixed(0)}% — انخفاض. ` : ""}
+                  النسبة الحالية: علف {fishFeed} : نباتات {plantCount} = 1:{ratio.toFixed(1)}. الهدف التقريبي 1:1.5 (نباتات أكثر تمتص نترات أكثر).
                 </Alert>
               ) : isEquilibrium ? (
                 <Alert type="success" title="✅ توازن مثالي — النظام مستقر">
-                  جميع المؤشرات في النطاق الأخضر! الأمونيا عند {ammoniaLevel.toFixed(0)}% (آمن)، pH {pH.toFixed(1)}، الأكسجين {oxygenLevel.toFixed(0)}%. الأسماك سعيدة ({fishHealth.toFixed(0)}%) والنباتات خضراء ({plantHealth.toFixed(0)}%). هذه هي دائرة الحياة المغلقة التي تحلم بها!
+                  جميع المؤشرات في النطاق الأخضر! الأمونيا عند {ammoniaLevel.toFixed(0)}% (آمن)، pH {pH.toFixed(1)}، الأكسجين {oxygenLevel.toFixed(0)}%. الأسماك سعيدة ({fishHealth.toFixed(0)}%) والنباتات خضراء ({plantHealth.toFixed(0)}%). نظام متوازن تقريبياً — ما زال يحتاج علفاً ومكمّلات (حديد/بوتاسيوم/كالسيوم) وتعويض التبخر.
                 </Alert>
               ) : (
                 <Alert type="info" title="ℹ نظام غير مستقر">
-                  النسبة: علف {fishFeed} : نباتات {plantCount} = 1:{ratio.toFixed(1)}. المؤشرات ليست خطيرة لكنها ليست مثالية. اضبط المتغيرات ببطء حتى تصل إلى النطاق الأخضر.
+                  النسبة: علف {fishFeed} : نباتات {plantCount} = 1:{ratio.toFixed(1)}. الهدف ~1:1.5: زيادة النباتات تخفض النترات، وزيادة العلف ترفعها (ورفع الأمونيا). اضبط ببطء حتى تدخل النطاق الأخضر.
                 </Alert>
               )}
             </motion.div>
@@ -772,9 +785,13 @@ export const AquaponicsCycleSim = () => {
             {/* تلميحات قصيرة */}
             {isEquilibrium && (
               <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl p-2 text-center text-xs text-emerald-700 font-bold">
-                💡 نصيحة: في النظام المتوازن، تحتاج فقط إلى طاقة كهربائية للمضخة — لا تغيير ماء، لا سماد!
+                💡 نصيحة: النظام المتوازن يقلّل تبديل الماء ويقلّل الحاجة للأسمدة، لكنه ليس مغلقاً تماماً: يحتاج علفاً ومكمّلات ومراقبة.
               </div>
             )}
+            <p className="text-[11px] text-slate-400 dark:text-zinc-500 leading-relaxed">
+              نموذج توضيحي: المؤشرات نسبية 0–100 لتبسيط المسار (علف → أمونيا → نتريت → نترات → نبات)، وليست تراكيز mg/L فعلية.
+              كل كجم علف/يوم يقابل تقريباً 25–40 سمكة بلطي (~300 غ)؛ رموز السمك في الرسم تمثيلية.
+            </p>
           </div>
         </div>
       </div>

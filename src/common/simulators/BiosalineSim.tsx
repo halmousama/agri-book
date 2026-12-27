@@ -1,54 +1,95 @@
-import { useState, useCallback } from "react";
-import { Droplets, AlertTriangle, CheckCircle, Thermometer, TreePine, RefreshCw, ToggleLeft } from "lucide-react";
+import { useState, useCallback, useEffect, useRef } from "react";
+import { Droplets, TreePine, RefreshCw, ToggleLeft } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 
-type PlantType = "tomato" | "quinoa";
+type PlantType = "tomato" | "quinoa" | "salicornia";
+
+// FAO-29 style linear yield response: Yr = 100 - slope × (ECe - threshold)
+const CROPS: Record<PlantType, { label: string; short: string; threshold: number; slope: number; note: string }> = {
+  tomato: {
+    label: "🍅 طماطم (متوسطة التحمل)",
+    short: "طماطم",
+    threshold: 2.5,
+    slope: 9.9,
+    note: "عتبة 2.5 dS/m وخسارة نحو 10% لكل dS/m فوقها؛ نصف الغلة عند ~7.5 وغير مجدية فوق ~10–12. لا تموت عند 5 dS/m.",
+  },
+  quinoa: {
+    label: "🌾 كينوا (متحملة)",
+    short: "كينوا",
+    threshold: 8,
+    slope: 5.2,
+    note: "عتبة ~8 dS/m (FAO-29)؛ تتحمل الملوحة أعلى لكن الغلة تنخفض تدريجياً حتى الصفر.",
+  },
+  salicornia: {
+    label: "🌿 ساليكورنيا (ملحية)",
+    short: "ساليكورنيا",
+    threshold: 25,
+    slope: 1.5,
+    note: "نبات ملحي يتحمل ملوحة تقارب ماء البحر (~50–55 dS/m)؛ العتبات هنا تقريبية تعليمية.",
+  },
+};
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export const BiosalineSim = () => {
   const [plantType, setPlantType] = useState<PlantType>("tomato");
   const [leaching, setLeaching] = useState(false);
-  const [waterSalinity, setWaterSalinity] = useState(40);
+  const [waterSalinity, setWaterSalinity] = useState(5);
   const [timeElapsed, setTimeElapsed] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
+  const elapsedRef = useRef(0);
 
-  const saltAccumulation = leaching
-    ? Math.max(0, waterSalinity * 0.05 * timeElapsed - timeElapsed * 0.5)
-    : waterSalinity * 0.08 * timeElapsed;
-  const totalSalt = Math.min(100, saltAccumulation);
+  const crop = CROPS[plantType];
+  const appliedLF = leaching ? 15 : 2; // % of applied water (2% = minimal drainage)
 
-  const plantHealth = plantType === "tomato"
-    ? Math.max(0, 100 - waterSalinity * 2 - totalSalt * 1.5)
-    : Math.max(0, 100 - Math.max(0, waterSalinity - 60) * 1.5 - totalSalt * 0.8);
+  // FAO-29: LF = ECw / (5·ECe − ECw)  →  steady-state ECe = ECw·(1/LF + 1)/5
+  const steadyECe = Math.min(80, waterSalinity * (1 / (appliedLF / 100) + 1) / 5);
+  const currentECe = Math.min(80, waterSalinity + (steadyECe - waterSalinity) * (1 - Math.exp(-timeElapsed / 4)));
 
-  const isDead = plantHealth <= 0;
-  const needsLeaching = totalSalt > 50 && !leaching;
+  const relativeYield = clamp(0, 100, 100 - crop.slope * Math.max(0, currentECe - crop.threshold));
+  const plantHealth = relativeYield;
+  const isDead = plantHealth <= 5;
+
+  // LF required just to keep root-zone ECe at the crop threshold
+  const lfDenominator = 5 * crop.threshold - waterSalinity;
+  const requiredLF = lfDenominator > 0 ? (waterSalinity / lfDenominator) * 100 : null;
+  const leachingSufficient = requiredLF !== null && appliedLF >= requiredLF;
+
+  const needsLeaching = !leaching && currentECe > crop.threshold && timeElapsed >= 2;
+  const insufficientLeaching = leaching && !leachingSufficient && timeElapsed >= 2;
+
+  useEffect(() => {
+    if (!isRunning) return;
+    const interval = setInterval(() => {
+      elapsedRef.current = Math.min(15, elapsedRef.current + 1);
+      setTimeElapsed(elapsedRef.current);
+      if (elapsedRef.current >= 15) {
+        clearInterval(interval);
+        setIsRunning(false);
+      }
+    }, 1200);
+    return () => clearInterval(interval);
+  }, [isRunning]);
 
   const toggleRun = useCallback(() => {
-    if (!isRunning) {
-      setIsRunning(true);
-      const interval = setInterval(() => {
-        setTimeElapsed((t) => {
-          if (t >= 15) {
-            clearInterval(interval);
-            setIsRunning(false);
-            return 15;
-          }
-          return t + 1;
-        });
-      }, 1200);
-      return () => clearInterval(interval);
+    if (isRunning) return;
+    if (elapsedRef.current >= 15) {
+      elapsedRef.current = 0;
+      setTimeElapsed(0);
     }
+    setIsRunning(true);
   }, [isRunning]);
 
   const resetSim = useCallback(() => {
     setIsRunning(false);
+    elapsedRef.current = 0;
     setTimeElapsed(0);
     setLeaching(false);
     setPlantType("tomato");
-    setWaterSalinity(40);
+    setWaterSalinity(5);
   }, []);
 
   return (
@@ -61,11 +102,11 @@ export const BiosalineSim = () => {
             </div>
             <div>
               <h3 className="text-xl font-bold text-slate-900 dark:text-white leading-tight">الزراعة الملحية — Biosaline Agriculture</h3>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">زراعة في التربة المالحة بمياه مالحة</p>
+              <p className="text-xs text-slate-500 dark:text-zinc-400">منحنى FAO-29 مبسّط: EC ماء الري × معامل الغسيل → ملوحة منطقة الجذور</p>
             </div>
           </div>
           <div className={cn("px-3 py-1.5 rounded-xl text-xs font-bold border-2", isDead ? "bg-rose-50 dark:bg-rose-900/40 border-rose-400/50 text-rose-600 dark:text-rose-300" : plantHealth > 60 ? "bg-emerald-50 dark:bg-emerald-900/40 border-emerald-400/50 text-emerald-600 dark:text-emerald-300" : "bg-amber-50 dark:bg-amber-900/40 border-amber-400/50 text-amber-600 dark:text-amber-300")}>
-            {isDead ? "نبات ميت ❌" : plantHealth > 60 ? "مزدهر ✅" : "تحت الإجهاد"}
+            {isDead ? "نبات غير قابل للاستمرار ❌" : plantHealth > 60 ? "إنتاج جيد ✅" : "تحت الإجهاد"}
           </div>
         </div>
 
@@ -86,8 +127,8 @@ export const BiosalineSim = () => {
                 ) : (
                   <motion.g animate={{ scale: isDead ? 0.5 : [1, 1.005, 1] }} transition={{ duration: 2, repeat: Infinity }}>
                     <rect x="-1" y="0" width="2" height={40} fill="#78350f" />
-                    <ellipse cx="-8" cy={-12} rx={10} ry={6} fill="#84cc16" opacity={0.7} />
-                    <ellipse cx="5" cy={-15} rx={8} ry={5} fill="#a3e635" opacity={0.7} />
+                    <ellipse cx="-8" cy={-12} rx={10} ry={6} fill={plantType === "salicornia" ? "#65a30d" : "#84cc16"} opacity={0.7} />
+                    <ellipse cx="5" cy={-15} rx={8} ry={5} fill={plantType === "salicornia" ? "#84cc16" : "#a3e635"} opacity={0.7} />
                     <ellipse cx="0" cy={-8} rx={6} ry={4} fill="#22c55e" opacity={0.6} />
                     {isDead && <text x="0" y="-20" textAnchor="middle" fontSize="6" fill="#ef4444">💀</text>}
                   </motion.g>
@@ -99,11 +140,11 @@ export const BiosalineSim = () => {
                 <rect x="0" y="0" width="180" height="80" rx="4" fill="#451a03" stroke="#78350f" strokeWidth="0.5" />
 
                 {/* Salt layer */}
-                <motion.rect x="5" y={60 - totalSalt * 0.35} width="170" height={totalSalt * 0.35}
+                <motion.rect x="5" y={60 - (currentECe / 80) * 45} width="170" height={(currentECe / 80) * 45}
                   fill="#fef3c7" opacity={0.5} rx="2"
                   animate={{ opacity: [0.3, 0.6, 0.3] }} transition={{ duration: 2, repeat: Infinity }} />
-                <text x="90" y={55 - totalSalt * 0.35} textAnchor="middle" fontSize="4.5" fill="#fef3c7">
-                  {totalSalt > 5 ? `ملح: ${totalSalt.toFixed(0)}%` : ""}
+                <text x="90" y={55 - (currentECe / 80) * 45} textAnchor="middle" fontSize="4.5" fill="#fef3c7">
+                  {currentECe > 2 ? `ECe ≈ ${currentECe.toFixed(1)} dS/m` : ""}
                 </text>
 
                 {/* Roots */}
@@ -113,9 +154,9 @@ export const BiosalineSim = () => {
                 ))}
 
                 {/* Water table */}
-                <rect x="5" y="70" width="170" height="8" rx="2" fill="#1d4ed8" opacity={0.3} />
+                <rect x="5" y="70" width="170" height="8" rx="2" fill="#1d4ed8" opacity="0.3" />
                 <text x="90" y="76" textAnchor="middle" fontSize="5" fill="#60a5fa">
-                  {leaching ? "💧 ماء غسيل نشط — يغسل الملح" : "⚠ ماء مالح — لا غسيل"}
+                  {leaching ? "💧 ماء غسيل 15%" : "⚠ ماء ري بلا غسيل كافٍ"}
                 </text>
               </g>
             </svg>
@@ -128,18 +169,19 @@ export const BiosalineSim = () => {
                 <span className="text-sm font-bold text-orange-700 dark:text-orange-200">اختيار النبات</span>
               </div>
               <div className="flex gap-2">
-                <button onClick={() => setPlantType("tomato")}
-                  className={cn("flex-1 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-[0.97]", plantType === "tomato" ? "bg-rose-600 text-white shadow-lg shadow-rose-900/30" : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-zinc-300 border border-slate-300 dark:border-slate-600 hover:bg-slate-300 dark:hover:bg-slate-600")}>
-                  🍅 طماطم (حساسة)
-                </button>
-                <button onClick={() => setPlantType("quinoa")}
-                  className={cn("flex-1 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-[0.97]", plantType === "quinoa" ? "bg-emerald-600 text-white shadow-lg shadow-emerald-900/30" : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-zinc-300 border border-slate-300 dark:border-slate-600 hover:bg-slate-300 dark:hover:bg-slate-600")}>
-                  🌾 كينوا (مقاومة)
-                </button>
+                {(Object.keys(CROPS) as PlantType[]).map((key) => (
+                  <button key={key} onClick={() => setPlantType(key)}
+                    className={cn("flex-1 py-2.5 rounded-xl font-bold text-[11px] transition-all active:scale-[0.97]", plantType === key ? "bg-orange-600 text-white shadow-lg shadow-orange-900/30" : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-zinc-300 border border-slate-300 dark:border-slate-600 hover:bg-slate-300 dark:hover:bg-slate-600")}>
+                    {CROPS[key].label}
+                  </button>
+                ))}
               </div>
+              <p className="text-[11px] text-orange-800/80 dark:text-orange-200/80 mt-2 leading-relaxed">{crop.note}</p>
             </div>
 
-            <Slider label="ملوحة ماء الري (EC)" value={waterSalinity} min={5} max={100} unit="dS/m" color={waterSalinity <= 30 ? "emerald" : waterSalinity <= 60 ? "amber" : "rose"} onChange={(e) => setWaterSalinity(Number(e.target.value))} />
+            <Slider label="ملوحة ماء الري (ECw)" value={waterSalinity} min={1} max={60} unit="dS/m"
+              color={relativeYield > 70 ? "emerald" : relativeYield > 30 ? "amber" : "rose"}
+              onChange={(e) => setWaterSalinity(Number(e.target.value))} />
 
             <div className="bg-blue-50 dark:bg-blue-900/30 rounded-2xl p-4 border border-blue-200 dark:border-blue-500/20">
               <div className="flex items-center gap-2 mb-3">
@@ -156,6 +198,12 @@ export const BiosalineSim = () => {
                   💧 غسيل +15%
                 </button>
               </div>
+              <p className="text-[11px] text-blue-800/80 dark:text-blue-200/80 mt-2 leading-relaxed">
+                معامل الغسيل المطلوب = ECw ÷ (5×ECe − ECw). للحفاظ على عتبة {crop.short}:
+                {" "}
+                {requiredLF === null ? "غير ممكن (ماء الري أعلى من قدرة المحصول على التحمل)" : `${requiredLF.toFixed(0)}%`}
+                {requiredLF !== null && (leachingSufficient ? " — الغسيل الحالي كافٍ." : ` — 15% ${leaching ? "غير كافٍ" : "غير مفعّل"}.`)}
+              </p>
             </div>
 
             <div className="flex gap-2">
@@ -171,47 +219,53 @@ export const BiosalineSim = () => {
 
             <div className="grid grid-cols-3 gap-2">
               <div className="rounded-xl bg-slate-100 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600/50 p-2.5 text-center">
-                <div className="text-[10px] font-bold text-orange-600 dark:text-orange-300">الملح في التربة</div>
-                <div className={cn("text-lg font-black font-mono", totalSalt > 60 ? "text-rose-400" : totalSalt > 30 ? "text-amber-400" : "text-emerald-400")}>{totalSalt.toFixed(0)}%</div>
+                <div className="text-[10px] font-bold text-orange-600 dark:text-orange-300">ملوحة الجذور ECe</div>
+                <div className={cn("text-lg font-black font-mono", currentECe > crop.threshold * 2 ? "text-rose-400" : currentECe > crop.threshold ? "text-amber-400" : "text-emerald-400")}>{currentECe.toFixed(1)} dS/m</div>
               </div>
               <div className="rounded-xl bg-slate-100 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600/50 p-2.5 text-center">
-                <div className="text-[10px] font-bold text-orange-600 dark:text-orange-300">صحة النبات</div>
+                <div className="text-[10px] font-bold text-orange-600 dark:text-orange-300">الغلة النسبية</div>
                 <div className={cn("text-lg font-black font-mono", plantHealth > 60 ? "text-emerald-400" : plantHealth > 20 ? "text-amber-400" : "text-rose-400")}>{Math.max(0, plantHealth).toFixed(0)}%</div>
               </div>
               <div className="rounded-xl bg-slate-100 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600/50 p-2.5 text-center">
-                <div className="text-[10px] font-bold text-orange-600 dark:text-orange-300">الوقت</div>
-                <div className="text-lg font-black font-mono text-cyan-400">{timeElapsed}s</div>
+                <div className="text-[10px] font-bold text-orange-600 dark:text-orange-300">الزمن</div>
+                <div className="text-lg font-black font-mono text-cyan-400">{timeElapsed} شهر</div>
               </div>
             </div>
 
             <motion.div key={`biosaline-${plantType}-${leaching}-${timeElapsed}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               {isDead ? (
-                <Alert type="danger" title="🚨 النبات مات!">
+                <Alert type="danger" title="🚨 الغلة انهارت — الزراعة غير مجدية">
                   {plantType === "tomato"
-                    ? "الطماطم حساسة جداً للملوحة. ماتت فوراً بفعل البلزمة (Plasmolysis) — الماء خرج من الخلايا نحو التربة المالحة. الطماطم تحتاج EC < 30 dS/m."
-                    : "الكينوا صمدت أطول لكن الملح تراكم في منطقة الجذور حتى قتلها. كان يجب تفعيل 'ماء الغسيل' (Leaching Fraction) لطرد الملح إلى أسفل."}
-                  الري بكمية زائدة عن حاجة النبات بنسبة 15% يغسل الملح تحت الجذور ويمنع التراكم.
+                    ? `الطماطم عتبتها ~2.5 dS/m وتخسر ~10% من الغلة لكل dS/m إضافي؛ عند ECe ≈ ${currentECe.toFixed(1)} dS/m انخفضت الغلة إلى الصفر. (عند EC 5 dS/m تخسر نحو 25% فقط ولا تموت.)`
+                    : `${crop.short} وصلت ملوحة منطقة الجذور إلى ${currentECe.toFixed(1)} dS/m — فوق قدرتها على إنتاج غلة مجدية.`}
+                  {" "}الغسل لا يخفض الملوحة تحت ملوحة ماء الري نفسه؛ يجب اختيار نبات يناسب EC الماء أو تحسين جودته.
                 </Alert>
-              ) : needsLeaching && timeElapsed > 5 ? (
-                <Alert type="warning" title="⚠ الملح يتراكم — فعّل ماء الغسيل!">
-                  مستوى الملح في التربة وصل {totalSalt.toFixed(0)}%. بدون "Leaching Fraction"،
-                  الملح سيتراكم في منطقة الجذور حتى يقتل النبات. أضف 15% ماء غسيل لطرد الملح إلى أسفل.
-                  {plantType === "quinoa" ? " الكينوا مقاومة لكنها ليست خالدة!" : " الطماطم ستموت قريباً!"}
+              ) : needsLeaching || insufficientLeaching ? (
+                <Alert type="warning" title="⚠ الملوحة تتراكم في منطقة الجذور">
+                  ECe الآن {currentECe.toFixed(1)} dS/m مقابل عتبة {crop.threshold} dS/m. معامل الغسيل المطلوب
+                  {" "}{requiredLF === null ? "غير ممكن بهذه الملوحة" : `≈ ${requiredLF.toFixed(0)}%`}؛
+                  {" "}{insufficientLeaching ? "الغسيل 15% غير كافٍ لهذه الملوحة والتحميل الملحي سيستمر." : "بدون غسيل تتراكم الأملاح حتى تقترب ملوحة الجذور من ملوحة الماء."}
+                  {" "}أضف الماء الزائد فقط إذا كانت التربة تصرف جيداً وتوجد قناة تصريف.
                 </Alert>
-              ) : plantHealth > 60 && timeElapsed > 5 ? (
-                <Alert type="success" title="✅ نبات مزدهر!">
-                  {plantType === "quinoa" ? "الكينوا تزدهر! نبات (Halophyte) يحب الملح — يخزنه في فجوات (Vacuoles) بأوراقه." : "الطماطم صامدة بفضل ماء الغسيل."}
-                  {leaching ? " ماء الغسيل (+15%) يطرد الملح من منطقة الجذور — التراكم تحت السيطرة." : ""}
-                  هذه هي تقنية "Biosaline Agriculture" — زراعة حيث لا يستطيع أحد الزراعة!
+              ) : plantHealth > 60 && timeElapsed > 3 ? (
+                <Alert type="success" title="✅ إنتاج جيد ضمن حدود الملوحة">
+                  {crop.short} تعطي نحو {plantHealth.toFixed(0)}% من غلتها عند ECe ≈ {currentECe.toFixed(1)} dS/m (ECw {waterSalinity}).
+                  {leaching ? " ماء الغسيل يطرد الملح من منطقة الجذور — التراكم تحت السيطرة." : ""}
+                  {" "}هذا نموذج تعليمي مبسّط؛ النتائج الميدانية تعتمد على نوع التربة والصرف ونوع النبات.
                 </Alert>
               ) : (
-                <Alert type="info" title={`🌱 ${timeElapsed > 0 ? "جاري مراقبة التربة..." : "اضبط وابدأ"}`}>
+                <Alert type="info" title={`🌱 ${timeElapsed > 0 ? "جاري مراقبة الملوحة..." : "اضبط وابدأ"}`}>
                   {timeElapsed === 0
-                    ? "اختر نوع النبات، اضبط ملوحة الماء، وقرر تفعيل ماء الغسيل ثم شغّل المحاكاة. شاهد كيف يتراكم الملح — أو كيف نمنع تراكمه."
-                    : `الوقت: ${timeElapsed}s. ملح التربة: ${totalSalt.toFixed(0)}%. صحة النبات: ${Math.max(0, plantHealth).toFixed(0)}%.`}
+                    ? "اختر النبات، اضبط ملوحة ماء الري (ECw)، وقرر تفعيل الغسيل ثم شغّل المحاكاة. راقب ملوحة منطقة الجذور (ECe) والغلة النسبية."
+                    : `بعد ${timeElapsed} شهراً: ECe ≈ ${currentECe.toFixed(1)} dS/m، الغلة النسبية ${Math.max(0, plantHealth).toFixed(0)}%.`}
                 </Alert>
               )}
             </motion.div>
+
+            <p className="text-[11px] text-slate-400 dark:text-zinc-500 leading-relaxed">
+              نموذج توضيحي: منحنى FAO-29 الخطي للغلة مقابل ECe (عتبة/انحدار تقريبيان)، وECe حالة شبه مستقرة تقريبية مشتقة من ECw ومعامل الغسيل.
+              ECe ≠ ECw؛ والغسيل يحتاج صرفاً سليماً وإدارة ماء الصرف المالح.
+            </p>
           </div>
         </div>
       </div>

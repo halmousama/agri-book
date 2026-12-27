@@ -1,5 +1,5 @@
-import { useState, useCallback } from "react";
-import { QrCode, ScanLine, Shield, AlertTriangle, CheckCircle, TrendingUp, RefreshCw, ShoppingCart, Ship, Factory, TreePine } from "lucide-react";
+import { useState, useCallback, useMemo } from "react";
+import { QrCode, ScanLine, Shield, RefreshCw } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Alert } from "../components/ui/Alert";
@@ -9,43 +9,76 @@ interface Block {
   label: string;
   icon: string;
   data: string;
+  prevHash: string;
+  sealedHash: string;
   tampered: boolean;
 }
 
-const initialBlocks: Block[] = [
-  { id: 1, label: "المزرعة", icon: "🌾", data: "حصاد: 2025-08-15 | عضو عضوي معتمد ✅", tampered: false },
-  { id: 2, label: "المعصرة", icon: "🏭", data: "عصر بارد: 2025-08-20 | درجة حرارة 27°C", tampered: false },
-  { id: 3, label: "الميناء", icon: "🚢", data: "شحن: 2025-09-01 | ميناء تونس → مرسيليا", tampered: false },
-  { id: 4, label: "المتجر", icon: "🏪", data: "وصول: 2025-09-15 | سلسلة تبريد مستمرة ✅", tampered: false },
+const INITIAL_DATA = [
+  { label: "المزرعة", icon: "🌾", data: "حصاد: 2025-08-15 | شهادة عضوية (مرفقة)" },
+  { label: "المعصرة", icon: "🏭", data: "عصر بارد: 2025-08-20 | درجة حرارة 27°C" },
+  { label: "الميناء", icon: "🚢", data: "شحن: 2025-09-01 | ميناء تونس → مرسيليا" },
+  { label: "المتجر", icon: "🏪", data: "وصول: 2025-09-15 | سلسلة تبريد مستمرة" },
 ];
 
+// Simplified illustrative hash (not cryptographic SHA-256).
+const hashString = (s: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16).padStart(8, "0");
+};
+
+const blockHash = (b: Pick<Block, "id" | "prevHash" | "data">) =>
+  hashString(`${b.id}|${b.prevHash}|${b.data}`);
+
+const createInitialBlocks = (): Block[] => {
+  let prev = "00000000";
+  return INITIAL_DATA.map((item, i) => {
+    const base = { id: i + 1, ...item, prevHash: prev, tampered: false };
+    const sealedHash = blockHash(base);
+    prev = sealedHash;
+    return { ...base, sealedHash };
+  });
+};
+
 export const BlockchainQrSim = () => {
-  const [blocks, setBlocks] = useState<Block[]>(initialBlocks);
+  const [blocks, setBlocks] = useState<Block[]>(() => createInitialBlocks());
   const [scanned, setScanned] = useState(false);
-  const [chainBroken, setChainBroken] = useState(false);
   const [premiumPrice, setPremiumPrice] = useState(false);
   const [showReceipt, setShowReceipt] = useState(false);
 
+  const hashes = useMemo(() => blocks.map(blockHash), [blocks]);
+  const hashValid = useMemo(() => blocks.map((b, i) => hashes[i] === b.sealedHash), [blocks, hashes]);
+  const linkValid = useMemo(() => blocks.map((b, i) => i === 0 || b.prevHash === hashes[i - 1]), [blocks, hashes]);
+  const chainBroken = blocks.some((b, i) => b.tampered || !hashValid[i] || !linkValid[i]);
+  const validCount = blocks.filter((b, i) => !b.tampered && hashValid[i] && linkValid[i]).length;
+
   const tamperData = useCallback((blockId: number) => {
     setBlocks((prev) => prev.map((b) =>
-      b.id === blockId ? { ...b, data: b.data + " ⚠ بيانات مزورة!", tampered: true } : b
+      b.id === blockId ? { ...b, data: b.data.includes("⚠") ? b.data : b.data + " ⚠ بيانات معدّلة", tampered: true } : b
     ));
-    setChainBroken(true);
+    // A tampered block changes its recomputed hash; the next block's stored
+    // prevHash no longer matches. Reset scan so the user must verify again.
+    setScanned(false);
+    setShowReceipt(false);
     setPremiumPrice(false);
   }, []);
 
   const scanQR = useCallback(() => {
+    const valid = blocks.every((b, i) =>
+      !b.tampered && blockHash(b) === b.sealedHash && (i === 0 || b.prevHash === blockHash(blocks[i - 1]))
+    );
     setScanned(true);
-    const anyTampered = blocks.some((b) => b.tampered);
-    setChainBroken(anyTampered);
-    setPremiumPrice(!anyTampered);
     setShowReceipt(true);
+    setPremiumPrice(valid);
   }, [blocks]);
 
   const resetSim = useCallback(() => {
-    setBlocks(initialBlocks.map((b) => ({ ...b, tampered: false, data: b.data.replace(" ⚠ بيانات مزورة!", "") })));
+    setBlocks(createInitialBlocks());
     setScanned(false);
-    setChainBroken(false);
     setPremiumPrice(false);
     setShowReceipt(false);
   }, []);
@@ -60,7 +93,7 @@ export const BlockchainQrSim = () => {
             </div>
             <div>
               <h3 className="text-xl font-bold text-slate-900 dark:text-white leading-tight">تتبع البلوكشين — Blockchain Traceability</h3>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">سلسلة غذائية شفافة غير قابلة للتزوير</p>
+              <p className="text-xs text-slate-500 dark:text-zinc-400">سلامة السجل بعد الإدخال — لا حكم على صدق البيانات قبله</p>
             </div>
           </div>
           <div className={cn("px-3 py-1.5 rounded-xl text-xs font-bold border-2", premiumPrice ? "bg-emerald-50 dark:bg-emerald-900/40 border-emerald-400/50 text-emerald-600 dark:text-emerald-300" : chainBroken ? "bg-rose-50 dark:bg-rose-900/40 border-rose-400/50 text-rose-600 dark:text-rose-300" : "bg-amber-50 dark:bg-amber-900/40 border-amber-400/50 text-amber-600 dark:text-amber-300")}>
@@ -75,25 +108,22 @@ export const BlockchainQrSim = () => {
 
               {/* === Blockchain timeline === */}
               <g transform="translate(10, 20)">
-                {/* Chain links */}
                 {blocks.map((block, i) => {
                   const y = i * 42;
-                  const color = block.tampered ? "#ef4444" : premiumPrice ? "#22c55e" : "#64748b";
+                  const invalid = block.tampered || !hashValid[i] || !linkValid[i];
+                  const color = invalid ? "#ef4444" : premiumPrice ? "#22c55e" : "#64748b";
                   return (
                     <g key={`block-${block.id}`}>
-                      {/* Link line */}
                       {i > 0 && (
-                        <motion.line x1="25" y1={y - 8} x2="25" y2={y - 22} stroke={color} strokeWidth="2"
-                          animate={chainBroken && block.tampered ? { stroke: ["#64748b", "#ef4444", "#64748b"] } : {}}
+                        <motion.line x1="25" y1={y - 8} x2="25" y2={y - 22} stroke={!linkValid[i] ? "#ef4444" : color} strokeWidth="2"
+                          animate={!linkValid[i] ? { stroke: ["#64748b", "#ef4444", "#64748b"] } : {}}
                           transition={{ duration: 0.5, repeat: Infinity }} />
                       )}
-                      {/* Block */}
-                      <motion.rect x="5" y={y} width="40" height="16" rx="4" fill={block.tampered ? "#450a0a" : premiumPrice ? "#052e16" : "#1e293b"}
-                        stroke={color} strokeWidth="1" animate={chainBroken && block.tampered ? { scale: [1, 1.05, 1] } : {}} />
+                      <motion.rect x="5" y={y} width="40" height="16" rx="4" fill={invalid ? "#450a0a" : premiumPrice ? "#052e16" : "#1e293b"}
+                        stroke={color} strokeWidth="1" animate={chainBroken && invalid ? { scale: [1, 1.05, 1] } : {}} />
                       <text x="25" y={y + 11} textAnchor="middle" fontSize="7" fill={color}>{block.id}: {block.label}</text>
-                      {/* Data */}
-                      <text x="60" y={y + 8} fontSize="5.5" fill={block.tampered ? "#fca5a5" : premiumPrice ? "#86efac" : "#94a3b8"}>{block.data.length > 30 ? block.data.slice(0, 28) + "..." : block.data}</text>
-                      {block.tampered && <text x="60" y={y + 14} fontSize="5" fill="#ef4444">⚠ تزوير!</text>}
+                      <text x="60" y={y + 8} fontSize="5.5" fill={invalid ? "#fca5a5" : premiumPrice ? "#86efac" : "#94a3b8"}>{block.data.length > 30 ? block.data.slice(0, 28) + "..." : block.data}</text>
+                      {invalid && <text x="60" y={y + 14} fontSize="5" fill="#ef4444">{hashValid[i] ? "⚠ كسر في الرابط!" : "⚠ الهاش تغيّر!"}</text>}
                     </g>
                   );
                 })}
@@ -113,7 +143,7 @@ export const BlockchainQrSim = () => {
                   <rect x="0" y="0" width="25" height="40" rx="4" fill="#1e293b" stroke="#475569" strokeWidth="0.5" />
                   <rect x="4" y="4" width="17" height="25" rx="2" fill="#0f172a" />
                   {scanned && (
-                    <motion.rect x="4" y="4" width="17" height="25" rx="2" fill="#22c55e" opacity={0.3}
+                    <motion.rect x="4" y="4" width="17" height="25" rx="2" fill={premiumPrice ? "#22c55e" : "#ef4444"} opacity={0.3}
                       animate={{ opacity: [0.1, 0.4, 0.1] }} transition={{ duration: 1, repeat: Infinity }} />
                   )}
                   <circle cx="12" cy="33" r="2" fill="#475569" />
@@ -124,12 +154,12 @@ export const BlockchainQrSim = () => {
                   <g transform="translate(90, 175)">
                     <rect x="0" y="0" width="85" height="55" rx="6" fill="#0f172a" stroke={premiumPrice ? "#22c55e" : "#ef4444"} strokeWidth="0.5" opacity={0.95} />
                     <text x="42" y="10" textAnchor="middle" fontSize="5" fill={premiumPrice ? "#4ade80" : "#fca5a5"}>
-                      {premiumPrice ? "✅ شحنة معتمدة" : "❌ شحنة مرفوضة"}
+                      {premiumPrice ? "✅ سجل سليم (لم يُعدَّل)" : "❌ تلاعب في السجل"}
                     </text>
-                    <text x="5" y="20" fontSize="4.5" fill="#94a3b8">{premiumPrice ? "سعر الـ Premium: $28.50/L" : "سبب: تزوير بيانات!"}</text>
-                    <text x="5" y="28" fontSize="4.5" fill="#94a3b8">{premiumPrice ? "تم التحقق من 4/4 كتل" : "الكتلة المزورة مرفوضة"}</text>
+                    <text x="5" y="20" fontSize="4.5" fill="#94a3b8">{premiumPrice ? "سعر Premium: $28.50/L" : "الهاش لا يطابق السجل الأصلي"}</text>
+                    <text x="5" y="28" fontSize="4.5" fill="#94a3b8">{premiumPrice ? `تم التحقق من ${validCount}/4 كتل` : "تحقق جهة مستقلة مطلوب"}</text>
                     {premiumPrice && <text x="5" y="38" fontSize="4.5" fill="#4ade80">سعر السوق العادي: $12.00/L</text>}
-                    {premiumPrice && <text x="5" y="46" fontSize="4.5" fill="#4ade80">الفرق: +138% 👑</text>}
+                    {premiumPrice && <text x="5" y="46" fontSize="4.5" fill="#4ade80">الفرق: +137.5%</text>}
                   </g>
                 )}
               </g>
@@ -148,18 +178,25 @@ export const BlockchainQrSim = () => {
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {blocks.map((block) => (
-                  <button key={block.id} onClick={() => tamperData(block.id)} disabled={chainBroken}
-                    className={cn("py-2 px-3 rounded-xl font-bold text-xs transition-all active:scale-[0.97] flex items-center gap-2", block.tampered ? "bg-rose-600 text-white" : chainBroken ? "bg-slate-300 dark:bg-slate-700 text-zinc-500 cursor-not-allowed" : "bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-600 dark:text-zinc-300")}>
+                  <button key={block.id} onClick={() => tamperData(block.id)} disabled={block.tampered}
+                    className={cn("py-2 px-3 rounded-xl font-bold text-xs transition-all active:scale-[0.97] flex items-center gap-2", block.tampered ? "bg-rose-600 text-white" : "bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-600 dark:text-zinc-300")}>
                     {block.icon} {block.label} {block.tampered ? "🔴" : "🟢"}
                   </button>
+                ))}
+              </div>
+              <div className="mt-2 space-y-0.5 text-[9px] font-mono text-slate-500 dark:text-slate-400">
+                {blocks.map((b, i) => (
+                  <div key={`hash-${b.id}`} className={hashValid[i] ? "" : "text-rose-500 font-bold"}>
+                    {b.label}: {hashes[i]} {hashValid[i] ? "✓" : `≠ ${b.sealedHash} (أُعيد حسابه)`}
+                  </div>
                 ))}
               </div>
             </div>
 
             <div className="flex gap-2">
-              <button onClick={scanQR} disabled={scanned && !chainBroken}
-                className={cn("flex-1 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-[0.97]", scanned ? "bg-slate-300 dark:bg-slate-600 text-slate-400 cursor-not-allowed" : "bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-900/30 flex items-center justify-center gap-2")}>
-                <ScanLine size={16} /> مسح QR Code
+              <button onClick={scanQR}
+                className="flex-1 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-[0.97] bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-900/30 flex items-center justify-center gap-2">
+                <ScanLine size={16} /> {scanned ? "إعادة مسح QR Code" : "مسح QR Code"}
               </button>
               <button onClick={resetSim}
                 className="flex-1 py-2.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-white rounded-xl font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-2">
@@ -170,42 +207,47 @@ export const BlockchainQrSim = () => {
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-xl bg-slate-100 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600/50 p-2.5 text-center">
                 <div className="text-[10px] font-bold text-indigo-600 dark:text-indigo-300">الكتل</div>
-                <div className={cn("text-lg font-black font-mono", blocks.every((b) => !b.tampered) ? "text-emerald-400" : "text-rose-400")}>
-                  {blocks.filter((b) => !b.tampered).length}/4 سليمة
+                <div className={cn("text-lg font-black font-mono", validCount === 4 ? "text-emerald-400" : "text-rose-400")}>
+                  {validCount}/4 سليمة
                 </div>
               </div>
               <div className="rounded-xl bg-slate-100 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600/50 p-2.5 text-center">
-                <div className="text-[10px] font-bold text-indigo-600 dark:text-indigo-300">حالة السلسلة</div>
+                <div className="text-[10px] font-bold text-indigo-600 dark:text-indigo-300">حالة السجل</div>
                 <div className={cn("text-lg font-black font-mono", premiumPrice ? "text-emerald-400" : chainBroken ? "text-rose-400" : "text-amber-400")}>
-                  {premiumPrice ? "معتمدة" : chainBroken ? "مرفوضة" : "—"}
+                  {premiumPrice ? "سليم" : chainBroken ? "غير صالح" : "—"}
                 </div>
               </div>
             </div>
 
-            <motion.div key={`blockchain-${chainBroken}-${premiumPrice}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+            <motion.div key={`blockchain-${chainBroken}-${premiumPrice}-${scanned}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               {premiumPrice ? (
-                <Alert type="success" title="✅ سلسلة سليمة — سعر الـ Premium! 🎉">
-                  جميع الكتل الـ 4 سليمة وغير مزورة. المسح الضوئي أثبت أن زيت الزيتون هذا عضوي 100%،
-                  معصور على البارد، وشحن في سلسلة تبريد مستمرة. المشتري يثق ويدفع 28.50 دولار/لتر
-                  بدلاً من 12 دولار (فرق +138%). البلوكشين يضمن الثقة ويفتح أسواق الـ Premium.
+                <Alert type="success" title="✅ سجل البيانات سليم — لا يعني ضماناً للواقع!">
+                  جميع الكتل الـ 4 لم تُعدَّل بعد التسجيل والروابط سليمة، والفرق السعري المعروض 28.50$ مقابل 12$ = +137.5%.
+                  لكن البلوكشين يضمن سلامة السجل بعد الإدخال فقط؛ أما «عضوي 100%» فيحتاج شهادة جهة تصديق مستقلة وتحليل مختبر،
+                  وعدم عمالة الأطفال/إزالة الغابات يحتاج تحققاً ميدانياً وبيانات المنشأ (مثل إحداثيات GPS في EUDR).
                 </Alert>
               ) : chainBroken ? (
-                <Alert type="danger" title="🚨 تزوير مكتشف — الشحنة مرفوضة!">
-                  كتلة مزورة! الروابط الكريبتوغرافية انكسرت — البلوكشين رفض الشحنة.
-                  أي محاولة لتغيير تاريخ الحصاد أو نوع السماد أو سلسلة التبريد تنكشف فوراً.
-                  النتيجة: خسارة الشحنة وعقوبات تجارية. الصدق والشفافية هما مفتاح التجارة الدولية.
+                <Alert type="danger" title="🚨 تلاعب مكتشف — السجل غير صالح">
+                  تغيّرت بيانات إحدى الكتل، فأُعيد حساب هاشها ولم يعد مطابقاً للسجل الأصلي، كما انكسر رابط prevHash في الكتلة التالية.
+                  هذا يثبت أن السجل تعرّض للتعديل محلياً؛ لكن رفض الشحنة في الميناء لا يحدث تلقائياً — يحتاج المتحقق/الجهة الرقابية
+                  مقارنة السجل بنسخة موثوقة (أوراكل/عقدة أخرى/GS1 EPCIS). «Garbage in, garbage out»: إذا كذب المُدخِل أو المستشعر فالتسجيل صادق لكن المحتوى خاطئ.
                 </Alert>
               ) : scanned ? (
-                <Alert type="info" title="⏳ جاري التحقق...">
-                  المسح تم. النظام يتحقق من 4 كتل... حاول تزوير إحدى الكتل قبل المسح لترى كيف تنكسر السلسلة!
+                <Alert type="info" title="⏳ تم المسح">
+                  تحقق النظام من الهاش وتسلسل الكتل. جرّب تزوير إحدى الكتل ثم أعد المسح لترى كيف يتغير الهاش وتنكسر السلسلة.
                 </Alert>
               ) : (
                 <Alert type="info" title="📱 امسح QR Code">
-                  اضغط "مسح QR Code" لرحلة زيت الزيتون التونسي من الشجرة إلى القارورة.
-                  أو جرب أولاً زر "تزوير البيانات" في إحدى المراحل لترى كيف يكتشف البلوكشين التلاعب!
+                  اضغط «مسح QR Code» لرحلة زيت الزيتون التونسي من الشجرة إلى القارورة.
+                  أو جرّب أولاً تزوير بيانات إحدى المراحل لترى كيف تُكتشف.
                 </Alert>
               )}
             </motion.div>
+
+            <p className="text-[11px] text-slate-400 dark:text-zinc-500 leading-relaxed">
+              نموذج توضيحي مبسّط: الهاش هنا غير تشفيري (SHA-256 الحقيقي)، والتطبيقات الواقعية تحتاج موقّعين موثوقين (Signatures)،
+              وتكامل GS1/EPCIS، وتكاليف بنية تحتية، ومعالجة مشكلة الأوراكل. نسخ ملصق QR أو استنساخه خطر قائم.
+            </p>
           </div>
         </div>
       </div>

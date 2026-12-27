@@ -4,18 +4,13 @@ import {
   Tractor,
   FlaskConical,
   Timer,
-  AlertTriangle,
-  CheckCircle,
   Zap,
   DollarSign,
   Sprout,
-  Droplets,
   Leaf,
   CloudRain,
-  SkipForward,
   RotateCcw,
   BarChart3,
-  Atom,
   Wind,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -24,6 +19,12 @@ import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 
 type NetworkState = "intact" | "severed" | "recovering";
+
+// Deterministic pseudo-random value in [0,1) for stable decorative motion.
+const pseudoRandom = (seed: number) => {
+  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+};
 
 interface TillageEvent {
   id: number;
@@ -44,9 +45,11 @@ export const MycorrhizaeNetworkSim = () => {
   const [isAutoMode, setIsAutoMode] = useState(false);
   const [showCarbon, setShowCarbon] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const plowTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fertilizerTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const absorptionEfficiency = networkState === "intact"
-    ? 92 + (hasCoverCrop ? 8 : 0) + (hasCompost ? 5 : 0)
+    ? Math.min(100, 92 + (hasCoverCrop ? 8 : 0) + (hasCompost ? 5 : 0))
     : networkState === "severed"
       ? Math.max(15, 30 - tillageEvents.length * 5)
       : Math.min(92, 30 + recoveryMonths * 5 + (hasCoverCrop ? 15 : 0) + (hasCompost ? 10 : 0));
@@ -64,11 +67,9 @@ export const MycorrhizaeNetworkSim = () => {
       : Math.min(60, 20 + recoveryMonths * 2 + (hasCoverCrop ? 20 : 0));
 
   const waterRetention = Math.min(100, 40 + soilOrganicMatter * 0.4 + (hasCoverCrop ? 15 : 0));
-  const infiltrationRate = Math.min(100, 30 + waterRetention * 0.5);
 
   const isSoilAlive = absorptionEfficiency >= 75 && soilOrganicMatter >= 50;
   const isSoilDamaged = absorptionEfficiency < 40 || soilOrganicMatter < 25;
-  const isSoilRecovering = !isSoilAlive && !isSoilDamaged;
 
   const soilHealthScore = Math.round(
     (absorptionEfficiency * 0.3 + soilOrganicMatter * 0.3 + carbonSequestration * 0.2 + waterRetention * 0.2)
@@ -77,20 +78,26 @@ export const MycorrhizaeNetworkSim = () => {
   const handleTillage = useCallback(() => {
     if (isPlowing || networkState === "severed") return;
     setIsPlowing(true);
-    setTimeout(() => {
+    if (plowTimeoutRef.current) clearTimeout(plowTimeoutRef.current);
+    plowTimeoutRef.current = setTimeout(() => {
       setNetworkState("severed");
       setTillageEvents((prev) => [...prev, { id: Date.now(), time: simYears }]);
       setIsPlowing(false);
+      plowTimeoutRef.current = null;
     }, 1500);
   }, [isPlowing, networkState, simYears]);
 
   const handleFertilizer = useCallback(() => {
-    if (networkState === "intact" || fertilizerApplied) return;
+    if (fertilizerApplied) return;
     setFertilizerApplied(true);
     setTotalFertilizerCost((prev) => prev + 50 + fertilizerCount * 10);
     setFertilizerCount((prev) => prev + 1);
-    setTimeout(() => setFertilizerApplied(false), 2500);
-  }, [networkState, fertilizerApplied, fertilizerCount]);
+    if (fertilizerTimeoutRef.current) clearTimeout(fertilizerTimeoutRef.current);
+    fertilizerTimeoutRef.current = setTimeout(() => {
+      setFertilizerApplied(false);
+      fertilizerTimeoutRef.current = null;
+    }, 2500);
+  }, [fertilizerApplied, fertilizerCount]);
 
   const handleStartRecovery = useCallback(() => {
     if (networkState !== "severed") return;
@@ -110,6 +117,17 @@ export const MycorrhizaeNetworkSim = () => {
     setTillageEvents([]);
     setIsAutoMode(false);
     if (intervalRef.current) clearInterval(intervalRef.current);
+    if (plowTimeoutRef.current) clearTimeout(plowTimeoutRef.current);
+    if (fertilizerTimeoutRef.current) clearTimeout(fertilizerTimeoutRef.current);
+    plowTimeoutRef.current = null;
+    fertilizerTimeoutRef.current = null;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (plowTimeoutRef.current) clearTimeout(plowTimeoutRef.current);
+      if (fertilizerTimeoutRef.current) clearTimeout(fertilizerTimeoutRef.current);
+    };
   }, []);
 
   /* Auto mode: time passes, tillage happens every 2 years */
@@ -148,10 +166,10 @@ export const MycorrhizaeNetworkSim = () => {
 
   const soilParticles = Array.from({ length: 20 }).map((_, i) => ({
     id: i,
-    x: 15 + Math.random() * 200,
-    y: 115 + Math.random() * 150,
-    size: 1.5 + Math.random() * 2.5,
-    delay: Math.random() * 4,
+    x: 15 + pseudoRandom(i + 1) * 200,
+    y: 115 + pseudoRandom(i + 21) * 150,
+    size: 1.5 + pseudoRandom(i + 41) * 2.5,
+    delay: pseudoRandom(i + 61) * 4,
     type: i % 4 === 0 ? "phosphorus" : i % 4 === 1 ? "nitrogen" : "water",
   }));
 
@@ -162,14 +180,20 @@ export const MycorrhizaeNetworkSim = () => {
   };
 
   const getPlantYield = () => {
-    if (networkState === "intact") return 100;
-    if (networkState === "severed") return 40 - tillageEvents.length * 5;
-    return Math.min(90, 50 + recoveryMonths * 3);
+    const baseYield = networkState === "intact"
+      ? 100
+      : networkState === "severed"
+        ? Math.max(10, 40 - tillageEvents.length * 5)
+        : Math.min(90, 50 + recoveryMonths * 3);
+    // Chemical fertilizer can mask symptoms temporarily.
+    return Math.min(100, baseYield + (fertilizerApplied ? 5 : 0));
   };
 
+  // Illustrative gross margin = 2000 €/ha; yield loss translates proportionally.
+  const CROP_MARGIN_EUR_PER_HA = 2000;
   const getEconomicImpact = () => {
     const yieldLoss = 100 - getPlantYield();
-    return (yieldLoss * 2.5).toFixed(0);
+    return Math.round((yieldLoss / 100) * CROP_MARGIN_EUR_PER_HA);
   };
 
   return (
@@ -354,8 +378,8 @@ export const MycorrhizaeNetworkSim = () => {
                       fill={types[p.type] || "#3b82f6"}
                       opacity={absorptionEfficiency > 40 ? 0.7 : 0.2}
                       animate={{
-                        y: [p.y, p.y - 12 + Math.random() * 15, p.y],
-                        x: networkState === "intact" ? [p.x, p.x - 3 + Math.random() * 6, p.x] : [p.x, p.x, p.x],
+                        y: [p.y, p.y - 12 + pseudoRandom(p.id + 81) * 15, p.y],
+                        x: networkState === "intact" ? [p.x, p.x - 3 + pseudoRandom(p.id + 91) * 6, p.x] : [p.x, p.x, p.x],
                         opacity: absorptionEfficiency > 40 ? [0.5, 0.9, 0.5] : [0.1, 0.2, 0.1],
                       }}
                       transition={{ duration: 3 + (p.id % 3), repeat: Infinity, delay: p.delay }}
@@ -367,7 +391,7 @@ export const MycorrhizaeNetworkSim = () => {
                         fontSize="4"
                         fill={types[p.type] || "#3b82f6"}
                         opacity="0.6"
-                        animate={{ y: [p.y + 1, p.y - 10 + Math.random() * 15, p.y + 1], opacity: [0.6, 0, 0.6] }}
+                        animate={{ y: [p.y + 1, p.y - 10 + pseudoRandom(p.id + 101) * 15, p.y + 1], opacity: [0.6, 0, 0.6] }}
                         transition={{ duration: 3 + (p.id % 3), repeat: Infinity, delay: p.delay }}
                       >
                         {particleLabels[p.type] || "•"}
@@ -381,7 +405,7 @@ export const MycorrhizaeNetworkSim = () => {
               {absorptionEfficiency > 60 && soilParticles.slice(0, 6).map((p) => (
                 <motion.path
                   key={`flow-${p.id}`}
-                  d={`M${p.x},${p.y} Q${55 + Math.random() * 15},${p.y - 15} 55,105`}
+                  d={`M${p.x},${p.y} Q${55 + pseudoRandom(p.id + 111) * 15},${p.y - 15} 55,105`}
                   stroke="#10b981"
                   strokeWidth="1"
                   fill="none"
@@ -474,11 +498,11 @@ export const MycorrhizaeNetworkSim = () => {
                     {Array.from({ length: 15 }).map((_, i) => (
                       <motion.circle
                         key={`fert-${i}`}
-                        cx={30 + Math.random() * 190}
-                        cy={50 + Math.random() * 40}
+                        cx={30 + pseudoRandom(i + 121) * 190}
+                        cy={50 + pseudoRandom(i + 131) * 40}
                         r={2.5}
                         fill="#a855f7"
-                        animate={{ cy: [50 + Math.random() * 40, 120 + Math.random() * 60], opacity: [1, 0] }}
+                        animate={{ cy: [50 + pseudoRandom(i + 131) * 40, 120 + pseudoRandom(i + 141) * 60], opacity: [1, 0] }}
                         transition={{ duration: 2, delay: i * 0.08, ease: "easeIn" }}
                       />
                     ))}
@@ -523,7 +547,7 @@ export const MycorrhizaeNetworkSim = () => {
               {showCarbon && (
                 <g transform="translate(5, 260)">
                   <rect x="0" y="0" width="250" height="20" rx="6" fill="white" opacity="0.85" stroke="#e2e8f0" strokeWidth="1" />
-                  <text x="8" y="13" fontSize="7" fill="#64748b" fontWeight="bold">CO₂ مخزّن</text>
+                  <text x="8" y="13" fontSize="7" fill="#64748b" fontWeight="bold">كربون التربة (مؤشر)</text>
                   <rect x="70" y="6" width="100" height="8" rx="4" fill="#e2e8f0" />
                   <motion.rect
                     x="70" y="6" height="8" rx="4"
@@ -671,10 +695,9 @@ export const MycorrhizaeNetworkSim = () => {
               </button>
               <button
                 onClick={handleFertilizer}
-                disabled={networkState === "intact" || fertilizerApplied}
+                disabled={fertilizerApplied}
                 className={cn(
                   "py-3 rounded-xl font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-2 text-sm",
-                  networkState === "intact" ? "bg-slate-200 text-slate-400 cursor-not-allowed" :
                   fertilizerApplied ? "bg-purple-200 text-purple-600" :
                   "bg-purple-600 hover:bg-purple-700 text-white shadow-lg shadow-purple-200/50")}
               >
@@ -764,13 +787,14 @@ export const MycorrhizaeNetworkSim = () => {
             >
               {networkState === "intact" ? (
                 <Alert type="success" title="🌿 شبكة فطرية سليمة — تربة حية ومنتجة!">
-                  كفاءة الامتصاص {absorptionEfficiency}% — الشجرة اليسرى تحصل على ماء وفوسفور أكثر بـ 3 أضعاف بفضل المايكورايزا. المادة العضوية {soilOrganicMatter.toFixed(0)}%، الكربون المخزّن {carbonSequestration.toFixed(0)}%. صحة التربة {soilHealthScore}%. 
-                  {hasCoverCrop ? " الغطاء النباتي يضيف 15% كفاءة إضافية ويمنع التعرية." : ""}
+                  كفاءة الامتصاص {absorptionEfficiency}% — في الظروف المناسبة قد يضاعف المايكورايزا امتصاص الفوسفور والماء (وليست قاعدة ثابتة؛ تعتمد على التربة والمحصول).
+                  المادة العضوية {soilOrganicMatter.toFixed(0)}%، الكربون المخزّن {carbonSequestration.toFixed(0)}%. صحة التربة {soilHealthScore}%.
+                  {hasCoverCrop ? " الغطاء النباتي يزيد الكفاءة ويمنع التعرية." : ""}
                   {hasCompost ? " الكمبوست يغذي الفطريات ويزيد التنوع الحيوي." : ""}
                 </Alert>
               ) : networkState === "severed" ? (
                 <Alert type="danger" title="🚨 الحراثة قطعت الشبكة الفطرية — كارثة بيئية واقتصادية!">
-                  كفاءة الامتصاص انهارت إلى {absorptionEfficiency}%! الخسارة المباشرة: {getEconomicImpact()}€/هكتار. المادة العضوية {soilOrganicMatter.toFixed(0)}% (فقدان {hasCoverCrop ? "أقل بفضل الغطاء" : "سريع — زرع غطاء نباتي يبطئ الفقدان"}). الكربون المخزّن {carbonSequestration.toFixed(0)}% (انبعث CO₂ في الجو!). الأسمدة الكيماوية تخفف الأعراض مؤقتاً لكنها لا تعيد الفطريات. ستحتاج {recoveryMonths} أشهر للتعافي.
+                  كفاءة الامتصاص انهارت إلى {absorptionEfficiency}%! الخسارة المقدّرة: {getEconomicImpact()}€/هكتار (بهامش توضيحي {CROP_MARGIN_EUR_PER_HA}€/هكتار). المادة العضوية {soilOrganicMatter.toFixed(0)}% (فقدان {hasCoverCrop ? "أقل بفضل الغطاء" : "سريع — زرع غطاء نباتي يبطئ الفقدان"}). كربون التربة {carbonSequestration.toFixed(0)}% (جزء كبير منه يمكن أن ينبعث CO₂). الأسمدة الكيماوية تخفف الأعراض مؤقتاً لكنها لا تعيد الفطريات. التعافي الكامل يستغرق عادة 12–24 شهراً بحسب التربة والممارسات.
                   {tillageEvents.length > 1 && ` هذه الحراثة رقم ${tillageEvents.length} — كل حراثة تزيد الطين بلّة!`}
                 </Alert>
               ) : (
@@ -779,8 +803,8 @@ export const MycorrhizaeNetworkSim = () => {
                   title={isSoilAlive ? "✅ التربة تتعافى بنجاح!" : "⚠ التربة في طريقها للتعافي"}
                 >
                   {isSoilAlive
-                    ? `بعد ${recoveryMonths} أشهر، كفاءة الامتصاص عادت إلى ${absorptionEfficiency}%. المادة العضوية ${soilOrganicMatter.toFixed(0)}%. صحة التربة ${soilHealthScore}%. الشبكة الفطرية أعادت بناء نفسها!`
-                    : `التعافي مستمر — ${recoveryMonths} أشهر، الكفاءة ${absorptionEfficiency}%، تحتاج ${Math.max(1, 8 - recoveryMonths)} أشهر إضافية لعودة كاملة. ${hasCoverCrop ? "الغطاء النباتي يسرّع التعافي!" : "ازرع غطاء نباتي لتسريع التعافي."}`}
+                    ? `بعد ${recoveryMonths} أشهر، كفاءة الامتصاص وصلت إلى ${absorptionEfficiency}%. المادة العضوية ${soilOrganicMatter.toFixed(0)}%. صحة التربة ${soilHealthScore}%. ${recoveryMonths < 12 ? "التعافي الكامل للشبكة قد يحتاج 12–24 شهراً." : "الشبكة الفطرية أعادت بناء نفسها."}`
+                    : `التعافي مستمر — ${recoveryMonths} أشهر، الكفاءة ${absorptionEfficiency}%، تحتاج نحو ${Math.max(1, 9 - recoveryMonths)} أشهر إضافية لتصل إلى حالة حية. ${hasCoverCrop ? "الغطاء النباتي يسرّع التعافي!" : "ازرع غطاء نباتي لتسريع التعافي."}`}
                   الأسمدة المتراكمة: {totalFertilizerCost}€ ({fertilizerCount} رشة).
                 </Alert>
               )}

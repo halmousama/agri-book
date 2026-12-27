@@ -1,7 +1,6 @@
 import { useState, useMemo } from "react";
 import {
   Droplets,
-  FlaskConical,
   ScrollText,
   TrendingUp,
   CircleDot,
@@ -11,13 +10,8 @@ import {
   Package,
   Truck,
   Award,
-  BarChart4,
-  Euro,
-  DollarSign,
-  RotateCcw,
-  Lightbulb,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Alert } from "../components/ui/Alert";
 import {
@@ -30,7 +24,6 @@ import {
   PieChart,
   Pie,
   Cell,
-  Legend,
   LineChart,
   Line,
   CartesianGrid,
@@ -51,7 +44,15 @@ interface ToggleItem {
   stage: number;
 }
 
-const CURRENCIES = { eur: "€", usd: "$", tnd: "د.ت" } as const;
+// Illustrative exchange rates (1 EUR = ...); replace with live rates for production.
+const CURRENCY_INFO: Record<Currency, { symbol: string; rate: number }> = {
+  eur: { symbol: "€", rate: 1 },
+  usd: { symbol: "$", rate: 1.08 },
+  tnd: { symbol: "د.ت", rate: 3.3 },
+};
+
+// Illustrative fixed cost per production batch (same unit scale as stage values).
+const FIXED_COST_EUR = 100;
 
 const TOGGLES: ToggleItem[] = [
   { key: "sorting", label: "فرز وتدريج", labelEn: "Sorting", icon: CheckCircle2, cost: 2, revenue: 4, description: "يزيد التوحيد والجودة", stage: 1 },
@@ -78,7 +79,7 @@ const QUALITY_SCORE = {
   all: { label: "عضوي فاخر — جاهز للتصدير ✨", stars: 5, minToggles: 6 },
   high: { label: "ممتاز — قيمة مضافة عالية 📈", stars: 4, minToggles: 4 },
   medium: { label: "جيد — تحسّن ملحوظ 👍", stars: 3, minToggles: 2 },
-  low: { label: "خام — هامش ربح ضئيل ⚠", stars: 1, minToggles: 0 },
+  low: { label: "خام — هامش ربح منخفض ⚠", stars: 1, minToggles: 0 },
 };
 
 export const ValueAdditionRoiSim = () => {
@@ -96,21 +97,17 @@ export const ValueAdditionRoiSim = () => {
     });
   };
 
-  const symbol = CURRENCIES[currency];
+  const { symbol, rate } = CURRENCY_INFO[currency];
   const market = MARKET_MULTIPLIER[marketLevel];
 
-  const { totalCost, totalRevenue, roi, profit, costBreakdown, valueByStage } = useMemo(() => {
-    let baseCost = BASE_COST * market.costMul;
-    let baseRevenue = BASE_REVENUE * market.revMul;
+  const { totalCost, totalRevenue, roi, margin, profit, costBreakdown } = useMemo(() => {
+    const baseCost = BASE_COST * market.costMul;
+    const baseRevenue = BASE_REVENUE * market.revMul;
     let cost = baseCost;
     let revenue = baseRevenue;
 
     const breakdown: { name: string; value: number; color: string }[] = [
       { name: `خام (${marketLevel === "local" ? "محلي" : marketLevel === "regional" ? "إقليمي" : "تصدير"})`, value: baseCost, color: PIE_COLORS[0] },
-    ];
-
-    const stages: { name: string; cost: number; revenue: number; active: boolean }[] = [
-      { name: "الخام", cost: baseCost, revenue: baseRevenue, active: true },
     ];
 
     for (const t of TOGGLES) {
@@ -122,14 +119,21 @@ export const ValueAdditionRoiSim = () => {
         revenue += r;
         breakdown.push({ name: t.label, value: c, color: PIE_COLORS[TOGGLES.indexOf(t) + 1] });
       }
-      stages.push({ name: t.label, cost: active ? t.cost * market.costMul : 0, revenue: active ? t.revenue * market.revMul : 0, active });
     }
 
-    const roiVal = ((revenue - cost) / cost) * 100;
-    const profitVal = revenue - cost;
+    const profitEur = revenue - cost;
+    const roiVal = cost > 0 ? (profitEur / cost) * 100 : 0; // return on variable cost
+    const marginVal = revenue > 0 ? (profitEur / revenue) * 100 : 0; // profit margin
 
-    return { totalCost: cost, totalRevenue: revenue, roi: roiVal, profit: profitVal, costBreakdown: breakdown, valueByStage: stages };
-  }, [activeToggles, currency, marketLevel]);
+    return {
+      totalCost: cost * rate,
+      totalRevenue: revenue * rate,
+      roi: roiVal,
+      margin: marginVal,
+      profit: profitEur * rate,
+      costBreakdown: breakdown.map((b) => ({ ...b, value: b.value * rate })),
+    };
+  }, [activeToggles, marketLevel, rate, market.costMul, market.revMul]);
 
   const barData = [
     { name: "التكلفة", value: totalCost, fill: COLORS.cost },
@@ -139,7 +143,6 @@ export const ValueAdditionRoiSim = () => {
 
   const toggleCount = activeToggles.size;
   const quality = toggleCount >= 6 ? QUALITY_SCORE.all : toggleCount >= 4 ? QUALITY_SCORE.high : toggleCount >= 2 ? QUALITY_SCORE.medium : QUALITY_SCORE.low;
-  const productScore = toggleCount;
 
   const stages = [
     { key: "raw", label: "خام", icon: CircleDot, active: true },
@@ -152,20 +155,31 @@ export const ValueAdditionRoiSim = () => {
     { key: "market", label: "السوق", icon: ShoppingCart, active: true },
   ];
 
+  const variableCostPerUnit = totalCost;
+  const pricePerUnit = totalRevenue;
+  const fixedCost = FIXED_COST_EUR * rate;
+  const breakEvenUnits = pricePerUnit > variableCostPerUnit
+    ? fixedCost / (pricePerUnit - variableCostPerUnit)
+    : Infinity;
+  const breakEvenValid = Number.isFinite(breakEvenUnits) && breakEvenUnits > 0;
+
   const breakEvenData = useMemo(() => {
+    const maxUnits = breakEvenValid ? Math.min(200, Math.max(20, Math.ceil(breakEvenUnits * 1.5))) : 20;
     return Array.from({ length: 21 }).map((_, i) => {
-      const units = i + 1;
+      const units = (maxUnits * i) / 20;
       return {
         units,
-        cost: totalCost * units,
-        revenue: totalRevenue * units,
+        cost: fixedCost + variableCostPerUnit * units,
+        revenue: pricePerUnit * units,
       };
     });
-  }, [totalCost, totalRevenue]);
+  }, [breakEvenValid, breakEvenUnits, fixedCost, variableCostPerUnit, pricePerUnit]);
 
-  const isProfitable = roi > 50;
-  const isHighValue = roi > 100;
-  const isPremium = roi > 150;
+  // Classification follows profit margin (profit / revenue), not ROI on cost.
+  const isProfitable = profit > 0;
+  const isHighValue = margin >= 35;
+  const isPremium = margin >= 50;
+  const barMax = Math.max(totalCost, totalRevenue, Math.max(0, profit), 1);
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-indigo-200 dark:border-indigo-700/30 my-10 font-cairo relative">
@@ -218,8 +232,6 @@ export const ValueAdditionRoiSim = () => {
               {stages.map((stage, i) => {
                 const x = 3 + i * 31;
                 const isActive = stage.active;
-                const isRaw = stage.key === "raw";
-                const isMarket = stage.key === "market";
 
                 return (
                   <g key={stage.key} transform={`translate(${x}, 20)`}>
@@ -261,7 +273,7 @@ export const ValueAdditionRoiSim = () => {
                 {TOGGLES.filter((t) => activeToggles.has(t.key)).map((t, i) => (
                   <g key={`value-${t.key}`} transform={`translate(${i * 35}, 0)`}>
                     <rect x="0" y="0" width="32" height="16" rx="4" fill="#d1fae5" stroke="#22c55e" strokeWidth="1" />
-                    <text x="16" y="11" textAnchor="middle" fontSize="5" fill="#16a34a" fontWeight="bold">+{symbol}{(t.revenue * market.revMul).toFixed(0)}</text>
+                    <text x="16" y="11" textAnchor="middle" fontSize="5" fill="#16a34a" fontWeight="bold">+{symbol}{(t.revenue * market.revMul * rate).toFixed(0)}</text>
                   </g>
                 ))}
               </g>
@@ -271,7 +283,7 @@ export const ValueAdditionRoiSim = () => {
                 <text x="0" y="0" fontSize="7" fill="#64748b" fontWeight="bold">التكلفة: {totalCost.toFixed(0)}{symbol}</text>
                 <rect x="0" y="5" width="250" height="10" rx="5" fill="#e2e8f0" />
                 <motion.rect x="0" y="5" height="10" rx="5" fill={COLORS.cost}
-                  animate={{ width: `${(totalCost / 50) * 100}%` }} transition={{ type: "spring", stiffness: 60 }}
+                  animate={{ width: `${Math.min(100, (totalCost / barMax) * 100)}%` }} transition={{ type: "spring", stiffness: 60 }}
                 />
               </g>
 
@@ -280,7 +292,7 @@ export const ValueAdditionRoiSim = () => {
                 <text x="0" y="0" fontSize="7" fill="#64748b" fontWeight="bold">الإيراد: {totalRevenue.toFixed(0)}{symbol}</text>
                 <rect x="0" y="5" width="250" height="10" rx="5" fill="#e2e8f0" />
                 <motion.rect x="0" y="5" height="10" rx="5" fill={COLORS.revenue}
-                  animate={{ width: `${(totalRevenue / 90) * 100}%` }} transition={{ type: "spring", stiffness: 60 }}
+                  animate={{ width: `${Math.min(100, (totalRevenue / barMax) * 100)}%` }} transition={{ type: "spring", stiffness: 60 }}
                 />
               </g>
 
@@ -289,7 +301,7 @@ export const ValueAdditionRoiSim = () => {
                 <text x="0" y="0" fontSize="7" fill="#64748b" fontWeight="bold">الربح الصافي: {profit.toFixed(0)}{symbol}</text>
                 <rect x="0" y="5" width="250" height="10" rx="5" fill="#e2e8f0" />
                 <motion.rect x="0" y="5" height="10" rx="5" fill={COLORS.profit}
-                  animate={{ width: `${Math.max(2, (profit / 60) * 100)}%` }} transition={{ type: "spring", stiffness: 60 }}
+                  animate={{ width: `${Math.max(2, Math.min(100, (Math.max(0, profit) / barMax) * 100))}%` }} transition={{ type: "spring", stiffness: 60 }}
                 />
               </g>
 
@@ -298,13 +310,13 @@ export const ValueAdditionRoiSim = () => {
                 <motion.text
                   x="125" y="0" textAnchor="middle"
                   fontSize="28" fontWeight="bold"
-                  fill={roi > 150 ? "#16a34a" : roi > 100 ? "#0ea5e9" : roi > 50 ? "#f59e0b" : "#ef4444"}
+                  fill={isPremium ? "#16a34a" : isHighValue ? "#0ea5e9" : isProfitable ? "#f59e0b" : "#ef4444"}
                   animate={{ scale: [1, 1.03, 1] }}
                   transition={{ duration: 0.6 }}
                 >
                   {roi.toFixed(0)}%
                 </motion.text>
-                <text x="125" y="16" textAnchor="middle" fontSize="8" fill="#64748b">ROI</text>
+                <text x="125" y="16" textAnchor="middle" fontSize="7" fill="#64748b">ROI على التكلفة</text>
               </g>
 
               {/* === تقييم الجودة === */}
@@ -320,7 +332,7 @@ export const ValueAdditionRoiSim = () => {
               <g transform="translate(5, 275)">
                 <rect x="0" y="0" width="250" height="18" rx="6" fill="white" opacity="0.85" stroke="#e2e8f0" strokeWidth="1" />
                 <text x="8" y="12" fontSize="6" fill="#64748b">السوق: {market.label}</text>
-                <text x="245" y="12" textAnchor="end" fontSize="6" fill="#64748b">ضرب السوق: ×{market.revMul.toFixed(1)}</text>
+                <text x="245" y="12" textAnchor="end" fontSize="6" fill="#64748b">معامل الإيراد: ×{market.revMul.toFixed(1)}</text>
               </g>
 
               {/* === تلميحات === */}
@@ -356,7 +368,7 @@ export const ValueAdditionRoiSim = () => {
                         currency === c ? "bg-indigo-50 border-indigo-400 text-indigo-700" : "bg-slate-50 border-slate-200 text-slate-500"
                       )}
                     >
-                      {CURRENCIES[c]}
+                      {CURRENCY_INFO[c].symbol}
                     </button>
                   ))}
                 </div>
@@ -410,9 +422,9 @@ export const ValueAdditionRoiSim = () => {
                         </div>
                       </div>
                       <div className="flex gap-2 text-xs font-bold">
-                        <span className="text-red-500">+{(item.cost * market.costMul).toFixed(0)}{symbol}</span>
+                        <span className="text-red-500">+{(item.cost * market.costMul * rate).toFixed(0)}{symbol}</span>
                         <ArrowIcon />
-                        <span className="text-emerald-500">+{(item.revenue * market.revMul).toFixed(0)}{symbol}</span>
+                        <span className="text-emerald-500">+{(item.revenue * market.revMul * rate).toFixed(0)}{symbol}</span>
                       </div>
                     </button>
                   );
@@ -434,15 +446,15 @@ export const ValueAdditionRoiSim = () => {
                   {totalRevenue.toFixed(0)}{symbol}
                 </div>
               </div>
-              <div className={cn("rounded-xl p-2.5 border", profit > 30 ? "border-purple-200 bg-purple-50" : "border-slate-200 bg-slate-50")}>
+              <div className={cn("rounded-xl p-2.5 border", profit > 0 ? "border-purple-200 bg-purple-50" : "border-slate-200 bg-slate-50")}>
                 <div className="text-[9px] font-bold text-slate-600">الربح</div>
-                <div className={cn("text-base font-black font-mono", profit > 30 ? "text-purple-600" : "text-slate-500")}>
+                <div className={cn("text-base font-black font-mono", profit > 0 ? "text-purple-600" : "text-slate-500")}>
                   {profit.toFixed(0)}{symbol}
                 </div>
               </div>
-              <div className={cn("rounded-xl p-2.5 border", roi > 100 ? "border-emerald-200 bg-emerald-50" : "border-blue-200 bg-blue-50")}>
+              <div className={cn("rounded-xl p-2.5 border", isHighValue ? "border-emerald-200 bg-emerald-50" : "border-blue-200 bg-blue-50")}>
                 <div className="text-[9px] font-bold text-slate-600">ROI</div>
-                <div className={cn("text-base font-black font-mono", roi > 100 ? "text-emerald-600" : "text-blue-600")}>
+                <div className={cn("text-base font-black font-mono", isHighValue ? "text-emerald-600" : "text-blue-600")}>
                   {roi.toFixed(0)}%
                 </div>
               </div>
@@ -452,7 +464,7 @@ export const ValueAdditionRoiSim = () => {
             <div className="bg-white rounded-xl border border-slate-200 p-2.5">
               <h5 className="text-xs font-bold text-slate-600 mb-1.5">مقارنة التكلفة vs الإيراد vs الربح</h5>
               <div className="w-full h-36">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 144 }}>
                   <BarChart data={barData} layout="vertical">
                     <XAxis type="number" tick={{ fontSize: 9 }} />
                     <YAxis type="category" dataKey="name" tick={{ fontSize: 9 }} width={50} />
@@ -471,7 +483,7 @@ export const ValueAdditionRoiSim = () => {
               <div className="bg-white rounded-xl border border-slate-200 p-2.5">
                 <h5 className="text-xs font-bold text-slate-600 mb-1.5">توزيع التكاليف</h5>
                 <div className="w-full h-48">
-                  <ResponsiveContainer width="100%" height="100%">
+                  <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 240, height: 192 }}>
                     <PieChart>
                       <Pie
                         data={costBreakdown}
@@ -503,29 +515,39 @@ export const ValueAdditionRoiSim = () => {
                 </h5>
                 <div className="w-full h-48">
                   {showBreakEven ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={breakEvenData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                        <XAxis dataKey="units" tick={{ fontSize: 8 }} label={{ value: 'وحدات', position: 'bottom', fontSize: 8 }} />
-                        <YAxis tick={{ fontSize: 8 }} label={{ value: symbol, angle: -90, position: 'insideLeft', fontSize: 8 }} />
-                        <Tooltip contentStyle={{ fontSize: "10px" }}
-                          formatter={(value) => `${Number(value).toFixed(0)}${symbol}`} />
-                        <ReferenceLine
-                          x={1}
-                          stroke="#f59e0b"
-                          strokeDasharray="4 4"
-                          label={{ value: 'وحدة 1', position: 'top', fontSize: 8, fill: '#f59e0b' }}
-                        />
-                        <Line type="monotone" dataKey="cost" stroke={COLORS.cost} strokeWidth={2} dot={false} name="تكلفة" />
-                        <Line type="monotone" dataKey="revenue" stroke={COLORS.revenue} strokeWidth={2} dot={false} name="إيراد" />
-                      </LineChart>
-                    </ResponsiveContainer>
+                    breakEvenValid ? (
+                      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 240, height: 192 }}>
+                        <LineChart data={breakEvenData}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                          <XAxis type="number" dataKey="units" domain={[0, "dataMax"]} tick={{ fontSize: 8 }} label={{ value: 'وحدات', position: 'bottom', fontSize: 8 }} />
+                          <YAxis tick={{ fontSize: 8 }} label={{ value: symbol, angle: -90, position: 'insideLeft', fontSize: 8 }} />
+                          <Tooltip contentStyle={{ fontSize: "10px" }}
+                            formatter={(value) => `${Number(value).toFixed(0)}${symbol}`} />
+                          <ReferenceLine
+                            x={breakEvenUnits}
+                            stroke="#f59e0b"
+                            strokeDasharray="4 4"
+                            label={{ value: `التعادل ${breakEvenUnits.toFixed(1)} وحدة`, position: 'top', fontSize: 8, fill: '#f59e0b' }}
+                          />
+                          <Line type="monotone" dataKey="cost" stroke={COLORS.cost} strokeWidth={2} dot={false} name="تكلفة" />
+                          <Line type="monotone" dataKey="revenue" stroke={COLORS.revenue} strokeWidth={2} dot={false} name="إيراد" />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <div className="h-full flex items-center justify-center text-slate-400 text-xs text-center px-2">
+                        سعر الوحدة ≤ التكلفة المتغيرة — لا توجد نقطة تعادل
+                      </div>
+                    )
                   ) : (
                     <div className="h-full flex items-center justify-center text-slate-400 text-xs">
                       اضغط "عرض" لرؤية منحنى التعادل
                     </div>
                   )}
                 </div>
+                <p className="text-[10px] text-slate-400 leading-relaxed">
+                  نموذج مبسّط: تكلفة ثابتة توضيحية {fixedCost.toFixed(0)}{symbol} + تكلفة متغيرة للوحدة.
+                  التعادل = الثابت ÷ (سعر الوحدة − التكلفة المتغيرة).
+                </p>
               </div>
             </div>
 
@@ -537,13 +559,13 @@ export const ValueAdditionRoiSim = () => {
             >
               {toggleCount === 0 ? (
                 <Alert type="info" title="ℹ الوضع الخام — أقل هامش ربح">
-                  السوق: {market.label}. التكلفة: {totalCost.toFixed(0)}{symbol} ← الإيراد: {totalRevenue.toFixed(0)}{symbol} ← الربح: {profit.toFixed(0)}{symbol} ← ROI: {roi.toFixed(0)}%.
+                  السوق: {market.label}. التكلفة: {totalCost.toFixed(0)}{symbol} ← الإيراد: {totalRevenue.toFixed(0)}{symbol} ← الربح: {profit.toFixed(0)}{symbol} ← ROI على التكلفة: {roi.toFixed(0)}% (هامش الربح: {margin.toFixed(0)}%).
                   هامش الربح ضئيل جداً. فعّل مراحل القيمة المضافة لترى كيف يرتفع الـ ROI!
                 </Alert>
               ) : toggleCount >= 6 ? (
                 <Alert type="success" title="🏆 القيمة المضافة القصوى — سلسلة كاملة!">
-                  جميع المراحل ({toggleCount}/6) مفعلة! التكلفة: {totalCost.toFixed(0)}{symbol} ← الإيراد: {totalRevenue.toFixed(0)}{symbol} ← الربح: {profit.toFixed(0)}{symbol} ← ROI: {roi.toFixed(0)}%.
-                  {marketLevel === "export" ? " سوق التصدير يضاعف الأرباح! " : " جرّب التبديل إلى سوق التصدير لمضاعفة العائد!"}
+                  جميع المراحل ({toggleCount}/6) مفعلة! التكلفة: {totalCost.toFixed(0)}{symbol} ← الإيراد: {totalRevenue.toFixed(0)}{symbol} ← الربح: {profit.toFixed(0)}{symbol} ← ROI على التكلفة: {roi.toFixed(0)}% (هامش الربح: {margin.toFixed(0)}%).
+                  {marketLevel === "export" ? " سوق التصدير يضاعف الإيراد تقريباً (مع تكلفة أعلى ×1.4). " : " جرّب سوق التصدير لرفع الإيراد (بتكلفة أعلى)."}
                   {isPremium ? " هذا هو معيار المنتج العالمي الفاخر 🌟" : ""}
                 </Alert>
               ) : (
@@ -555,7 +577,7 @@ export const ValueAdditionRoiSim = () => {
                     ? `ROI ${roi.toFixed(0)}% — أداء استثنائي! فعّلت ${toggleCount}/6 مراحل.`
                     : isHighValue
                       ? `ROI ${roi.toFixed(0)}% — أداء ممتاز! فعّلت ${toggleCount}/6 مراحل. جرّب تفعيل الباقي للوصول للقمة.`
-                      : `ROI ${roi.toFixed(0)}% — ${toggleCount}/6 مراحل مفعلة. ${marketLevel !== "export" ? "التبديل إلى سوق التصدير يضاعف العائد!" : "أضف المزيد من مراحل القيمة!"}`}
+                      : `ROI ${roi.toFixed(0)}% — ${toggleCount}/6 مراحل مفعلة. ${marketLevel !== "export" ? "سوق التصدير يضاعف الإيراد مع تكلفة أعلى!" : "أضف المزيد من مراحل القيمة!"}`}
                   {' '}الربح الصافي: {profit.toFixed(0)}{symbol}.
                 </Alert>
               )}

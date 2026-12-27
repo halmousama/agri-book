@@ -1,21 +1,13 @@
 import { useState, useCallback, useMemo } from "react";
 import {
-  Apple,
   SprayCan as Spray,
-  Calendar,
-  AlertTriangle,
-  CheckCircle,
   Euro,
   Timer,
   ShieldBan,
   TrendingUp,
   CloudRain,
-  AlertCircle,
   RotateCcw,
-  Ship,
   Ban,
-  DollarSign,
-  ArrowRight,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
@@ -49,7 +41,8 @@ interface Crop {
 }
 
 const PESTICIDES: Pesticide[] = [
-  { name: "كلوربيريفوس", phi: 14, halfLife: 3, initialResidue: 8, mrl: 0.5, color: "#ef4444" },
+    // Chlorpyrifos is not approved in the EU since 2020; default limit = 0.01 mg/kg
+  { name: "كلوربيريفوس", phi: 14, halfLife: 3, initialResidue: 8, mrl: 0.01, color: "#ef4444" },
   { name: "سايبرمثرين", phi: 7, halfLife: 2, initialResidue: 5, mrl: 0.5, color: "#f59e0b" },
   { name: "إيميداكلوبريد", phi: 21, halfLife: 5, initialResidue: 10, mrl: 0.3, color: "#8b5cf6" },
   { name: "مانكوزيب", phi: 10, halfLife: 4, initialResidue: 6, mrl: 0.8, color: "#06b6d4" },
@@ -62,75 +55,90 @@ const CROPS: Crop[] = [
   { name: "طماطم", icon: "🍅", baseProfit: 9000, exportProfit: 13500 },
 ];
 
-const HALF_LIFE_COLORS = ["#dc2626", "#ea580c", "#d97706", "#ca8a04"];
-
 export const ExportCustomsSim = () => {
-  const [sprayed, setSprayed] = useState(false);
+  const [sprays, setSprays] = useState<number[]>([]);
   const [harvestDay, setHarvestDay] = useState(1);
-  const [sprayDay, setSprayDay] = useState(0);
   const [selectedPesticide, setSelectedPesticide] = useState(0);
   const [selectedCrop, setSelectedCrop] = useState(0);
   const [hasRain, setHasRain] = useState(false);
   const [isRushOrder, setIsRushOrder] = useState(false);
-  const [reapplyCount, setReapplyCount] = useState(0);
   const [showDecayGraph, setShowDecayGraph] = useState(true);
 
   const pesticide = PESTICIDES[selectedPesticide];
   const crop = CROPS[selectedCrop];
 
-  const rainFactor = hasRain ? 0.7 : 1;
-  const rushFactor = isRushOrder ? 0.85 : 1;
+  const sprayed = sprays.length > 0;
+  const lastSprayDay = sprayed ? sprays[sprays.length - 1] : 0;
+  const reapplyCount = Math.max(0, sprays.length - 1);
 
-  const daysSinceSpray = sprayed ? Math.max(0, harvestDay - sprayDay) : 0;
-  const effectiveDays = daysSinceSpray * rainFactor * rushFactor;
-  const residueLevel = sprayed
-    ? Math.max(0, pesticide.initialResidue * Math.pow(0.5, effectiveDays / pesticide.halfLife) * (reapplyCount > 0 ? (1 + reapplyCount * 0.6) : 1))
-    : 0;
+  // Rain accelerates wash-off/decay; it does not slow it down.
+  const rainFactor = hasRain ? 1.25 : 1;
 
-  const isApproved = sprayed ? residueLevel < pesticide.mrl : false;
-  const isRejected = sprayed ? residueLevel >= pesticide.mrl : false;
+  const rawDaysSinceSpray = sprayed ? Math.max(0, harvestDay - lastSprayDay) : 0;
+  // A rush order forces harvest within 7 days of the last spray (early harvest).
+  const daysSinceSpray = isRushOrder ? Math.min(rawDaysSinceSpray, 7) : rawDaysSinceSpray;
+  const effectiveHarvestDay = sprayed ? lastSprayDay + daysSinceSpray : harvestDay;
 
-  const profit = isApproved ? crop.exportProfit : isRejected ? 0 : crop.baseProfit;
+  // Each application is a separate dose; residues add, each decays with its own age.
+  const residueAt = useCallback(
+    (day: number) => sprays.reduce((sum, s) => {
+      const age = Math.max(0, day - s);
+      return sum + pesticide.initialResidue * Math.pow(0.5, (age * rainFactor) / pesticide.halfLife);
+    }, 0),
+    [sprays, pesticide, rainFactor]
+  );
+  const residueLevel = sprayed ? residueAt(effectiveHarvestDay) : 0;
 
-  const residueBarPercent = sprayed
-    ? Math.min(100, (residueLevel / pesticide.initialResidue) * 100)
-    : 0;
+  const phiMet = !sprayed || daysSinceSpray >= pesticide.phi;
+  const exceedsMrl = sprayed && residueLevel > pesticide.mrl;
+  const phiFailed = sprayed && !phiMet;
+  const isApproved = residueLevel <= pesticide.mrl && phiMet;
+  const isRejected = !isApproved;
+
+  const profit = isApproved ? crop.exportProfit : 0;
 
   const appleColor = !sprayed ? "#22c55e" : isRejected ? "#ef4444" : "#86efac";
 
   const handleSpray = useCallback(() => {
-    if (!sprayed) {
-      setSprayed(true);
-      setSprayDay(harvestDay);
-      setReapplyCount(0);
-    } else {
-      setReapplyCount((c) => c + 1);
-    }
-  }, [sprayed, harvestDay]);
+    if (sprays.length >= 4) return;
+    setSprays((prev) => [...prev, Math.max(harvestDay, prev[prev.length - 1] ?? 0)]);
+  }, [harvestDay, sprays.length]);
 
-  const resetSim = useCallback(() => {
-    setSprayed(false);
+  const resetTrial = useCallback(() => {
+    setSprays([]);
     setHarvestDay(1);
-    setSprayDay(0);
-    setSelectedPesticide(0);
-    setSelectedCrop(0);
     setHasRain(false);
     setIsRushOrder(false);
-    setReapplyCount(0);
   }, []);
+
+  const resetSim = useCallback(() => {
+    resetTrial();
+    setSelectedPesticide(0);
+    setSelectedCrop(0);
+  }, [resetTrial]);
 
   const decayData = useMemo(() => {
     const data: { day: number; residue: number; mrl: number }[] = [];
+    const doses = sprayed ? sprays.map((s) => s - lastSprayDay) : [0];
     for (let d = 0; d <= 30; d++) {
-      const r = pesticide.initialResidue * Math.pow(0.5, d / pesticide.halfLife);
+      const r = doses.reduce((sum, offset) => {
+        if (offset > d) return sum;
+        return sum + pesticide.initialResidue * Math.pow(0.5, ((d - offset) * rainFactor) / pesticide.halfLife);
+      }, 0);
       data.push({ day: d, residue: r, mrl: pesticide.mrl });
     }
     return data;
-  }, [selectedPesticide, pesticide]);
+  }, [sprays, sprayed, lastSprayDay, pesticide, rainFactor]);
 
-  const daysToSafe = sprayed
-    ? Math.ceil(pesticide.halfLife * Math.log2(pesticide.initialResidue / pesticide.mrl))
-    : 0;
+  // Days needed after the last spray to satisfy both MRL (<=) and PHI.
+  const daysToSafe = useMemo(() => {
+    if (!sprayed) return 0;
+    for (let d = 0; d <= 365; d++) {
+      if (d < pesticide.phi) continue;
+      if (residueAt(lastSprayDay + d) <= pesticide.mrl) return d;
+    }
+    return 365;
+  }, [sprayed, pesticide, lastSprayDay, residueAt]);
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-rose-200 dark:border-rose-700/30 my-10 font-cairo relative">
@@ -144,7 +152,7 @@ export const ExportCustomsSim = () => {
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 leading-tight">
                 MRL & PHI — هندسة التصدير إلى الاتحاد الأوروبي
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">جواز السفر العالمي للشحنات الزراعية</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">جواز السفر العالمي للشحنات الزراعية — قيم توضيحية</p>
             </div>
           </div>
           <motion.div
@@ -251,18 +259,22 @@ export const ExportCustomsSim = () => {
               <AnimatePresence>
                 {sprayed && daysSinceSpray < 1 && (
                   <motion.g initial={{ opacity: 1 }} animate={{ opacity: 0 }} exit={{ opacity: 0 }} transition={{ duration: 1.5 }}>
-                    {Array.from({ length: 15 }).map((_, i) => (
-                      <motion.circle
-                        key={`spray-${i}`}
-                        cx={110 + Math.random() * 40}
-                        cy={15 + Math.random() * 25}
-                        r={2.5}
-                        fill={pesticide.color}
-                        opacity="0.7"
-                        animate={{ cy: [15, 55], opacity: [0.7, 0] }}
-                        transition={{ duration: 1.2, delay: i * 0.06 }}
-                      />
-                    ))}
+                    {Array.from({ length: 15 }).map((_, i) => {
+                      const cx = 110 + ((i * 17) % 40);
+                      const cy = 15 + ((i * 11) % 25);
+                      return (
+                        <motion.circle
+                          key={`spray-${i}`}
+                          cx={cx}
+                          cy={cy}
+                          r={2.5}
+                          fill={pesticide.color}
+                          opacity="0.7"
+                          animate={{ cy: [cy, cy + 40], opacity: [0.7, 0] }}
+                          transition={{ duration: 1.2, delay: i * 0.06 }}
+                        />
+                      );
+                    })}
                   </motion.g>
                 )}
               </AnimatePresence>
@@ -309,7 +321,7 @@ export const ExportCustomsSim = () => {
                 {/* يوم الرش */}
                 {sprayed && (
                   <motion.circle
-                    cx={230 * (sprayDay / 30)}
+                    cx={230 * (lastSprayDay / 30)}
                     cy="4"
                     r="6"
                     fill={pesticide.color}
@@ -419,7 +431,7 @@ export const ExportCustomsSim = () => {
                   {CROPS.map((c, i) => (
                     <button
                       key={c.name}
-                      onClick={() => { setSelectedCrop(i); resetSim(); }}
+                      onClick={() => { setSelectedCrop(i); resetTrial(); }}
                       className={cn(
                         "flex-1 py-1.5 rounded-lg text-[10px] font-bold border-2 transition-all",
                         selectedCrop === i ? "bg-emerald-50 border-emerald-400 text-emerald-700" : "bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300"
@@ -436,7 +448,7 @@ export const ExportCustomsSim = () => {
                   {PESTICIDES.map((p, i) => (
                     <button
                       key={p.name}
-                      onClick={() => { setSelectedPesticide(i); resetSim(); }}
+                      onClick={() => { setSelectedPesticide(i); resetTrial(); }}
                       className={cn(
                         "flex-1 py-1.5 rounded-lg text-[9px] font-bold border-2 transition-all leading-tight",
                         selectedPesticide === i ? "bg-rose-50 border-rose-400 text-rose-700" : "bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300"
@@ -473,7 +485,7 @@ export const ExportCustomsSim = () => {
                 )}
               >
                 <Spray size={16} />
-                {sprayed ? `تم الرش (${reapplyCount > 0 ? `+${reapplyCount}` : `يوم ${sprayDay}`})` : "رش المبيد"}
+                {sprayed ? `تم الرش (${reapplyCount > 0 ? `+${reapplyCount}` : `يوم ${lastSprayDay}`})` : "رش المبيد"}
               </button>
               <button
                 onClick={() => setHasRain(!hasRain)}
@@ -548,18 +560,23 @@ export const ExportCustomsSim = () => {
                   <div className="text-sm font-black font-mono text-amber-600">{pesticide.halfLife} يوم</div>
                 </div>
                 <div>
-                  <div className="text-[9px] text-slate-500 font-bold">أمان بعد</div>
+                  <div className="text-[9px] text-slate-500 font-bold">أمان من آخر رش</div>
                   <div className="text-sm font-black font-mono text-emerald-600">{daysToSafe} يوم</div>
                 </div>
               </div>
             </div>
 
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-relaxed">
+              قيم MRL/PHI/نصف العمر توضيحية (تختلف بحسب المبيد والمحصول والصياغة). الكلوربيريفوس غير مصرح به في الاتحاد الأوروبي منذ 2020
+              ويُطبّق عليه الحد الافتراضي 0.01 mg/kg (لائحة 396/2005). الحد الأدنى للغسل/PHI يبقى شرطاً قانونياً مستقلاً عن MRL.
+            </p>
+
             {/* منحنى الاضمحلال الأسي */}
             {showDecayGraph && (
               <div className="bg-white rounded-xl border border-slate-200 p-2.5">
-                <h5 className="text-xs font-bold text-slate-600 mb-1.5">منحنى اضمحلال المبيد (N(t) = N₀ × 0.5^(t/τ))</h5>
+                <h5 className="text-xs font-bold text-slate-600 mb-1.5">منحنى الاضمحلال من آخر رش (N(t) = Σ N₀ × 0.5^(t/τ))</h5>
                 <div className="w-full h-36">
-                  <ResponsiveContainer width="100%" height="100%">
+                  <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 144 }}>
                     <LineChart data={decayData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                       <XAxis dataKey="day" tick={{ fontSize: 9 }} label={{ value: 'يوم', position: 'bottom', fontSize: 9 }} />
@@ -587,7 +604,7 @@ export const ExportCustomsSim = () => {
                           x={daysSinceSpray}
                           stroke="#0ea5e9"
                           strokeDasharray="3 3"
-                          label={{ value: `حصاد يوم ${harvestDay}`, position: 'top', fontSize: 9, fill: '#0ea5e9' }}
+                          label={{ value: `الحصاد بعد ${daysSinceSpray} يوم`, position: 'top', fontSize: 9, fill: '#0ea5e9' }}
                         />
                       )}
                     </LineChart>
@@ -612,25 +629,33 @@ export const ExportCustomsSim = () => {
               animate={{ opacity: 1, y: 0 }}
             >
               {!sprayed ? (
-                <Alert type="info" title="ℹ المنتج نظيف — بدون مبيدات">
-                  المتبقيات: 0 ppm. يمكنك بيع الشحنة محلياً بسعر {crop.baseProfit.toLocaleString()}€. لكن التصدير إلى الاتحاد الأوروبي يتطلب رشاً استراتيجياً واحترام PHI ({pesticide.phi} يوماً) لتربح {crop.exportProfit.toLocaleString()}€. اختر المبيد المناسب وجرّب!
+                <Alert type="info" title="ℹ المنتج نظيف — متبقيات 0 ppm">
+                  المتبقيات 0 ppm ≤ MRL ({pesticide.mrl} ppm): الشحنة تاجتز الحدود قانونياً ويمكن تصديرها دون رش.
+                  الرش أداة لمكافحة الآفات وليس شرطاً للتصدير؛ جرّب رش مبيد ثم اضبط يوم الحصاد بعد PHI ({pesticide.phi} يوماً)
+                  للوصول إلى الربح التصديري {crop.exportProfit.toLocaleString()}€.
                 </Alert>
               ) : isRejected ? (
                 <Alert type="danger" title="🚨 مرفوض! الشحنة محجوزة في جمارك الاتحاد الأوروبي">
-                  متبقيات المبيد ({residueLevel.toFixed(3)} ppm) تتجاوز الحد المسموح ({pesticide.mrl} ppm). الشحنة مرفوضة! الخسارة:{' '}
-                  {profit === 0
-                    ? `شحنة كاملة خاسرة (تكلفة الشحن + التخزين ~${(crop.baseProfit * 0.3).toFixed(0)}€)`
-                    : `ربح محلي فقط ${profit.toLocaleString()}€ بدلاً من ${crop.exportProfit.toLocaleString()}€`}
-                  . المبيد المستخدم: {pesticide.name} (PHI: {pesticide.phi} يوم، نصف العمر: {pesticide.halfLife} يوم). كان يجب الانتظار حتى اليوم {daysToSafe} على الأقل.
-                  {hasRain ? " المطر خفّض المتبقيات قليلاً لكنه لم يكن كافياً." : ""}
-                  {isRushOrder ? " الطلب العاجل أجبرك على الحصاد المبكر — هذا هو الثمن!" : ""}
+                  {exceedsMrl && (
+                    <>المتبقيات {residueLevel.toFixed(3)} ppm تتجاوز الحد المسموح ({pesticide.mrl} ppm). </>
+                  )}
+                  {phiFailed && (
+                    <>لم تحترم فترة ما قبل الحصاد: {daysSinceSpray} يوم فقط منذ آخر رش مقابل PHI = {pesticide.phi} يوم. </>
+                  )}
+                  المبيد المستخدم: {pesticide.name} (نصف العمر {pesticide.halfLife} يوم). كان يجب الانتظار {daysToSafe} يوماً على الأقل من آخر رش.
+                  الخسارة: شحنة مرفوضة (تكلفة شحن/تخزين مقدّرة ~{(crop.baseProfit * 0.3).toFixed(0)}€) بدلاً من ربح {crop.exportProfit.toLocaleString()}€؛
+                  ويمكن بيعها محلياً إن سُمح بذلك بسعر أقل (~{crop.baseProfit.toLocaleString()}€).
+                  {hasRain ? " المطر سرّع بعض اضمحلال المتبقيات لكنه لم يكفِ." : ""}
+                  {isRushOrder ? " الطلب العاجل فرض حصاداً خلال 7 أيام من آخر رش — هذا هو الثمن." : ""}
                 </Alert>
               ) : (
-                <Alert type="success" title="✅ مقبول! الشحنة معتمدة للتصدير إلى الاتحاد الأوروبي!">
-                  متبقيات المبيد {residueLevel.toFixed(3)} ppm — أقل من MRL ({pesticide.mrl} ppm). الربح: {profit.toLocaleString()}€. المبيد {pesticide.name} اضمحل بشكل كافٍ بعد {daysSinceSpray} يوماً (PHI = {pesticide.phi}). 
-                  {hasRain ? " المطر سرّع من اضمحلال المبيد." : ""}
-                  {isRushOrder ? " رغم الضغط، التزمت بفترة الأمان — قرار صائب!" : ""}
-                  اختيار ممتاز لهندسة التصدير الآمن!
+                <Alert type="success" title="✅ مقبول! الشحنة معتمدة للتصدير إلى الاتحاد الأوروبي">
+                  {sprayed
+                    ? <>المتبقيات {residueLevel.toFixed(3)} ppm ≤ MRL ({pesticide.mrl} ppm)، ومرّ {daysSinceSpray} يوماً ≥ PHI ({pesticide.phi} يوم). </>
+                    : <>المنتج غير مرشوش ومتبقياته 0 ppm ≤ MRL ({pesticide.mrl} ppm). </>}
+                  الربح: {profit.toLocaleString()}€.
+                  {hasRain ? " المطر سرّع اضمحلال المبيد قليلاً." : ""}
+                  {isRushOrder ? " رغم ضغط الطلب العاجل التزمت بفترة الأمان." : ""}
                 </Alert>
               )}
             </motion.div>

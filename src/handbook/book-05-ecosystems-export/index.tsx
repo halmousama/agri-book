@@ -7,6 +7,10 @@ import {
   Sprout,
   ShieldCheck,
   TrendingUp,
+  Sun,
+  Scale,
+  QrCode,
+  Droplets,
 } from "lucide-react";
 import { Button } from "../../common/components/ui/Button";
 
@@ -15,22 +19,42 @@ export default function Book05Intro() {
     {
       title: "أكوابونيك (Aquaponics)",
       icon: <Fish className="text-cyan-500" />,
-      desc: "دائرة حياة مغلقة: سمك ← بكتيريا ← نبات ← ماء نظيف ← سمك.",
+      desc: "نظام شبه مغلق: سمك ← بكتيريا ← نبات ← ماء أنظف ← سمك (مع علف ومكمّلات).",
     },
     {
       title: "الزراعة التجديدية (Regenerative Agriculture)",
       icon: <Sprout className="text-teal-600" />,
-      desc: "شبكة الإنترنت الفطرية تحت الأرض — ولماذا الحراثة تقطعها.",
+      desc: "شبكة الفطريات الجذرية تحت الأرض — ولماذا تقطعها الحراثة.",
     },
     {
       title: "هندسة التصدير (MRL & PHI)",
       icon: <ShieldCheck className="text-emerald-600" />,
-      desc: "جواز السفر للأسواق العالمية — متبقيات المبيدات وفترة التحريم.",
+      desc: "جواز السفر للأسواق العالمية — متبقيات المبيدات وفترة ما قبل الحصاد.",
     },
     {
       title: "القيمة المضافة (Value Addition & ROI)",
       icon: <TrendingUp className="text-blue-600" />,
-      desc: "لا تبيع زيتوناً، بَع زيت زيتون بقصة — كيف تضاعف الربح 10 مرات.",
+      desc: "لا تبع زيتوناً خاماً فقط — كيف تبني قيمة مضافة وتميّز بين الهامش وفترة الاسترداد.",
+    },
+    {
+      title: "الزراعة الكهروضوئية (Agrivoltaics)",
+      icon: <Sun className="text-amber-500" />,
+      desc: "محصول + كهرباء من الأرض نفسها — مع مقايضة التظليل والتبريد.",
+    },
+    {
+      title: "زراعة الكربون (Carbon Farming)",
+      icon: <Scale className="text-emerald-500" />,
+      desc: "أرصدة الكربون بوحدة tCO₂e — القياس والإضافية والديمومة وحدود السوق الطوعي.",
+    },
+    {
+      title: "البلوكشين وتتبع الغذاء (Blockchain)",
+      icon: <QrCode className="text-indigo-500" />,
+      desc: "سلامة السجل بعد الإدخال ومشكلة الأوراكل — ما يثبته البلوكشين وما لا يثبته.",
+    },
+    {
+      title: "الزراعة الملحية (Biosaline Agriculture)",
+      icon: <Droplets className="text-orange-500" />,
+      desc: "تحمل الملوحة وفق FAO-29 ومعامل الغسيل — لماذا لا يكفي 15% دائماً.",
     },
   ];
 
@@ -53,7 +77,7 @@ export default function Book05Intro() {
           الأنظمة المتكاملة وهندسة التصدير
         </h1>
         <p className="text-xl text-slate-600 dark:text-slate-400 max-w-3xl mx-auto leading-relaxed">
-          من إدارة النظم البيئية المغلقة إلى اختراق الأسواق العالمية — المهندس
+          من إدارة النظم البيئية المتكاملة إلى اختراق الأسواق العالمية — المهندس
           الفلاحي ليس مزارعاً، بل هو رائد أعمال ومهندس بيئي في آن واحد.
         </p>
       </div>
@@ -70,7 +94,7 @@ export default function Book05Intro() {
           </p>
           <p>
             الكتاب الخامس يخرّجك من حدود المزرعة لترى الصورة الكبرى: كيف تصمم
-            نظاماً بيئياً مغلقاً ينتج سمكاً ونباتاً معاً؟ كيف تحمي التربة التي
+            نظاماً بيئياً شبه مغلق ينتج سمكاً ونباتاً معاً؟ كيف تحمي التربة التي
             ستروي أحفادك؟ كيف تصدر لأوروبا بدون أن تُرد شحنتك؟ وكيف تحوّل
             محصولك من "سلعة رخيصة" إلى "علامة تجارية فاخرة"؟
           </p>
@@ -83,13 +107,13 @@ export default function Book05Intro() {
       <div className="mb-12">
         <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-200 mb-8 flex items-center gap-2">
           <BookOpen className="text-teal-600" />
-          خارطة الطريق (4 محطات عالمية)
+          خارطة الطريق (8 محطات)
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {chapters.map((chapter, index) => (
             <Link
               key={index}
-              to={`/book-05-ecosystems-export/chapter0${index + 1}`}
+              to={`/agri/book-05-ecosystems-export/chapter0${index + 1}`}
               className="block p-6 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-teal-300 dark:hover:border-teal-600 hover:bg-white dark:hover:bg-slate-700 transition-all group"
             >
               <div className="flex items-start gap-4">
