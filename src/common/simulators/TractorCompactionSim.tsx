@@ -1,12 +1,5 @@
 import { useState } from "react";
-import {
-  Tractor,
-  Droplets,
-  Maximize2,
-  AlertTriangle,
-  CheckCircle,
-  Sprout,
-} from "lucide-react";
+import { Tractor, Droplets, Maximize2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
@@ -33,6 +26,50 @@ const tireLabels: Record<TireWidth, string> = {
   wide: "عريض",
 };
 
+const MoistureButton = ({
+  value,
+  label,
+  active,
+  onClick,
+}: {
+  value: Moisture;
+  label: string;
+  active: boolean;
+  onClick: (value: Moisture) => void;
+}) => (
+  <button
+    onClick={() => onClick(value)}
+    className={cn(
+      "px-3 py-1.5 rounded-lg text-xs font-bold border-2 transition-all",
+      active ? moistureColors[value] : "border-slate-200 text-slate-500 hover:bg-slate-50"
+    )}
+  >
+    {label}
+  </button>
+);
+
+const TireButton = ({
+  value,
+  label,
+  active,
+  onClick,
+}: {
+  value: TireWidth;
+  label: string;
+  active: boolean;
+  onClick: (value: TireWidth) => void;
+}) => (
+  <button
+    onClick={() => onClick(value)}
+    className={cn(
+      "px-3 py-1.5 rounded-lg text-xs font-bold border-2 transition-all",
+      active ? "bg-purple-50 border-purple-300 text-purple-700" : "border-slate-200 text-slate-500 hover:bg-slate-50"
+    )}
+  >
+    {label}
+  </button>
+);
+
 export const TractorCompactionSim = () => {
   const [moisture, setMoisture] = useState<Moisture>("dry");
   const [weight, setWeight] = useState(4);
@@ -44,8 +81,9 @@ export const TractorCompactionSim = () => {
   const tireFactor =
     tireWidth === "narrow" ? 1.2 : tireWidth === "medium" ? 0.8 : 0.5;
 
-  const compactionForce = Math.min(100, weight * moistureFactor * tireFactor * 3);
-  const hardpanDepth = 20 + compactionForce * 0.3; // 20-50 cm depth
+  // Calibrated so max (10 t, wet, narrow) reaches 100% and typical heavy/wet combos reach moderate/severe.
+  const compactionForce = Math.min(100, weight * moistureFactor * tireFactor * 8.5);
+  const hardpanDepth = 20 + compactionForce * 0.2; // 20-40 cm depth
   const rootPenetration = Math.max(10, 60 - compactionForce * 0.5);
 
   // Pores data
@@ -82,34 +120,6 @@ export const TractorCompactionSim = () => {
     if (isModerate) return "تنبيه — انضغاط متوسط";
     return "صحي — تهوية جيدة";
   };
-
-  const MoistureButton = ({ value, label }: { value: Moisture; label: string }) => (
-    <button
-      onClick={() => setMoisture(value)}
-      className={cn(
-        "px-3 py-1.5 rounded-lg text-xs font-bold border-2 transition-all",
-        moisture === value
-          ? moistureColors[value]
-          : "border-slate-200 text-slate-500 hover:bg-slate-50"
-      )}
-    >
-      {label}
-    </button>
-  );
-
-  const TireButton = ({ value, label }: { value: TireWidth; label: string }) => (
-    <button
-      onClick={() => setTireWidth(value)}
-      className={cn(
-        "px-3 py-1.5 rounded-lg text-xs font-bold border-2 transition-all",
-        tireWidth === value
-          ? "bg-purple-50 border-purple-300 text-purple-700"
-          : "border-slate-200 text-slate-500 hover:bg-slate-50"
-      )}
-    >
-      {label}
-    </button>
-  );
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-amber-200 dark:border-amber-700/30 my-10 font-cairo relative">
@@ -161,11 +171,11 @@ export const TractorCompactionSim = () => {
               <rect x="0" y="50" width="200" height="90" fill="#92400e" opacity="0.7" />
               <rect x="0" y="140" width="200" height="140" fill="#78350f" opacity="0.8" />
 
-              {/* === Hardpan Layer (compacted) === */}
+              {/* === Hardpan Layer (compacted, below soil surface y=50) === */}
               {isModerate || isSevere ? (
                 <motion.rect
                   x="0"
-                  y={hardpanDepth}
+                  y={50 + hardpanDepth}
                   width="200"
                   height="8"
                   fill="#450a0a"
@@ -178,7 +188,7 @@ export const TractorCompactionSim = () => {
 
               {/* === Soil Pores (air pockets) === */}
               {porePositions.map((pore, i) => (
-                <motion.circle
+                <circle
                   key={i}
                   cx={pore.x}
                   cy={pore.y}
@@ -187,8 +197,6 @@ export const TractorCompactionSim = () => {
                   stroke={pore.collapsed ? "none" : "#d6d3d1"}
                   strokeWidth="0.5"
                   opacity={pore.collapsed ? 0.4 : 0.7}
-                  animate={{ r: pore.collapsed ? 1.5 : 4, opacity: pore.collapsed ? 0.4 : 0.7 }}
-                  transition={{ duration: 0.3 }}
                 />
               ))}
 
@@ -200,16 +208,18 @@ export const TractorCompactionSim = () => {
                 <motion.path d="M-2,-15 Q-12,-22 -8,-10" fill="#22c55e" animate={{ scale: isSevere ? 0.6 : 1 }} style={{ transformOrigin: "-2px -15px" }} />
 
                 {Array.from({ length: rootSegments }).map((_, i) => {
-                  const angle = -40 + i * 20;
+                  const angle = 50 + i * 20; // 50°..130° => all point downward into soil
                   const rad = (angle * Math.PI) / 180;
                   const rootLen = Math.min(rootPenetration * 1.5, 80);
                   const dx = Math.cos(rad) * rootLen;
                   const dy = Math.sin(rad) * rootLen;
-                  const hitsHardpan = isModerate || isSevere ? Math.abs(dy) > hardpanDepth - 50 : false;
+                  const hitsHardpan = isModerate || isSevere ? dy > hardpanDepth : false;
+                  const endY = hitsHardpan ? hardpanDepth : dy;
+                  const endX = hitsHardpan ? (dx * hardpanDepth) / dy : dx;
                   return (
                     <g key={`root-${i}`}>
                       <motion.path
-                        d={`M0,0 Q${dx * 0.3},${dy * 0.3} ${hitsHardpan ? dx * 0.7 : dx},${hitsHardpan ? -(hardpanDepth - 50) : dy}`}
+                        d={`M0,0 Q${dx * 0.3},${Math.min(dy * 0.3, hardpanDepth)} ${endX.toFixed(1)},${endY.toFixed(1)}`}
                         stroke={hitsHardpan ? "#dc2626" : isSevere ? "#fbbf24" : "#92400e"}
                         strokeWidth="2" fill="none" strokeLinecap="round"
                         initial={{ pathLength: 0 }}
@@ -218,7 +228,7 @@ export const TractorCompactionSim = () => {
                       />
                       {hitsHardpan && (
                         <motion.path
-                          d={`M${dx * 0.7},${-(hardpanDepth - 50)} L${dx * 0.7 + 15},${-(hardpanDepth - 50)}`}
+                          d={`M${endX.toFixed(1)},${hardpanDepth} L${(endX + 15).toFixed(1)},${hardpanDepth}`}
                           stroke="#dc2626" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeDasharray="3 2"
                           initial={{ pathLength: 0 }}
                           animate={{ pathLength: 1 }}
@@ -248,15 +258,15 @@ export const TractorCompactionSim = () => {
               <g transform="translate(10, 260)">
                 <rect x="0" y="0" width="180" height="6" rx="3" fill="#e2e8f0" />
                 <motion.rect
-                  x="0" y="0" height="6" rx="3"
+                  x="0" y="0" width={Math.min(180, Math.max(0, compactionForce * 1.8))} height="6" rx="3"
                   fill={isSevere ? "#dc2626" : isModerate ? "#f59e0b" : "#22c55e"}
-                  animate={{ width: `${compactionForce * 1.8}` }}
-                  transition={{ duration: 0.3 }}
+                  animate={{ width: Math.min(180, Math.max(0, compactionForce * 1.8)) }}
+                  transition={{ duration: 0.3, ease: "easeOut" }}
                 />
               </g>
 
               {isModerate || isSevere ? (
-                <text x="100" y={hardpanDepth + 6} textAnchor="middle" fontSize="6" fill="#fca5a5" fontWeight="bold">
+                <text x="100" y={50 + hardpanDepth + 18} textAnchor="middle" fontSize="6" fill="#fca5a5" fontWeight="bold">
                   ● Hardpan (طبقة منضغطة)
                 </text>
               ) : null}
@@ -272,9 +282,9 @@ export const TractorCompactionSim = () => {
                 <span className="text-sm font-bold text-blue-800">رطوبة التربة</span>
               </div>
               <div className="flex gap-2">
-                <MoistureButton value="dry" label="جافة" />
-                <MoistureButton value="moist" label="رطبة" />
-                <MoistureButton value="wet" label="مبللة" />
+                <MoistureButton value="dry" label="جافة" active={moisture === "dry"} onClick={setMoisture} />
+                <MoistureButton value="moist" label="رطبة" active={moisture === "moist"} onClick={setMoisture} />
+                <MoistureButton value="wet" label="مبللة" active={moisture === "wet"} onClick={setMoisture} />
               </div>
             </div>
 
@@ -296,9 +306,9 @@ export const TractorCompactionSim = () => {
                 <span className="text-sm font-bold text-purple-800">عرض الإطار</span>
               </div>
               <div className="flex gap-2">
-                <TireButton value="narrow" label="ضيق" />
-                <TireButton value="medium" label="متوسط" />
-                <TireButton value="wide" label="عريض" />
+                <TireButton value="narrow" label="ضيق" active={tireWidth === "narrow"} onClick={setTireWidth} />
+                <TireButton value="medium" label="متوسط" active={tireWidth === "medium"} onClick={setTireWidth} />
+                <TireButton value="wide" label="عريض" active={tireWidth === "wide"} onClick={setTireWidth} />
               </div>
               <div className="text-[10px] text-purple-600 mt-2 font-bold">
                 {tireWidth === "narrow"
@@ -343,8 +353,11 @@ export const TractorCompactionSim = () => {
                   الجذور بدأت تواجه صعوبة عند {hardpanDepth.toFixed(0)} سم. يمكن تحسين الوضع باستخدام إطارات أوسع أو انتظار حتى تجف التربة.
                 </Alert>
               ) : (
-                <Alert type="success" title="✅ تربة صحية — تهوية ممتازة">
-                  قوة انضغاط منخفضة ({compactionForce.toFixed(0)}%). جميع المسام الهوائية سليمة ({intactPores}/{totalPores}).
+                <Alert type="success" title="✅ تربة صحية — تهوية جيدة">
+                  قوة انضغاط منخفضة ({compactionForce.toFixed(0)}%).
+                  {intactPores === totalPores
+                    ? `جميع المسام الهوائية سليمة (${intactPores}/${totalPores}).`
+                    : `معظم المسام الهوائية سليمة (${intactPores}/${totalPores}).`}
                   الجذور تنمو بحرية دون عوائق. استمر في استخدام الإطارات العريضة وتجنب العمل في تربة رطبة.
                 </Alert>
               )}

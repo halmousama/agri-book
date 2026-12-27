@@ -1,5 +1,5 @@
-import { useState, useCallback } from "react";
-import { Sprout, Droplets, Sun, AlertTriangle, CheckCircle, Gauge, RotateCcw } from "lucide-react";
+import { useState, useCallback, useEffect } from "react";
+import { Sprout, Sun, RotateCcw } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
@@ -13,33 +13,36 @@ export const AeroponicLightSim = () => {
   const [timeElapsed, setTimeElapsed] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
 
-  const startSim = useCallback(() => {
-    setIsRunning(true);
+  useEffect(() => {
+    if (!isRunning) return;
     const interval = setInterval(() => {
       setTimeElapsed((t) => {
-        if (t >= 30) {
-          clearInterval(interval);
-          setIsRunning(false);
-          return 30;
-        }
-        return t + 1;
+        const next = Math.min(30, t + 1);
+        if (next >= 30) setIsRunning(false);
+        return next;
       });
-    }, 800);
+    }, 1000);
     return () => clearInterval(interval);
-  }, []);
+  }, [isRunning]);
+
+  const startSim = useCallback(() => setIsRunning(true), []);
 
   const resetSim = useCallback(() => {
     setIsRunning(false);
     setTimeElapsed(0);
   }, []);
 
-  const rootHealth = mistTimer <= 15 ? Math.max(10, 100 - (timeElapsed * (mistTimer > 5 ? 2 : 3))) : 10;
-  const plantHeight = farRedLight > 30 ? 40 + (farRedLight - 30) * 1.5 : 25;
-  const leafGreen = redLight > 40 && blueLight > 30 ? 60 + (redLight - 40) * 0.3 + (blueLight - 30) * 0.5 : 20;
+  // Longer interval between mist pulses = faster root dehydration (starts at 0 elapsed).
+  const decayPerSecond = mistTimer <= 5 ? 0.4 : mistTimer <= 10 ? 0.8 : mistTimer <= 15 ? 1.6 : 3;
+  const rootHealth = Math.max(10, 100 - timeElapsed * decayPerSecond);
+  const plantHeight = Math.min(85, 25 + Math.max(0, farRedLight - 20) * 0.7);
+  const leafGreen = redLight > 40 && blueLight > 30
+    ? Math.min(100, 60 + (redLight - 40) * 0.3 + (blueLight - 30) * 0.5)
+    : 20;
   const isOptimal = redLight >= 50 && blueLight >= 40 && farRedLight <= 20 && mistTimer <= 10 && rootHealth > 70;
   const isRootsDead = rootHealth < 20;
   const isElongated = farRedLight > 40;
-  const isMistOff = mistTimer > 15;
+  const isFarRedHigh = farRedLight > 20;
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-indigo-200 dark:border-indigo-500/20 my-10 font-cairo relative">
@@ -191,17 +194,22 @@ export const AeroponicLightSim = () => {
                 <Alert type="warning" title="⚠ استطالة غير طبيعية">
                   Far-Red مرتفع ({farRedLight}%) يحفز استطالة الساق (Shade Avoidance Syndrome).
                   النبات يظن أن هناك نباتاً آخر يظلله فيستطيل بحثاً عن الضوء — على حساب عرض الأوراق وقوة الساق.
-                  النسبة المثلى: Far-Red &lt; 20%.
+                  النسبة المثلى: Far-Red ≤ 20%.
+                </Alert>
+              ) : isFarRedHigh ? (
+                <Alert type="warning" title="⚠ Far-Red أعلى من المثالي">
+                  Far-Red عند {farRedLight}% (الحد الإرشادي ≤ 20%). قد يبدأ الاستطالة وتضعف قوة الساق.
+                  اخفض Far-Red تدريجياً مع الإبقاء على أحمر ≥50% وأزرق ≥40%.
                 </Alert>
               ) : isOptimal ? (
                 <Alert type="success" title="✅ نمو مثالي!">
                   خلطة إضاءة متوازنة: أحمر {redLight}% + أزرق {blueLight}% + Far-Red منخفض ({farRedLight}%).
                   الجذور تتغذى بالضباب الغني (كل {mistTimer} دقيقة). النمو مضغوط، الأوراق عريضة وخضراء داكنة ({leafGreen.toFixed(0)}%).
-                  هذا هو التصميم الأمثل للمزارع العمودية الهوائية.
+                  تنبيه: النسب وحدها لا تكفي — اضبط الشدة (PPFD) والجرعة اليومية DLI حسب المحصول.
                 </Alert>
               ) : (
                 <Alert type="info" title="💡 ضبط غير مثالي">
-                  {redLight < 40 ? "الضوء الأحمر منخفض — التمثيل الضوئي ضعيف. ارفع Red > 50%." : blueLight < 30 ? "الضوء الأزرق منخفض — الأوراق ستكون صغيرة. ارفع Blue > 40%." : mistTimer > 10 ? "فترة الرش طويلة ({mistTimer} دقيقة). اجعلها < 10 دقائق لصحة أفضل للجذور." : "اقتراب من المثالية... اضبط القيم المتبقية."}
+                  {redLight < 50 ? "الضوء الأحمر منخفض — التمثيل الضوئي ضعيف. ارفع Red ≥ 50%." : blueLight < 40 ? "الضوء الأزرق منخفض — الأوراق ستكون صغيرة. ارفع Blue ≥ 40%." : mistTimer > 10 ? `فترة الرش طويلة (${mistTimer} دقيقة). اجعلها ≤ 10 دقائق لصحة أفضل للجذور.` : rootHealth <= 70 ? "الجذور تحتاج انتظاماً أكثر في الرش." : "اقتراب من المثالية... اضبط القيم المتبقية."}
                 </Alert>
               )}
             </motion.div>

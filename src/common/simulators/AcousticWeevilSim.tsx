@@ -1,5 +1,5 @@
-import { useState, useCallback } from "react";
-import { Ear, Volume2, Filter, AlertTriangle, CheckCircle, TreePine, RefreshCw } from "lucide-react";
+import { useState, useCallback, useEffect } from "react";
+import { Ear, Filter, RefreshCw } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Alert } from "../components/ui/Alert";
@@ -7,49 +7,48 @@ import { Alert } from "../components/ui/Alert";
 export const AcousticWeevilSim = () => {
   const [noiseFilter, setNoiseFilter] = useState(false);
   const [isListening, setIsListening] = useState(false);
-  const [detected, setDetected] = useState(false);
-  const [weevilCount, setWeevilCount] = useState(0);
   const [signalStrength, setSignalStrength] = useState(0);
+  // Randomize whether this palm is actually infested (so clean palms are possible).
+  const [infested, setInfested] = useState(() => Math.random() < 0.65);
 
-  const generateWaveform = (withFilter: boolean, hasWeevil: boolean) => {
+  useEffect(() => {
+    if (!isListening) return;
+    const interval = setInterval(() => {
+      setSignalStrength((s) => Math.min(100, s + Math.random() * 15));
+    }, 800);
+    return () => clearInterval(interval);
+  }, [isListening]);
+
+  const generateWaveform = (withFilter: boolean, hasLarvae: boolean, seed: number) => {
     const points: { x: number; y: number; isWeevil: boolean }[] = [];
     for (let i = 0; i < 60; i++) {
-      const noise = withFilter ? Math.random() * 6 : Math.random() * 20;
-      const weevilPulse = hasWeevil && i % 12 < 3 ? 15 : 0;
+      // Deterministic pseudo-noise keeps render pure while still updating with signal level/seed.
+      const pseudo = (k: number) => (Math.sin(i * k + seed * 0.7) + 1) / 2;
+      const noise = withFilter ? pseudo(1.3) * 6 : pseudo(2.1) * 20;
+      // Without the filter the chewing pulses are buried under noise and not marked as identified.
+      const weevilPulse = hasLarvae && i % 12 < 3 ? (withFilter ? 15 : 4) : 0;
       const wave = Math.sin(i * 0.5) * 4;
-      points.push({ x: i * 2.5, y: 30 + wave + noise + weevilPulse, isWeevil: weevilPulse > 0 });
+      points.push({ x: i * 2.5, y: 30 + wave + noise + weevilPulse, isWeevil: withFilter && weevilPulse > 0 });
     }
     return points;
   };
 
   const toggleListening = useCallback(() => {
-    if (!isListening) {
-      setIsListening(true);
-      setDetected(false);
-      const interval = setInterval(() => {
-        setSignalStrength((s) => {
-          if (s >= 100) {
-            clearInterval(interval);
-            return 100;
-          }
-          return s + Math.random() * 15;
-        });
-      }, 800);
-      return () => clearInterval(interval);
-    } else {
-      setIsListening(false);
-    }
+    if (!isListening) setSignalStrength(0);
+    setIsListening((v) => !v);
   }, [isListening]);
 
   const resetSim = useCallback(() => {
     setIsListening(false);
-    setDetected(false);
-    setWeevilCount(0);
     setSignalStrength(0);
+    setInfested(Math.random() < 0.65);
   }, []);
 
-  const hasWeevil = signalStrength > 40;
-  const waveformData = generateWaveform(noiseFilter, hasWeevil && isListening);
+  const hasLarvae = infested && isListening;
+  // Detection requires the smart filter and a signal above threshold.
+  const detected = isListening && noiseFilter && infested && signalStrength >= 40;
+  const weevilCount = detected ? 1 : 0;
+  const waveformData = generateWaveform(noiseFilter, hasLarvae, Math.round(signalStrength));
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-emerald-200 dark:border-emerald-700/30 my-10 font-cairo relative">
@@ -61,7 +60,7 @@ export const AcousticWeevilSim = () => {
             </div>
             <div>
               <h3 className="text-xl font-bold text-slate-900 dark:text-white leading-tight">كشف الآفات الصوتي — Acoustic Weevil Detector</h3>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">استماع ذكي لصوت مضغ السوسة داخل جذع النخلة</p>
+              <p className="text-xs text-slate-500 dark:text-zinc-400">استماع ذكي لصوت تغذية يرقات سوسة النخيل داخل الجذع</p>
             </div>
           </div>
           <div className={cn("px-3 py-1.5 rounded-xl text-xs font-bold border-2", detected ? "bg-rose-50 dark:bg-rose-900/40 border-rose-400/50 text-rose-600 dark:text-rose-300" : isListening ? "bg-emerald-50 dark:bg-emerald-900/40 border-emerald-400/50 text-emerald-600 dark:text-emerald-300" : "bg-amber-50 dark:bg-amber-900/40 border-amber-400/50 text-amber-600 dark:text-amber-300")}>
@@ -84,14 +83,14 @@ export const AcousticWeevilSim = () => {
                 <ellipse cx="0" cy="0" rx="12" ry="25" fill="#854d0e" />
                 <ellipse cx="0" cy="0" rx="4" ry="8" fill="#713f12" />
 
-                {/* Weevil tunnels */}
-                {hasWeevil && isListening && [...Array(3)].map((_, i) => (
+                {/* Larval feeding tunnels */}
+                {hasLarvae && [...Array(3)].map((_, i) => (
                   <path key={`tunnel-${i}`} d={`M${-8 + i * 8},${-15 + i * 12} Q${5 + i * 3},${-5 + i * 8} ${-5 + i * 4},${10 + i * 6}`}
                     stroke="#fca5a5" strokeWidth="1.5" fill="none" opacity={0.5} strokeDasharray="2 2" />
                 ))}
 
-                {/* Weevil dots */}
-                {hasWeevil && isListening && [...Array(3)].map((_, i) => (
+                {/* Larva pulses */}
+                {hasLarvae && [...Array(3)].map((_, i) => (
                   <motion.circle key={`bug-${i}`} cx={-5 + i * 8} cy={-8 + i * 10} r={2} fill="#ef4444"
                     animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 0.5 + i * 0.2, repeat: Infinity }} />
                 ))}
@@ -123,8 +122,8 @@ export const AcousticWeevilSim = () => {
                         transition={{ duration: 0.4, repeat: Infinity }} />
                     ))}
                     {noiseFilter && (
-                      <text x="90" y="58" textAnchor="middle" fontSize="6" fill={hasWeevil ? "#ef4444" : "#22c55e"}>
-                        {hasWeevil ? "⚠ نمط مضغ منتظم مكتشف!" : "✅ لا توجد آفات"}
+                      <text x="90" y="58" textAnchor="middle" fontSize="6" fill={detected ? "#ef4444" : "#22c55e"}>
+                        {detected ? "⚠ نمط مضغ منتظم مكتشف!" : signalStrength >= 40 ? "✅ لا توجد آفات" : "⏳ جاري التحليل..."}
                       </text>
                     )}
                   </>
@@ -181,27 +180,32 @@ export const AcousticWeevilSim = () => {
               </div>
             </div>
 
-            <motion.div key={`weevil-${noiseFilter}-${isListening}-${signalStrength}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-              {hasWeevil && noiseFilter && isListening ? (
-                <Alert type="danger" title="🚨 سوسة حمراء مكتشفة! — نمط مضغ منتظم!">
-                  بعد فلترة ضوضاء الرياح والطيور، يظهر نمط "نبضات حمراء" منتظم — هذا هو صوت مضغ يرقات السوسة داخل الجذع!
-                  قوة الإشارة: {signalStrength.toFixed(0)}%. تدخل فوري مطلوب: حقن مبيد في جذع النخلة رقم 45.
-                  بدون الفلتر، كنا سنظنها مجرد رياح.
+            <motion.div key={`weevil-${noiseFilter}-${isListening}-${signalStrength.toFixed(0)}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+              {detected ? (
+                <Alert type="danger" title="🚨 إصابة بسوسة النخيل مكتشفة! — نمط مضغ منتظم!">
+                  بعد فلترة ضوضاء الرياح والطيور، يظهر نمط "نبضات حمراء" منتظم — هذا صوت تغذية يرقات سوسة النخيل
+                  داخل الجذع! قوة الإشارة: {signalStrength.toFixed(0)}%. تدخل فوري مطلوب: تقييم الحالة وحقن جهازي
+                  وفق توصية مهندس نبات. بدون الفلتر كانت هذه النبضات مدفونة في الضوضاء.
                 </Alert>
               ) : !isListening ? (
                 <Alert type="info" title="🎧 جاهز للاستماع">
-                  اضغط "بدء الاستماع" لتفعيل الميكروفون فائق الحساسية. جرب تشغيل/إيقاف فلتر AI لترى الفرق.
-                  السوسة الحمراء تصدر صوت مضغ منتظم — الفلتر يزيل ضوضاء الرياح والطيور ليكشف النمط الحقيقي.
+                  اضغط "بدء الاستماع" لتفعيل المحاكي. جرب تشغيل/إيقاف فلتر AI لترى الفرق.
+                  يرقات السوسة تصدر صوت مضغ منتظم — الفلتر يزيل ضوضاء الرياح والطيور ليكشف النمط الحقيقي.
+                  (محاكاة تعليمية مبسطة، ليست نموذج إشارة فعلي.)
                 </Alert>
-              ) : isListening && !noiseFilter ? (
+              ) : !noiseFilter ? (
                 <Alert type="info" title="📊 موجة خام — ضوضاء عالية">
                   الموجة فوضوية وغير منتظمة. فلتر AI يزيل ضوضاء الرياح والطيور والأصوات المحيطة.
-                  شغّل الفلتر لترى إن كانت هناك سوسة فعلاً أم مجرد ضوضاء بيئية.
+                  شغّل الفلتر لترى إن كانت هناك إصابة فعلاً أم مجرد ضوضاء بيئية. (التحليل الطيفي قد يميز جزئياً حتى دون فلتر.)
+                </Alert>
+              ) : signalStrength < 40 ? (
+                <Alert type="info" title="⏳ جاري التحليل — الإشارة ضعيفة">
+                  قوة الإشارة {signalStrength.toFixed(0)}% (العتبة 40%). استمر بالاستماع قليلاً قبل الحكم.
                 </Alert>
               ) : (
                 <Alert type="success" title="✅ لا توجد آفات — الموجة نظيفة">
-                  بعد الفلترة، الموجة خالية من الأنماط المنتظمة. لا توجد سوسة في هذه النخلة.
-                  الفلتر وفّر عليك حقن مبيد غير ضروري — ووفّر المال والبيئة.
+                  بعد الفلترة، الموجة خالية من الأنماط المنتظمة. لا توجد إصابة في هذه النخلة.
+                  الفلتر وفّر عليك حقناً غير ضروري — ووفّر المال والجهود.
                 </Alert>
               )}
             </motion.div>

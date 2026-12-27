@@ -1,16 +1,5 @@
-import { useState, useRef, useEffect, useCallback } from "react";
-import {
-  Scan,
-  Gauge,
-  BarChart3,
-  AlertTriangle,
-  CheckCircle,
-  Apple,
-  ArrowRightLeft,
-  Play,
-  Pause,
-  RotateCcw,
-} from "lucide-react";
+import { useState, useRef, useEffect, useCallback, useReducer } from "react";
+import { Scan } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
@@ -30,25 +19,85 @@ const fruitColors: Record<FruitStatus, string> = {
   unripe: "#22c55e",
 };
 
-const fruitLabels: Record<FruitStatus, string> = {
-  good: "سليم",
-  bad: "فاسد",
-  unripe: "غير ناضج",
+interface SortingState {
+  fruits: Fruit[];
+  accepted: number;
+  rejected: number;
+  totalSorted: number;
+  acceptedGood: number;
+  acceptedUnripe: number;
+  acceptedBad: number;
+  rejectedGood: number;
+}
+
+const MAX_FRUITS = 10;
+const initialSortingState: SortingState = {
+  fruits: [],
+  accepted: 0,
+  rejected: 0,
+  totalSorted: 0,
+  acceptedGood: 0,
+  acceptedUnripe: 0,
+  acceptedBad: 0,
+  rejectedGood: 0,
 };
+
+type SortingAction = { type: "add"; fruit: Fruit } | { type: "reset" };
+
+function sortingReducer(state: SortingState, action: SortingAction): SortingState {
+  if (action.type === "reset") return initialSortingState;
+  const fruits = [...state.fruits, action.fruit];
+  if (fruits.length <= MAX_FRUITS) return { ...state, fruits };
+  const removed = fruits.slice(0, fruits.length - MAX_FRUITS);
+  let accepted = state.accepted;
+  let rejected = state.rejected;
+  let totalSorted = state.totalSorted;
+  let acceptedGood = state.acceptedGood;
+  let acceptedUnripe = state.acceptedUnripe;
+  let acceptedBad = state.acceptedBad;
+  let rejectedGood = state.rejectedGood;
+  for (const f of removed) {
+    totalSorted += 1;
+    if (f.rejected) {
+      rejected += 1;
+      if (f.status === "good") rejectedGood += 1;
+    } else {
+      accepted += 1;
+      if (f.status === "good") acceptedGood += 1;
+      else if (f.status === "unripe") acceptedUnripe += 1;
+      else acceptedBad += 1;
+    }
+  }
+  return {
+    fruits: fruits.slice(-MAX_FRUITS),
+    accepted,
+    rejected,
+    totalSorted,
+    acceptedGood,
+    acceptedUnripe,
+    acceptedBad,
+    rejectedGood,
+  };
+}
 
 export const AiSortingSim = () => {
   const [strictness, setStrictness] = useState(50);
-  const [fruits, setFruits] = useState<Fruit[]>([]);
-  const [accepted, setAccepted] = useState(0);
-  const [rejected, setRejected] = useState(0);
-  const [totalSorted, setTotalSorted] = useState(0);
+  const [state, dispatch] = useReducer(sortingReducer, initialSortingState);
   const [isRunning, setIsRunning] = useState(true);
   const idRef = useRef(0);
+  const { fruits, accepted, rejected, totalSorted } = state;
 
-  const wastePct = totalSorted > 0 ? Math.round((rejected / totalSorted) * 100) : 0;
-  const badPassThroughRate = Math.max(0, 1 - strictness / 100);
-  const qualityScore = Math.round(100 - badPassThroughRate * 60);
-  const profitEstimate = Math.round((accepted * 3 - rejected * 1.5 - totalSorted * 0.2) * 10);
+  // "Waste" = good fruit wrongly rejected; "quality" = share of good fruit among accepted.
+  const wastePct = totalSorted > 0 ? Math.round((state.rejectedGood / totalSorted) * 100) : 0;
+  const qualityScore = accepted > 0 ? Math.round((state.acceptedGood / accepted) * 100) : 100;
+  const profitEstimate = Math.round(
+    (state.acceptedGood * 3 +
+      state.acceptedUnripe * 1 -
+      state.rejectedGood * 1.5 -
+      state.acceptedBad * 4 -
+      totalSorted * 0.2) *
+      10
+  );
 
   const optimalStrictness = 75;
   const strictnessAdvice =
@@ -84,29 +133,13 @@ export const AiSortingSim = () => {
   useEffect(() => {
     if (!isRunning) return;
     const interval = setInterval(() => {
-      setFruits((prev) => {
-        const newFruit = generateFruit();
-        const updated = [...prev, newFruit];
-        if (updated.length > 10) {
-          const removed = updated.slice(0, updated.length - 10);
-          removed.forEach((f) => {
-            if (f.rejected) setRejected((r) => r + 1);
-            else setAccepted((a) => a + 1);
-          });
-          setTotalSorted((t) => t + removed.length);
-          return updated.slice(updated.length - 10);
-        }
-        return updated;
-      });
+      dispatch({ type: "add", fruit: generateFruit() });
     }, 800);
     return () => clearInterval(interval);
   }, [isRunning, generateFruit]);
 
   const reset = useCallback(() => {
-    setFruits([]);
-    setAccepted(0);
-    setRejected(0);
-    setTotalSorted(0);
+    dispatch({ type: "reset" });
     idRef.current = 0;
   }, []);
 
@@ -267,6 +300,7 @@ export const AiSortingSim = () => {
               <span className="text-purple-500">⬅ مثالي ({optimalStrictness}%)</span>
               <span>⬅ صرامة (هدر عال) ➡</span>
             </div>
+            <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300">{strictnessAdvice}</div>
 
             {/* Metrics Grid */}
             <div className="grid grid-cols-3 gap-3">
@@ -286,9 +320,9 @@ export const AiSortingSim = () => {
 
             {/* Advanced Metrics */}
             <div className="grid grid-cols-3 gap-3">
-              <div className={cn("rounded-xl p-3 border", wastePct > 40 ? "bg-red-50 border-red-200" : wastePct > 20 ? "bg-amber-50 border-amber-200" : "bg-emerald-50 border-emerald-200")}>
-                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400 dark:text-slate-400">هدر %</div>
-                <div className={cn("text-lg font-black", wastePct > 40 ? "text-red-600" : wastePct > 20 ? "text-amber-600" : "text-emerald-600")}>{wastePct}%</div>
+              <div className={cn("rounded-xl p-3 border", wastePct > 20 ? "bg-red-50 border-red-200" : wastePct > 10 ? "bg-amber-50 border-amber-200" : "bg-emerald-50 border-emerald-200")}>
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400">هدر السليم %</div>
+                <div className={cn("text-lg font-black", wastePct > 20 ? "text-red-600" : wastePct > 10 ? "text-amber-600" : "text-emerald-600")}>{wastePct}%</div>
               </div>
               <div className={cn("rounded-xl p-3 border", qualityScore > 80 ? "bg-emerald-50 border-emerald-200" : qualityScore > 60 ? "bg-amber-50 border-amber-200" : "bg-red-50 border-red-200")}>
                 <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400 dark:text-slate-400">الجودة</div>

@@ -1,15 +1,5 @@
 import { useState, useCallback } from "react";
-import {
-  Sprout,
-  RotateCcw,
-  Droplets,
-  Gauge,
-  AlertTriangle,
-  CheckCircle,
-  RefreshCw,
-  Play,
-  Pause,
-} from "lucide-react";
+import { RotateCcw, Droplets, RefreshCw, Play } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
@@ -23,36 +13,39 @@ export const CenterPivotSim = () => {
   const [isAutoRotating, setIsAutoRotating] = useState(true);
 
   // Derived values
-  const waterAmount = Math.max(20, 100 - rotationSpeed * 0.8);
-  const centerWater = nozzleMode === "uniform" ? Math.min(100, waterAmount * 1.8) : waterAmount * 1.1;
-  const edgeWater = nozzleMode === "uniform" ? Math.max(5, waterAmount * 0.3) : waterAmount * 0.9;
+  // Depth per pass (mm; 1 mm = 1 L/m²): slower rotation = more water, realistic 5–24 mm.
+  const targetDepth = 5 + (100 - rotationSpeed) * 0.2;
+  // Radial application ratio relative to target depth.
+  // Uniform nozzles put too much in the small center area and too little at the edge;
+  // graduated nozzles match ring area and give an even depth.
+  const ratioAt = (r: number) => (nozzleMode === "uniform" ? 1.6 - 1.25 * r : 1);
+  const centerDepth = targetDepth * ratioAt(0);
+  const edgeDepth = targetDepth * ratioAt(1);
 
-  const isCenterWaterlogged = centerWater > 90;
-  const isEdgeDry = edgeWater < 25;
-  const isUniform = !isCenterWaterlogged && !isEdgeDry && nozzleMode === "graduated";
+  const isCenterWaterlogged = nozzleMode === "uniform" && centerDepth > 30;
+  const isEdgeDry = nozzleMode === "uniform" && edgeDepth < targetDepth * 0.6;
+  const isUniform = nozzleMode === "graduated";
 
-  const getFieldColor = (radius: number) => {
-    const water = nozzleMode === "uniform" ? centerWater * (1 - radius) + edgeWater * radius : waterAmount * (0.9 + radius * 0.2);
-    if (water > 90) return "#1e3a8a";
-    if (water > 70) return "#3b82f6";
-    if (water > 50) return "#22c55e";
-    if (water > 30) return "#f59e0b";
+  const getFieldColor = (ratio: number) => {
+    if (ratio >= 1.25) return "#1e3a8a";
+    if (ratio >= 1.05) return "#3b82f6";
+    if (ratio >= 0.75) return "#22c55e";
+    if (ratio >= 0.5) return "#f59e0b";
     return "#92400e";
   };
 
   const rings = Array.from({ length: 12 }).map((_, i) => {
     const r = (i + 1) / 12;
     const radius = 40 + r * 55;
-    return { radius, color: getFieldColor(r), index: i };
+    return { radius, color: getFieldColor(ratioAt(r)), index: i };
   });
 
-  const getEfficiencyLabel = () => {
-    if (isCenterWaterlogged) return { text: "مركز مغمور — تصريف زائد", color: "text-red-600" };
-    if (isEdgeDry) return { text: "أطراف جافة — نقص مائي", color: "text-amber-600" };
-    return { text: "توزيع مثالي", color: "text-emerald-600" };
-  };
+  // Approximate Christiansen-like uniformity from radial deviations.
+  const ringRatios = Array.from({ length: 12 }, (_, i) => ratioAt((i + 0.5) / 12));
+  const meanRatio = ringRatios.reduce((a, b) => a + b, 0) / ringRatios.length;
+  const meanAbsDev = ringRatios.reduce((s, r) => s + Math.abs(r - meanRatio), 0) / ringRatios.length;
+  const uniformityCu = Math.round((1 - meanAbsDev / meanRatio) * 100);
 
-  const efficiency = getEfficiencyLabel();
   const toggleRotation = useCallback(() => setIsAutoRotating((r) => !r), []);
   const resetRotation = useCallback(() => setIsAutoRotating(true), []);
   const rotationDuration = Math.max(3, 20 - rotationSpeed / 7);
@@ -158,7 +151,7 @@ export const CenterPivotSim = () => {
               </g>
 
               <text x="100" y="220" textAnchor="middle" fontSize="8" fill="#64748b" fontWeight="bold">
-                💧 مياه مصروفة: {Math.round(waterAmount * 1.5)} L/m²
+                💧 مياه مصروفة: {targetDepth.toFixed(1)} مم/تمريرة (≈ L/m²)
               </text>
             </svg>
           </div>
@@ -210,12 +203,12 @@ export const CenterPivotSim = () => {
 
             <div className="grid grid-cols-3 gap-3">
               <div className={cn("rounded-xl p-3 border", isCenterWaterlogged ? "bg-blue-50 border-blue-200" : "bg-emerald-50 border-emerald-200")}>
-                <div className="text-[10px] font-bold text-slate-600">المركز</div>
-                <div className={cn("text-lg font-black font-mono", isCenterWaterlogged ? "text-blue-600" : "text-emerald-600")}>{centerWater.toFixed(0)}%</div>
+                <div className="text-[10px] font-bold text-slate-600">المركز (مم)</div>
+                <div className={cn("text-lg font-black font-mono", isCenterWaterlogged ? "text-blue-600" : "text-emerald-600")}>{centerDepth.toFixed(1)}</div>
               </div>
-              <div className={cn("rounded-xl p-3 border", nozzleMode === "graduated" ? "bg-emerald-50 border-emerald-200" : "bg-amber-50 border-amber-200")}>
-                <div className="text-[10px] font-bold text-slate-600">الأطراف</div>
-                <div className={cn("text-lg font-black font-mono", nozzleMode === "graduated" ? "text-emerald-600" : "text-amber-600")}>{edgeWater.toFixed(0)}%</div>
+              <div className={cn("rounded-xl p-3 border", isUniform ? "bg-emerald-50 border-emerald-200" : "bg-amber-50 border-amber-200")}>
+                <div className="text-[10px] font-bold text-slate-600">الأطراف (مم)</div>
+                <div className={cn("text-lg font-black font-mono", isUniform ? "text-emerald-600" : "text-amber-600")}>{edgeDepth.toFixed(1)}</div>
               </div>
               <div className={cn("rounded-xl p-3 border", isUniform ? "bg-emerald-50 border-emerald-200" : "bg-amber-50 border-amber-200")}>
                 <div className="text-[10px] font-bold text-slate-600">السرعة</div>
@@ -226,28 +219,24 @@ export const CenterPivotSim = () => {
             {/* Diagnosis */}
             <motion.div key={`pivot-${nozzleMode}-${rotationSpeed}-${isAutoRotating}`}
               initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-              {isCenterWaterlogged && nozzleMode === "uniform" ? (
+              {isCenterWaterlogged ? (
                 <Alert type="danger" title="🚨 غمر في المركز — تصريف زائد!">
                   الرشاشات المتساوية توزع الماء بشكل متساوٍ على طول الذراع، لكن المساحة عند المركز أصغر بكثير!
-                  النتيجة: تشبع بالماء في المنتصف ({centerWater.toFixed(0)}%) بينما الأطراف جافة ({edgeWater.toFixed(0)}%).
-                  الفاقد من الماء بالتبخر والبزل كبير. الحل: استخدم رشاشات متدرجة.
+                  النتيجة: المركز {centerDepth.toFixed(1)} مم/تمريرة (المعدل المستهدف {targetDepth.toFixed(1)} مم)
+                  والأطراف {edgeDepth.toFixed(1)} مم فقط. الفاقد من الماء بالتبخر والبزل كبير. الحل: استخدم رشاشات متدرجة.
                 </Alert>
-              ) : isEdgeDry && nozzleMode === "uniform" ? (
+              ) : isEdgeDry ? (
                 <Alert type="warning" title="⚠ أطراف جافة — توزيع غير متساوٍ">
-                  المركز يتلقى {centerWater.toFixed(0)}% بينما الأطراف {edgeWater.toFixed(0)}% فقط.
-                  الرشاشات المتساوية تسبب فائضاً في الوسط وعجزاً في الأطراف. المحصول في الأطراف سيعاني من الإجهاد المائي.
-                </Alert>
-              ) : nozzleMode === "graduated" && isUniform ? (
-                <Alert type="success" title="✅ توزيع مثالي للمياه!">
-                  الرشاشات المتدرجة تعوض الفرق — فتحات أكبر عند الأطراف وأصغر عند المركز.
-                  المحصول بالكامل يحصل على كمية متساوية من الماء ({waterAmount.toFixed(0)}% ±5%).
-                  كفاءة الري: {Math.round(95 - Math.abs(50 - rotationSpeed) * 0.3)}%. هذا هو التصميم الهندسي الصحيح للري المحوري.
+                  المركز يتلقى {centerDepth.toFixed(1)} مم/تمريرة مقابل {edgeDepth.toFixed(1)} مم للأطراف
+                  (المعدل المستهدف {targetDepth.toFixed(1)} مم). الرشاشات المتساوية تسبب فائضاً في الوسط وعجزاً في الأطراف.
+                  معامل الانتظام التقريبي CU = {uniformityCu}%. المحصول في الأطراف سيعاني من الإجهاد المائي.
                 </Alert>
               ) : (
-                <Alert type="info" title={nozzleMode === "graduated" ? "✅ رشاشات متدرجة — توزيع متحسن" : "⚠ جرب الرشاشات المتدرجة"}>
-                  {nozzleMode === "graduated"
-                    ? `الرشاشات المتدرجة تحسن التوزيع: المركز ${centerWater.toFixed(0)}%، الأطراف ${edgeWater.toFixed(0)}%. الفرق ضئيل (< 15%).`
-                    : `المركز ${centerWater.toFixed(0)}% مقابل ${edgeWater.toFixed(0)}% للأطراف. الفرق كبير. الرشاشات المتدرجة تحل هذه المشكلة.`}
+                <Alert type="success" title="✅ توزيع متساوٍ للمياه!">
+                  الرشاشات المتدرجة تعوض الفرق — فتحات أكبر عند الأطراف وأصغر عند المركز
+                  (تدفق كل متر ∝ نصف القطر).
+                  المحصول بالكامل يحصل على نحو {targetDepth.toFixed(1)} مم/تمريرة (≈ L/m²) بانتظام،
+                  ومعامل الانتظام التقريبي CU = {uniformityCu}%. سرعة الدوران تحدد الكمية الكلية: الأبطأ = تمريرة أعمق.
                 </Alert>
               )}
             </motion.div>

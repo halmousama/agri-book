@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { Tractor, Map, DollarSign, AlertTriangle, CheckCircle, TrendingUp, RefreshCw } from "lucide-react";
+import { Tractor, Map, RefreshCw } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Alert } from "../components/ui/Alert";
@@ -79,7 +79,7 @@ export const VrtSprayerSim = () => {
                     <circle cx="0" cy="-4" r={h >= 80 ? 8 : h >= 50 ? 6 : 5} fill={getNdviColor(h)} opacity={0.8} />
                     {sprayMode === "vrt" && (
                       <text x="0" y="20" textAnchor="middle" fontSize="4" fill={h >= 80 ? "#4ade80" : h >= 50 ? "#fbbf24" : "#f87171"}>
-                        {h >= 80 ? "10%" : h >= 50 ? "70%" : "100%"}
+                        {h >= 80 ? "30%" : h >= 50 ? "70%" : "100%"}
                       </text>
                     )}
                   </g>
@@ -177,7 +177,7 @@ export const VrtSprayerSim = () => {
             <motion.div key={`vrt-${sprayMode}-${isActive}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               {sprayMode === "vrt" ? (
                 <Alert type="success" title="✅ VRT — رش ذكي!">
-                  كل شجرة تحصل على حاجتها بالضبط: القوية 10% سماد، المتوسطة 70%، الضعيفة 100%.
+                  كل شجرة تحصل على جرعة أقرب لحاجتها: القوية 30% سماد، المتوسطة 70%، الضعيفة 100%.
                   النتيجة: توفير ${savings.toLocaleString()} (نسبة {Math.round((savings / blindCost) * 100)}%) وتحسين صحة الحقل
                   إلى {avgHealthVrt.toFixed(0)}% مقابل {avgHealthBlind.toFixed(0)}% بالرش التقليدي.
                   الحقل أصبح متجانساً — لا أشجار ضعيفة ولا هدر في السماد.

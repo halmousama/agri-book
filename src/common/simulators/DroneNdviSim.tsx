@@ -1,26 +1,21 @@
 import { useState, useRef, useEffect } from "react";
-import {
-  Satellite,
-  Eye,
-  ScanLine,
-  AlertTriangle,
-  CheckCircle,
-  SprayCan,
-  Droplets,
-  RotateCcw,
-} from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Satellite, Eye, SprayCan, RotateCcw } from "lucide-react";
+import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 
 type ViewMode = "rgb" | "ndvi";
+type TreeStatus = "healthy" | "warning" | "danger";
 
 export const DroneNdviSim = () => {
   const [viewMode, setViewMode] = useState<ViewMode>("rgb");
   const [scanSpeed, setScanSpeed] = useState(50);
   const [neglectDays, setNeglectDays] = useState(0);
   const [isSprayed, setIsSprayed] = useState(false);
+  const [daysSinceSpray, setDaysSinceSpray] = useState(0);
+  const [sprayRadius, setSprayRadius] = useState(1);
+  const [spraySeverity, setSpraySeverity] = useState<TreeStatus>("warning");
   const [scanProgress, setScanProgress] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -29,11 +24,21 @@ export const DroneNdviSim = () => {
   const totalTrees = rows * cols;
 
   const infectionIndex = 4;
-  const hasEarlyWarning = !isSprayed && neglectDays >= 2 && neglectDays < 5;
-  const hasSpread = !isSprayed && neglectDays >= 5;
+  const infRow = Math.floor(infectionIndex / cols);
+  const infCol = infectionIndex % cols;
+  const distFromInfection = (index: number) =>
+    Math.abs(Math.floor(index / cols) - infRow) + Math.abs(index % cols - infCol);
 
-  const ndviValue = isSprayed
-    ? 0.85
+  // Treatment needs several days: during recovery NDVI rises gradually and symptoms fade.
+  const recovering = isSprayed && daysSinceSpray < 7;
+  const effectiveNeglect = recovering ? 0 : neglectDays;
+  const hasEarlyWarning = effectiveNeglect >= 2 && effectiveNeglect < 5;
+  const hasSpread = effectiveNeglect >= 5;
+  const spreadRadius = Math.max(0, effectiveNeglect - 4);
+
+  const initialNdvi = spraySeverity === "danger" ? 0.25 : 0.55;
+  const ndviValue = recovering
+    ? initialNdvi + (0.78 - initialNdvi) * (daysSinceSpray / 7)
     : hasSpread
       ? 0.25
       : hasEarlyWarning
@@ -41,7 +46,7 @@ export const DroneNdviSim = () => {
         : 0.78;
 
   const getStatusLabel = () => {
-    if (isSprayed) return { text: "تعافى — صحي", color: "text-emerald-600" };
+    if (recovering) return { text: `يتعافى (يوم ${daysSinceSpray})`, color: "text-sky-600" };
     if (hasSpread) return { text: "خطر — منتشر", color: "text-red-600" };
     if (hasEarlyWarning) return { text: "إنذار مبكر", color: "text-amber-600" };
     return { text: "صحي", color: "text-emerald-600" };
@@ -56,52 +61,72 @@ export const DroneNdviSim = () => {
     return () => clearInterval(timer);
   }, [scanSpeed]);
 
+  useEffect(() => {
+    if (!isSprayed || daysSinceSpray >= 7) return;
+    const timer = setInterval(() => {
+      setDaysSinceSpray((d) => Math.min(7, d + 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isSprayed, daysSinceSpray]);
+
+  const getTreeStatus = (index: number): TreeStatus => {
+    if (recovering) {
+      const wasAffected = distFromInfection(index) <= sprayRadius;
+      if (!wasAffected || daysSinceSpray >= 5) return "healthy";
+      if (daysSinceSpray >= 3) return "warning";
+      return spraySeverity;
+    }
+    if (hasSpread) {
+      const d = distFromInfection(index);
+      if (d <= spreadRadius) return "danger";
+      if (d === spreadRadius + 1) return "warning";
+      return "healthy";
+    }
+    if (hasEarlyWarning) {
+      const d = distFromInfection(index);
+      if (d <= 1) return "warning";
+      return "healthy";
+    }
+    return "healthy";
+  };
+
+  const statusColor: Record<TreeStatus, string> = {
+    healthy: "#22c55e",
+    warning: "#f59e0b",
+    danger: "#dc2626",
+  };
+
   const getTreeColor = (index: number) => {
     if (viewMode === "rgb") return "#22c55e";
-    const isInfected = index === infectionIndex;
-    if (isSprayed) return "#22c55e";
-    if (hasSpread && isInfected) return "#dc2626";
-    if (hasSpread) {
-      const row = Math.floor(index / cols);
-      const col = index % cols;
-      const infRow = Math.floor(infectionIndex / cols);
-      const infCol = infectionIndex % cols;
-      const dist = Math.abs(row - infRow) + Math.abs(col - infCol);
-      if (dist <= neglectDays - 4) return "#dc2626";
-      if (dist === neglectDays - 3) return "#f59e0b";
-      return "#22c55e";
-    }
-    if (hasEarlyWarning && isInfected) return "#f59e0b";
-    if (hasEarlyWarning && Math.abs(index - infectionIndex) <= 1) return "#a3e635";
-    return index === infectionIndex ? "#f59e0b" : "#22c55e";
+    return statusColor[getTreeStatus(index)];
   };
 
   const getTreeOpacity = (index: number) => {
     if (viewMode === "rgb") return 1;
-    const isInfected = index === infectionIndex;
-    if (hasSpread && isInfected) return 1;
-    if (hasSpread) {
-      const row = Math.floor(index / cols);
-      const col = index % cols;
-      const infRow = Math.floor(infectionIndex / cols);
-      const infCol = infectionIndex % cols;
-      const dist = Math.abs(row - infRow) + Math.abs(col - infCol);
-      if (dist <= neglectDays - 4) return 1;
-      if (dist === neglectDays - 3) return 0.6;
-      return 0.3;
+    const treeStatus = getTreeStatus(index);
+    if (treeStatus === "healthy") {
+      return recovering || hasSpread || hasEarlyWarning ? 0.35 : 0.5;
     }
-    if (hasEarlyWarning && isInfected) return 1;
-    if (index === infectionIndex) return 0.8;
-    return 0.3;
+    return 1;
   };
+
+  const affectedTrees = Array.from({ length: totalTrees }, (_, i) => i).filter(
+    (i) => getTreeStatus(i) !== "healthy"
+  ).length;
 
   const handleSpray = () => {
     setIsSprayed(true);
+    setDaysSinceSpray(0);
+    setSprayRadius(Math.max(1, spreadRadius));
+    setSpraySeverity(hasSpread ? "danger" : "warning");
     setNeglectDays(0);
   };
 
   const resetSim = () => {
     setIsSprayed(false);
+    setDaysSinceSpray(0);
+    setSprayRadius(1);
+    setSpraySeverity("warning");
     setNeglectDays(0);
     setViewMode("rgb");
   };
@@ -127,7 +152,7 @@ export const DroneNdviSim = () => {
                 : "bg-emerald-50 border-emerald-300 text-emerald-700"
             )}
           >
-            {viewMode === "rgb" ? "👁 رؤية مرئية" : "🛰 رؤية حرارية NDVI"}
+            {viewMode === "rgb" ? "👁 رؤية مرئية" : "🛰 تصوير متعدد الأطياف NDVI"}
           </motion.div>
         </div>
 
@@ -212,7 +237,7 @@ export const DroneNdviSim = () => {
                     const y = 35 + row * 45;
                     const color = getTreeColor(index);
                     const opacity = getTreeOpacity(index);
-                    const isInfectedTree = index === infectionIndex;
+                    const treeStatus = getTreeStatus(index);
 
                     return (
                       <g key={`tree-${row}-${col}`}>
@@ -220,27 +245,22 @@ export const DroneNdviSim = () => {
                         <rect x={x - 2} y={y - 2} width="4" height="8" fill="#78350f" rx="1" />
                         <circle cx={x} cy={y - 8} r="9" fill={color} opacity={opacity} filter={viewMode === "ndvi" ? "url(#ndviGlow)" : undefined} />
 
-                        {viewMode === "ndvi" && isInfectedTree && !isSprayed && (
+                        {viewMode === "ndvi" && index === infectionIndex && treeStatus !== "healthy" && (
                           <motion.circle
                             cx={x} cy={y - 8} r="12"
                             fill="none"
-                            stroke={hasSpread ? "#dc2626" : hasEarlyWarning ? "#f59e0b" : "#f59e0b"}
+                            stroke={treeStatus === "danger" ? "#dc2626" : "#f59e0b"}
                             strokeWidth="2" opacity="0.5"
-                            animate={{ r: [12, 16, 12], opacity: [0.5, 0.2, 0.5] }}
+                            style={{ originX: `${x}px`, originY: `${y - 8}px` }}
+                            animate={{ scale: [1, 1.33, 1], opacity: [0.5, 0.2, 0.5] }}
                             transition={{ duration: 1.5, repeat: Infinity }}
                           />
                         )}
-                        {hasSpread && isInfectedTree && (
+                        {hasSpread && treeStatus === "danger" && index === infectionIndex && (
                           <motion.path
                             d={`M${x - 4},${y - 4} Q${x},${y + 4} ${x + 4},${y - 4}`}
-                            stroke="#78350f" strokeWidth="1" fill="none" opacity="0.6"
-                            animate={{
-                              d: [
-                                `M${x - 4},${y - 4} Q${x},${y + 4} ${x + 4},${y - 4}`,
-                                `M${x - 5},${y - 3} Q${x},${y + 5} ${x + 5},${y - 3}`,
-                                `M${x - 4},${y - 4} Q${x},${y + 4} ${x + 4},${y - 4}`,
-                              ]
-                            }}
+                            stroke="#78350f" strokeWidth="1" fill="none"
+                            animate={{ opacity: [0.6, 0.3, 0.6] }}
                             transition={{ duration: 2, repeat: Infinity }}
                           />
                         )}
@@ -308,10 +328,10 @@ export const DroneNdviSim = () => {
             <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={handleSpray}
-                disabled={isSprayed || (!hasEarlyWarning && !hasSpread)}
+                disabled={recovering || (!hasEarlyWarning && !hasSpread)}
                 className={cn(
                   "py-2.5 rounded-xl font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 text-sm shadow-md",
-                  isSprayed
+                  recovering
                     ? "bg-slate-200 text-slate-400 cursor-not-allowed"
                     : hasEarlyWarning || hasSpread
                       ? "bg-emerald-600 hover:bg-emerald-500 text-white"
@@ -319,7 +339,7 @@ export const DroneNdviSim = () => {
                 )}
               >
                 <SprayCan size={16} />
-                {isSprayed ? "✓ تم الرش" : "رش المنطقة المصابة"}
+                {recovering ? "✓ جاري التعافي" : "رش المنطقة المصابة"}
               </button>
               <button
                 onClick={resetSim}
@@ -336,8 +356,8 @@ export const DroneNdviSim = () => {
                 <div className="w-full h-1.5 bg-purple-200 rounded-full mt-1 overflow-hidden">
                   <motion.div
                     className="h-full rounded-full bg-purple-600"
-                    animate={{ width: `${ndviValue * 100}%` }}
-                    transition={{ type: "spring", stiffness: 60 }}
+                    animate={{ width: `${Math.min(Math.max(ndviValue, 0), 1) * 100}%` }}
+                    transition={{ duration: 0.3, ease: "easeOut" }}
                   />
                 </div>
               </div>
@@ -351,21 +371,30 @@ export const DroneNdviSim = () => {
             </div>
 
             <motion.div
-              key={`${viewMode}-${ndviValue.toFixed(2)}-${isSprayed}`}
+              key={`${viewMode}-${ndviValue.toFixed(2)}-${isSprayed}-${daysSinceSpray}-${affectedTrees}`}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
             >
-              {hasSpread && !isSprayed ? (
+              {recovering ? (
+                <Alert type={daysSinceSpray < 3 ? "warning" : "info"} title="💧 الرش بدأ — التعافي تدريجي">
+                  NDVI الحالي {ndviValue.toFixed(2)} (من {initialNdvi.toFixed(2)} نحو 0.78). الورقة المصابة لا تشفى فوراً؛
+                  يحتاج التعافي أياماً إلى أسابيع. المنطقة المتأثرة: {affectedTrees} من {totalTrees} شجرة.
+                  استمر بالرصد بعد انتهاء أثر الرش — قد تعود الإصابة إن أُهمل الحقل من جديد.
+                </Alert>
+              ) : hasSpread ? (
                 <Alert type="danger" title="🚨 خطر انتشار المرض!">
-                  NDVI {ndviValue.toFixed(2)} — المرض انتشر في {Math.min(neglectDays - 2, totalTrees)} شجرة. المساحات الحمراء تدل على موت الأنسجة. الفقدان المتوقع في المحصول: {Math.round((1 - ndviValue / 0.85) * 100)}%. الرش الفوري ضروري لعزل البقعة ومنع خسارة الحقل بالكامل.
+                  NDVI {ndviValue.toFixed(2)} — التأثير ظاهر في {affectedTrees} شجرة من {totalTrees}. المساحات الحمراء تدل على موت الأنسجة.
+                  NDVI وحده لا يساوي نسبة فقد المحصول (تلك تقدير توضيحي يحتاج معايرة ميدانية). الرش الفوري ضروري لعزل البقعة ومنع خسارة الحقل.
                 </Alert>
-              ) : hasEarlyWarning && !isSprayed ? (
+              ) : hasEarlyWarning ? (
                 <Alert type="warning" title="⚠ إنذار مبكر — بقعة ساخنة">
-                  NDVI {ndviValue.toFixed(2)} — تم اكتشاف بقعة صفراء (إجهاد مائي أو بداية إصابة). الكشف المبكر بالدرون أنقذ الموقف. افحص المنطقة ورشها قبل أن تتحول للأحمر — لديك نافذة {5 - neglectDays} أيام للتدخل.
+                  NDVI {ndviValue.toFixed(2)} — تم اكتشاف بقعة صفراء (إجهاد مائي أو بداية إصابة) في {affectedTrees} شجرة.
+                  الكشف المبكر بالدرون يساعد على التدخل؛ افحص المنطقة ورشها قبل أن تتحول للأحمر — نافذة {5 - effectiveNeglect} أيام للتدخل.
                 </Alert>
-              ) : isSprayed ? (
-                <Alert type="success" title="✓ تمت المعالجة بنجاح">
-                  NDVI عاد إلى {ndviValue.toFixed(2)} — المنطقة الخضراء تعافت. الدرون وفر عليك {Math.round((1 - 0.25 / 0.85) * 100)}% من خسارة المحصول. استمر في الرصد الأسبوعي — الوقاية خير من العلاج.
+              ) : isSprayed && daysSinceSpray >= 7 ? (
+                <Alert type="success" title="✓ اكتمل التعافي">
+                  NDVI {ndviValue.toFixed(2)} — المنطقة الخضراء تعافت بعد نحو أسبوع من الرش. استمر في الرصد الدوري؛
+                  الوقاية خير من العلاج.
                 </Alert>
               ) : (
                 <Alert type="info" title="✅ الحقل سليم">

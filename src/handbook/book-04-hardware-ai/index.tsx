@@ -8,6 +8,10 @@ import {
   CircleDot,
   Cpu,
   Globe,
+  Sprout,
+  Bot,
+  Map,
+  Ear,
 } from "lucide-react";
 import { Button } from "../../common/components/ui/Button";
 
@@ -32,6 +36,26 @@ export default function Book04Intro() {
       title: "الري الآلي المحوري (Center Pivot)",
       icon: <CircleDot className="text-fuchsia-500" />,
       desc: "الدوائر الخضراء في الصحراء — كيف تدور وتوزع الماء بدقة على كل نبتة؟",
+    },
+    {
+      title: "المزارع العمودية المغلقة (Vertical Farming)",
+      icon: <Sprout className="text-emerald-500" />,
+      desc: "الزراعة الهوائية ووصفات الإضاءة LED — ماء أقل ومساحة أقل.",
+    },
+    {
+      title: "روبوتات السرب وإبادة الأعشاب (Swarm Robotics)",
+      icon: <Bot className="text-cyan-500" />,
+      desc: "روبوتات صغيرة وليزر دقيق بدل الجرار الثقيل والمبيدات.",
+    },
+    {
+      title: "تقنية المعدلات المتغيرة (VRT)",
+      icon: <Map className="text-lime-500" />,
+      desc: "خريطة وصفة لكل منطقة: سماد وري ومبيد حسب الحاجة الفعلية.",
+    },
+    {
+      title: "المستشعرات الصوتية للآفات (Acoustic Detection)",
+      icon: <Ear className="text-teal-500" />,
+      desc: "سماع صوت تغذية اليرقات داخل جذع النخلة والكشف قبل الانهيار.",
     },
   ];
 
@@ -86,13 +110,13 @@ export default function Book04Intro() {
       <div className="mb-12">
         <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-200 mb-8 flex items-center gap-2">
           <BookOpen className="text-purple-600" />
-          خارطة الطريق (4 محطات هندسية)
+          خارطة الطريق (8 محطات هندسية)
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {chapters.map((chapter, index) => (
             <Link
               key={index}
-              to={`/book-04-hardware-ai/chapter0${index + 1}`}
+              to={`/agri/book-04-hardware-ai/chapter0${index + 1}`}
               className="block p-6 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-purple-300 dark:hover:border-purple-600 hover:bg-white dark:hover:bg-slate-700 transition-all group"
             >
               <div className="flex items-start gap-4">

@@ -1,5 +1,5 @@
-import { useState, useCallback } from "react";
-import { Zap, Bot, Crosshair, AlertTriangle, CheckCircle, Shield, RefreshCw } from "lucide-react";
+import { useState, useCallback, useEffect, useRef } from "react";
+import { Bot, Crosshair, RefreshCw } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
@@ -8,18 +8,21 @@ import { Alert } from "../components/ui/Alert";
 interface Plant { id: number; x: number; y: number; isWeed: boolean; alive: boolean; }
 interface Robot { id: number; x: number; y: number; target?: number; }
 
+const makePlants = (): Plant[] =>
+  Array.from({ length: 20 }, (_, i) => ({
+    id: i,
+    x: 15 + Math.random() * 140,
+    y: 15 + Math.random() * 150,
+    isWeed: Math.random() < 0.35,
+    alive: true,
+  }));
+
+const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+
 export const SwarmWeederSim = () => {
   const [aiConfidence, setAiConfidence] = useState(60);
   const [isRunning, setIsRunning] = useState(false);
-  const [plants, setPlants] = useState<Plant[]>(() =>
-    Array.from({ length: 20 }, (_, i) => ({
-      id: i,
-      x: 15 + Math.random() * 140,
-      y: 15 + Math.random() * 150,
-      isWeed: Math.random() < 0.35,
-      alive: true,
-    }))
-  );
+  const [plants, setPlants] = useState<Plant[]>(makePlants);
   const [robots, setRobots] = useState<Robot[]>([
     { id: 0, x: 50, y: 50 },
     { id: 1, x: 120, y: 100 },
@@ -27,93 +30,83 @@ export const SwarmWeederSim = () => {
   const [laserFlashes, setLaserFlashes] = useState<{ x: number; y: number; id: number }[]>([]);
   const [stats, setStats] = useState({ killed: 0, missed: 0, cropsBurnt: 0 });
   const [cycleCount, setCycleCount] = useState(0);
+  const cycleRef = useRef(0);
 
-  const runCycle = useCallback(() => {
-    if (!isRunning) return;
-    setCycleCount((c) => c + 1);
+  const runTick = useCallback(() => {
+    if (cycleRef.current >= 10) return;
+    const conf = aiConfidence / 100;
     setPlants((prev) => {
       const updated = prev.map((p) => ({ ...p }));
-      const newFlashes: typeof laserFlashes = [];
+      const newFlashes: { x: number; y: number; id: number }[] = [];
       const newStats = { killed: 0, missed: 0, cropsBurnt: 0 };
 
-      setRobots((r) => r.map((rb) => {
-        const target = updated.find((p) => p.alive && Math.random() < (aiConfidence / 100));
-        if (!target) return rb;
-        const hitRoll = Math.random() * 100;
+      for (let r = 0; r < 2; r++) {
+        const alive = updated.filter((p) => p.alive);
+        if (alive.length === 0) break;
+        const target = alive[Math.floor(Math.random() * alive.length)];
         if (target.isWeed) {
-          if (hitRoll <= aiConfidence) {
+          if (Math.random() <= conf) {
             target.alive = false;
             newStats.killed++;
             newFlashes.push({ x: target.x, y: target.y, id: Date.now() + Math.random() });
           } else {
             newStats.missed++;
           }
-        } else {
-          if (hitRoll > aiConfidence) {
-            target.alive = false;
-            newStats.cropsBurnt++;
-            newFlashes.push({ x: target.x, y: target.y, id: Date.now() + Math.random() });
-          }
+        } else if (Math.random() > conf) {
+          target.alive = false;
+          newStats.cropsBurnt++;
+          newFlashes.push({ x: target.x, y: target.y, id: Date.now() + Math.random() });
         }
-        return { ...rb, x: target.x + (Math.random() - 0.5) * 20, y: target.y + (Math.random() - 0.5) * 20 };
-      }));
+      }
 
-      setStats((s) => ({ killed: s.killed + newStats.killed, missed: s.missed + newStats.missed, cropsBurnt: s.cropsBurnt + newStats.cropsBurnt }));
+      setStats((s) => ({
+        killed: s.killed + newStats.killed,
+        missed: s.missed + newStats.missed,
+        cropsBurnt: s.cropsBurnt + newStats.cropsBurnt,
+      }));
       setLaserFlashes(newFlashes);
       return updated;
     });
-  }, [isRunning, aiConfidence]);
+    setRobots((r) =>
+      r.map((rb) => ({
+        ...rb,
+        x: clamp(rb.x + (Math.random() - 0.5) * 30, 10, 170),
+        y: clamp(rb.y + (Math.random() - 0.5) * 30, 10, 185),
+      }))
+    );
+    cycleRef.current += 1;
+    setCycleCount(cycleRef.current);
+    if (cycleRef.current >= 10) setIsRunning(false);
+  }, [aiConfidence]);
+
+  useEffect(() => {
+    if (!isRunning) return;
+    const interval = setInterval(runTick, 1500);
+    return () => clearInterval(interval);
+  }, [isRunning, runTick]);
 
   const resetSim = useCallback(() => {
     setIsRunning(false);
+    cycleRef.current = 0;
     setCycleCount(0);
     setStats({ killed: 0, missed: 0, cropsBurnt: 0 });
     setLaserFlashes([]);
-    setPlants(Array.from({ length: 20 }, (_, i) => ({
-      id: i,
-      x: 15 + Math.random() * 140,
-      y: 15 + Math.random() * 150,
-      isWeed: Math.random() < 0.35,
-      alive: true,
-    })));
+    setPlants(makePlants());
     setRobots([{ id: 0, x: 50, y: 50 }, { id: 1, x: 120, y: 100 }]);
   }, []);
 
   const toggleRun = useCallback(() => {
+    if (cycleCount >= 10) return;
     setIsRunning((r) => !r);
-    if (!isRunning) {
-      const interval = setInterval(() => {
-        setCycleCount((c) => {
-          if (c >= 10) { clearInterval(interval); setIsRunning(false); return 10; }
-          return c + 1;
-        });
-        setPlants((prev) => {
-          const updated = prev.map((p) => ({ ...p }));
-          const newFlashes: typeof laserFlashes = [];
-          const newStats = { killed: 0, missed: 0, cropsBurnt: 0 };
-          setRobots((r) => r.map((rb) => {
-            const target = updated.find((p) => p.alive && Math.random() < 0.8);
-            if (!target) return rb;
-            const hitRoll = Math.random() * 100;
-            if (target.isWeed) {
-              if (hitRoll <= aiConfidence) { target.alive = false; newStats.killed++; newFlashes.push({ x: target.x, y: target.y, id: Date.now() + Math.random() }); }
-              else { newStats.missed++; }
-            } else {
-              if (hitRoll > aiConfidence) { target.alive = false; newStats.cropsBurnt++; newFlashes.push({ x: target.x, y: target.y, id: Date.now() + Math.random() }); }
-            }
-            return { ...rb, x: target.x + (Math.random() - 0.5) * 20, y: target.y + (Math.random() - 0.5) * 20 };
-          }));
-          setStats((s) => ({ killed: s.killed + newStats.killed, missed: s.missed + newStats.missed, cropsBurnt: s.cropsBurnt + newStats.cropsBurnt }));
-          setLaserFlashes(newFlashes);
-          return updated;
-        });
-      }, 1500);
-      return () => clearInterval(interval);
-    }
-  }, [isRunning, aiConfidence]);
+  }, [cycleCount]);
 
   const totalWeeds = plants.filter((p) => p.isWeed).length;
   const totalWeedsKilled = stats.killed;
+  const remainingWeeds = totalWeeds - totalWeedsKilled;
+  const attempts = stats.killed + stats.missed + stats.cropsBurnt;
+  const accuracy = attempts > 0 ? Math.round((stats.killed / attempts) * 100) : 0;
+  const isFinished = cycleCount >= 10;
+  const isSuccess = isFinished && remainingWeeds === 0 && stats.cropsBurnt === 0 && totalWeedsKilled > 0;
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-zinc-200 dark:border-zinc-700/30 my-10 font-cairo relative">
@@ -128,8 +121,8 @@ export const SwarmWeederSim = () => {
               <p className="text-xs text-slate-500 dark:text-zinc-400">ليزر ذكي لحرق الأعشاب الضارة دون مبيدات</p>
             </div>
           </div>
-          <div className={cn("px-3 py-1.5 rounded-xl text-xs font-bold border-2", stats.cropsBurnt === 0 && totalWeedsKilled > 0 ? "bg-emerald-50 dark:bg-emerald-900/40 border-emerald-400/50 text-emerald-600 dark:text-emerald-300" : stats.cropsBurnt > 0 ? "bg-rose-50 dark:bg-rose-900/40 border-rose-400/50 text-rose-600 dark:text-rose-300" : "bg-amber-50 dark:bg-amber-900/40 border-amber-400/50 text-amber-600 dark:text-amber-300")}>
-            {stats.cropsBurnt === 0 && totalWeedsKilled > 0 ? "دقة عالية ✅" : stats.cropsBurnt > 0 ? "أخطاء! ❌" : "بانتظار التشغيل"}
+          <div className={cn("px-3 py-1.5 rounded-xl text-xs font-bold border-2", isSuccess ? "bg-emerald-50 dark:bg-emerald-900/40 border-emerald-400/50 text-emerald-600 dark:text-emerald-300" : stats.cropsBurnt > 0 ? "bg-rose-50 dark:bg-rose-900/40 border-rose-400/50 text-rose-600 dark:text-rose-300" : "bg-amber-50 dark:bg-amber-900/40 border-amber-400/50 text-amber-600 dark:text-amber-300")}>
+            {isSuccess ? "دقة عالية ✅" : stats.cropsBurnt > 0 ? "أخطاء! ❌" : isRunning ? "جاري المسح..." : "بانتظار التشغيل"}
           </div>
         </div>
 
@@ -199,9 +192,9 @@ export const SwarmWeederSim = () => {
             </div>
 
             <div className="flex gap-2">
-              <button onClick={toggleRun}
-                className={cn("flex-1 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-[0.97]", isRunning ? "bg-rose-600 hover:bg-rose-500 text-white shadow-lg" : "bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg shadow-cyan-900/30")}>
-                {isRunning ? "⏹ إيقاف" : "▶ تشغيل السرب"}
+              <button onClick={toggleRun} disabled={isFinished && !isRunning}
+                className={cn("flex-1 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-[0.97]", isRunning ? "bg-rose-600 hover:bg-rose-500 text-white shadow-lg" : isFinished ? "bg-slate-300 dark:bg-slate-700 text-slate-500 cursor-not-allowed" : "bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg shadow-cyan-900/30")}>
+                {isRunning ? "⏹ إيقاف" : isFinished ? "انتهت 10 دورات" : "▶ تشغيل السرب"}
               </button>
               <button onClick={resetSim}
                 className="flex-1 py-2.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-white rounded-xl font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-2">
@@ -224,28 +217,48 @@ export const SwarmWeederSim = () => {
               </div>
             </div>
 
-            <motion.div key={`swarm-${aiConfidence}-${cycleCount}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-xl bg-slate-100 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600/50 p-2.5 text-center">
+                <div className="text-[10px] font-bold text-cyan-600 dark:text-cyan-300">أعشاب متبقية</div>
+                <div className={cn("text-lg font-black font-mono", remainingWeeds > 0 ? "text-amber-400" : "text-emerald-400")}>{remainingWeeds}</div>
+              </div>
+              <div className="rounded-xl bg-slate-100 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600/50 p-2.5 text-center">
+                <div className="text-[10px] font-bold text-cyan-600 dark:text-cyan-300">أعشاب فاتت</div>
+                <div className="text-lg font-black font-mono text-amber-400">{stats.missed}</div>
+              </div>
+              <div className="rounded-xl bg-slate-100 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600/50 p-2.5 text-center">
+                <div className="text-[10px] font-bold text-cyan-600 dark:text-cyan-300">دقة المحاولات</div>
+                <div className="text-lg font-black font-mono text-cyan-400">{accuracy}%</div>
+              </div>
+            </div>
+
+            <motion.div key={`swarm-${aiConfidence}-${cycleCount}-${isFinished}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
               {stats.cropsBurnt > 0 ? (
                 <Alert type="danger" title="🚨 خطأ فادح — حرق المحصول!">
-                  دقة AI منخفضة ({aiConfidence}%). الروبوت أخطأ في التعرف وحرق {stats.cropsBurnt} نبتة محصول!
-                  (False Positive). في الحقل الحقيقي، هذا يعني خسارة إنتاج. ارفع مستوى الثقة إلى 80%+ لتجنب الأخطاء.
-                  أعشاب مقتولة: {totalWeedsKilled} من {totalWeeds}.
+                  دقة AI {aiConfidence}% غير كافية: الروبوت أخطأ وحرق {stats.cropsBurnt} نبتة محصول (False Positive).
+                  أعشاب مقتولة: {totalWeedsKilled} من {totalWeeds}، وأعشاب بقيت: {remainingWeeds}.
+                  ارفع مستوى الدقة إلى 95%+ أو أضف تحققاً بمرحلتين لتقليل الأخطاء إلى حدها الأدنى.
                 </Alert>
-              ) : totalWeedsKilled > 0 && cycleCount >= 10 ? (
+              ) : isSuccess ? (
                 <Alert type="success" title="✅ عملية ناجحة!">
-                  دقة AI {aiConfidence}% — جميع الأعشاب تم حرقها بدقة ({totalWeedsKilled}) دون أي ضرر للمحصول!
-                  لا قطرة مبيد واحدة استُخدمت. هذا هو مستقبل الزراعة: روبوتات صغيرة، طاقة شمسية، ليزر دقيق.
-                  وفّر المزارع آلاف الدولارات من المبيدات ويدمر التربة.
+                  دقة AI {aiConfidence}% — تم حرق جميع الأعشاب ({totalWeedsKilled} من {totalWeeds}) دون أي ضرر للمحصول
+                  خلال 10 دورات. لم تُستخدم قطرة مبيد واحدة.
+                </Alert>
+              ) : isFinished ? (
+                <Alert type="warning" title="⚠ انتهت 10 دورات — أعشاب متبقية">
+                  دقة AI {aiConfidence}%: حُرقت {totalWeedsKilled} عشبة، وفاتت {stats.missed} محاولة،
+                  وبقيت {remainingWeeds} عشبة. ارفع الدقة (95%+) أو أعد المحاولة على البقع المتبقية.
                 </Alert>
               ) : cycleCount > 0 ? (
                 <Alert type="info" title="⚙ جاري المسح والاستهداف">
-                  دقة AI: {aiConfidence}%. تم حرق {totalWeedsKilled} عشبة. {stats.cropsBurnt > 0 ? `تحذير: ${stats.cropsBurnt} محصول محترق!` : "لا أضرار على المحصول حتى الآن."}
+                  دقة AI: {aiConfidence}%. تم حرق {totalWeedsKilled} عشبة، وبقيت {remainingWeeds}.
+                  {stats.cropsBurnt > 0 ? ` تحذير: ${stats.cropsBurnt} محصول محترق!` : " لا أضرار على المحصول حتى الآن."}
                   انتظر اكتمال 10 دورات للنتيجة النهائية.
                 </Alert>
               ) : (
                 <Alert type="info" title="🤖 سرب الروبوتات جاهز">
-                  اضبط دقة AI ثم شغّل السرب. كلما زادت الدقة، قلّت نسبة الخطأ (حرق المحصول بالخطأ).
-                  الهدف: حرق جميع الأعشاب الضارة دون لمس نباتات المحصول.
+                  اضبط الدقة ثم شغّل السرب. رفع الدقة يزيد احتمال التعرف الصحيح فيقلّ حرق المحصول
+                  وتقلّ الأعشاب الفائتة. الهدف: إزالة جميع الأعشاب دون ضرر للمحصول.
                 </Alert>
               )}
             </motion.div>
