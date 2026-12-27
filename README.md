@@ -163,6 +163,9 @@ pnpm preview
 
 # فحص الكود
 pnpm lint
+
+# اختبارات النماذج العلمية
+pnpm test
 ```
 
 بعد التشغيل، افتح `http://localhost:5173` في متصفح حديث.
