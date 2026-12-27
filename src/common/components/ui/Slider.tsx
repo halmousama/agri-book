@@ -26,7 +26,7 @@ export const Slider = ({ label, value, min, max, unit, color = "emerald", classN
             <div className="flex justify-between items-center text-sm font-bold text-slate-700 dark:text-slate-300">
                 <span>{label}</span>
                 <span className={cn("px-2 py-1 rounded-md text-white shadow-sm text-xs", bgMap[color])}>
-                    {value} {unit}
+                    {value.toLocaleString("en-US")} {unit}
                 </span>
             </div>
 

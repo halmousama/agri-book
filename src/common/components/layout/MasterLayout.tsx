@@ -94,17 +94,19 @@ export const MasterLayout = () => {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- close the mobile sidebar after navigation
     setIsSidebarOpen(false);
     if (currentBook && currentChapter) {
       markVisited(currentBook.id, currentChapter.id);
     }
-  }, [location.pathname]);
+  }, [location.pathname, currentBook, currentChapter, markVisited]);
 
   useEffect(() => {
     if (currentBook) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- auto-open the active book's section on navigation
       setOpenParts((prev) => ({ ...prev, [currentBook.id]: true }));
     }
-  }, [currentBook?.id]);
+  }, [currentBook]);
 
   const onSidebarLinkClick = () => {
     setIsSidebarOpen(false);

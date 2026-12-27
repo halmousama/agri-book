@@ -1,10 +1,19 @@
-import { Suspense, lazy } from 'react';
-import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
+import { Suspense, lazy, type ComponentType, type LazyExoticComponent } from 'react';
+import { Routes, Route, useLocation, Navigate, Link } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import ScrollToTop from '../common/components/ScrollToTop';
 import App from '../App';
 import { MasterLayout } from '../common/components/layout/MasterLayout';
+import { ErrorBoundary } from '../common/components/ErrorBoundary';
 import { BOOKS, SEA_BOOKS, FARM_BOOKS } from '../common/constants/books';
+
+type LazyRouteComponent = LazyExoticComponent<ComponentType>;
+type RouteLoader = () => Promise<{ default: ComponentType }>;
+
+const lazyComponents: Record<string, LazyRouteComponent> = {};
+const registerLazy = (path: string, loader: () => Promise<unknown>) => {
+  lazyComponents[path] = lazy(loader as unknown as RouteLoader);
+};
 
 const handbookIntros = import.meta.glob('../handbook/*/index.tsx');
 const handbookChapters = import.meta.glob('../handbook/*/chapters/*.tsx');
@@ -13,25 +22,23 @@ const seaChapters = import.meta.glob('../books/sea-book/chapters/*.tsx');
 const farmIntros = import.meta.glob('../books/book-03-living-farm/index.tsx');
 const farmChapters = import.meta.glob('../books/book-03-living-farm/chapters/*.tsx');
 
-const lazyComponents: Record<string, any> = {};
-
 Object.entries(handbookIntros).forEach(([path, loader]) => {
-  lazyComponents[path] = lazy(loader as any);
+  registerLazy(path, loader);
 });
 Object.entries(handbookChapters).forEach(([path, loader]) => {
-  lazyComponents[path] = lazy(loader as any);
+  registerLazy(path, loader);
 });
 Object.entries(seaIntros).forEach(([path, loader]) => {
-  lazyComponents[path] = lazy(loader as any);
+  registerLazy(path, loader);
 });
 Object.entries(seaChapters).forEach(([path, loader]) => {
-  lazyComponents[path] = lazy(loader as any);
+  registerLazy(path, loader);
 });
 Object.entries(farmIntros).forEach(([path, loader]) => {
-  lazyComponents[path] = lazy(loader as any);
+  registerLazy(path, loader);
 });
 Object.entries(farmChapters).forEach(([path, loader]) => {
-  lazyComponents[path] = lazy(loader as any);
+  registerLazy(path, loader);
 });
 
 export const AppRouter = () => {
@@ -48,8 +55,9 @@ export const AppRouter = () => {
         </div>
       </div>
     }>
-      <AnimatePresence mode="wait">
-        <Routes location={location} key={location.pathname.split('/')[1] || 'home'}>
+      <ErrorBoundary>
+        <AnimatePresence mode="wait">
+          <Routes location={location} key={location.pathname.split('/')[1] || 'home'}>
 
           {/* Library Home */}
           <Route path="/" element={<App />} />
@@ -139,16 +147,17 @@ export const AppRouter = () => {
             <div className="flex h-screen items-center justify-center bg-slate-50 dark:bg-slate-950 font-cairo text-center p-6">
               <div>
                 <h1 className="text-6xl font-extrabold text-slate-300 dark:text-slate-600 mb-4">404</h1>
-                <p className="text-xl font-bold text-slate-700 dark:text-slate-300 mb-2">هذا الكتاب لم يُنشر بعد!</p>
-                <p className="text-slate-500 dark:text-slate-400 mb-8">عذراً، الصفحة التي تبحث عنها غير موجودة.</p>
-                <a href="/" className="px-6 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-bold transition-colors">
+                <p className="text-xl font-bold text-slate-700 dark:text-slate-200 mb-2">هذه الصفحة غير موجودة!</p>
+                <p className="text-slate-600 dark:text-slate-300 mb-8">عذراً، الصفحة التي تبحث عنها غير موجودة أو تم نقلها.</p>
+                <Link to="/" className="inline-block px-6 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-bold transition-colors">
                   العودة إلى المكتبة
-                </a>
+                </Link>
               </div>
             </div>
           } />
-        </Routes>
-      </AnimatePresence>
+          </Routes>
+        </AnimatePresence>
+      </ErrorBoundary>
     </Suspense>
     </>
   );
