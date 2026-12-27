@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Sprout, Sun, Droplets, Brain, DollarSign, ArrowLeft, Shield, Trees, Music } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "../../common/components/ui/Button";
+import { FarmBalanceTable } from "../../common/components/science/ReferenceTables";
 
 const features = [
   { icon: Sprout, title: "التربة الحية", desc: "من الرمل إلى الذهب الأسود — رحلة تحويل الصحراء إلى تربة خصبة", color: "amber" },
@@ -138,6 +139,8 @@ export default function FarmBookIntro() {
           </div>
         </div>
       </motion.div>
+
+      <FarmBalanceTable />
     </div>
   );
 }

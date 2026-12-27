@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Wrench, Atom, Droplets, Sun, Ruler, Microscope, BookOpen } from "lucide-react";
 import { Button } from "../../common/components/ui/Button";
+import { UnitsAndSolubilityTable } from "../../common/components/science/ReferenceTables";
 
 export default function Book02Intro() {
   // بيانات الأقسام الخمسة
@@ -136,6 +137,8 @@ export default function Book02Intro() {
             </Button>
           </Link>
       </div>
+
+      <UnitsAndSolubilityTable />
     </div>
   );
 }

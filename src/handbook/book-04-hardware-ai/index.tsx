@@ -14,6 +14,7 @@ import {
   Ear,
 } from "lucide-react";
 import { Button } from "../../common/components/ui/Button";
+import { HardwareReferenceTable } from "../../common/components/science/ReferenceTables";
 
 export default function Book04Intro() {
   const chapters = [
@@ -157,6 +158,8 @@ export default function Book04Intro() {
           </Button>
         </Link>
       </div>
+
+      <HardwareReferenceTable />
     </div>
   );
 }

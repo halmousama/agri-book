@@ -13,6 +13,7 @@ import {
   Droplets,
 } from "lucide-react";
 import { Button } from "../../common/components/ui/Button";
+import { ExportCarbonTable } from "../../common/components/science/ReferenceTables";
 
 export default function Book05Intro() {
   const chapters = [
@@ -148,6 +149,8 @@ export default function Book05Intro() {
           </Button>
         </Link>
       </div>
+
+      <ExportCarbonTable />
     </div>
   );
 }

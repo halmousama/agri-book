@@ -10,6 +10,7 @@ import {
   Cpu,
 } from "lucide-react";
 import { Button } from "../../common/components/ui/Button";
+import { CropWaterSalinityTable } from "../../common/components/science/ReferenceTables";
 
 export default function Book03Intro() {
   const sections = [
@@ -197,6 +198,8 @@ export default function Book03Intro() {
           </Button>
         </Link>
       </div>
+
+      <CropWaterSalinityTable />
     </div>
   );
 }

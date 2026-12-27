@@ -15,6 +15,7 @@ import {
   Shield,
 } from "lucide-react";
 import { Button } from "../../common/components/ui/Button";
+import { ModelAssumptionsTable } from "../../common/components/science/ReferenceTables";
 
 export default function Book01Intro() {
   const chapters = [
@@ -172,6 +173,8 @@ export default function Book01Intro() {
           </Button>
         </Link>
       </div>
+
+      <ModelAssumptionsTable />
     </div>
   );
 }

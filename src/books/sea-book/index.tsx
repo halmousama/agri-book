@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Ship, Waves, Compass, ArrowLeft } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "../../common/components/ui/Button";
+import { TunisiaSeaReference } from "../../common/components/science/ReferenceTables";
 
 export default function SeaBookIntro() {
   return (
@@ -101,6 +102,8 @@ export default function SeaBookIntro() {
           </p>
         </div>
       </motion.div>
+
+      <TunisiaSeaReference />
     </div>
   );
 }
