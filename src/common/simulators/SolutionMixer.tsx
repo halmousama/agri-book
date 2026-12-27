@@ -1,12 +1,5 @@
-import { useState, useEffect } from "react";
-import {
-  FlaskConical,
-  Trash2,
-  AlertTriangle,
-  CheckCircle,
-  Beaker,
-  Droplets,
-} from "lucide-react";
+import { useState } from "react";
+import { FlaskConical, Trash2, Beaker } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Alert } from "../components/ui/Alert";
@@ -17,32 +10,25 @@ export const SolutionMixer = () => {
     { id: number; x: number; y: number }[]
   >([]);
 
+  // مؤشر تركيز نسبي (0–100)؛ عند 60% يبدأ التشبع والترسيب في هذا النموذج المبسط.
+  // الذوبان الفعلي يختلف بنوع السماد ودرجة الحرارة، والسلامة تُقاس عادة بـ EC المحلول.
   const saturationPoint = 60;
-  const isSaturated = amount > saturationPoint;
+  const isSaturated = amount >= saturationPoint;
 
   const addPowder = () => {
     setAmount((prev) => Math.min(prev + 10, 100));
+    // جزيئات المذاب المتراكمة في الماء (تبقى وتتراكم بدل مسحها كل ثانية)
     const newParticles = Array.from({ length: 5 }).map(() => ({
       id: Math.random(),
-      x: 60 + Math.random() * 80,
-      y: 20,
+      x: 62 + Math.random() * 76,
+      y: 92 + Math.random() * 92,
     }));
     setParticles((prev) => [...prev, ...newParticles]);
   };
 
-  useEffect(() => {
-    if (particles.length > 0) {
-      const timer = setTimeout(() => {
-        if (!isSaturated) {
-          setParticles([]);
-        }
-      }, 1000);
-      return () => clearTimeout(timer);
-    }
-  }, [particles, isSaturated]);
-
   const waterOpacity = 0.2 + (amount / 100) * 0.8;
-  const waterLevel = 60 + (amount / 100) * 60;
+  // إضافة مذاب إلى حجم ماء ثابت لا ترفع منسوب الماء؛ مستوى الماء ثابت
+  const waterLevel = 60;
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-teal-200 dark:border-teal-700/30 my-10 font-cairo relative">
@@ -176,11 +162,11 @@ export const SolutionMixer = () => {
                       key={p.id}
                       cx={p.x - 100}
                       cy={p.y}
-                      r="3"
+                      r="2.5"
                       fill="white"
-                      opacity="0.9"
-                      initial={{ y: 20, opacity: 1 }}
-                      animate={{ y: 180, opacity: 0 }}
+                      opacity="0.85"
+                      initial={{ y: -50, opacity: 1 }}
+                      animate={{ y: 0, opacity: 0.85 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.8, ease: "easeIn" }}
                     />
@@ -439,7 +425,7 @@ export const SolutionMixer = () => {
               </div>
               <div className="bg-white rounded-xl border border-slate-200 p-2">
                 <div className="text-[9px] font-bold text-slate-600">
-                  حد التشبع
+                  حد التشبع (نسبي)
                 </div>
                 <div className="text-sm font-black font-mono text-amber-600">
                   {saturationPoint}%
@@ -456,36 +442,38 @@ export const SolutionMixer = () => {
               {isSaturated ? (
                 <Alert
                   type="danger"
-                  title={`🔴 المحلول مشبع! (${amount}% > ${saturationPoint}%)`}
+                  title={`🔴 المحلول مشبع! (${amount}% ≥ ${saturationPoint}%)`}
                 >
-                  السماد الإضافي لا يذوب ويترسب في القاع كصخور صلبة. هذا يسبب
-                  حروقاً للجذور وانسداداً لأنابيب الري (النقاطات). أضف مزيداً من
-                  الماء لتخفيف المحلول. الحل: لا تتجاوز{" "}
-                  {saturationPoint}% تركيز.
+                  السماد الإضافي لا يذوب ويترسب كبلورات/رواسب في القاع تسدّ أنابيب
+                  الري والنقاطات. والأخطر أن المحلول المشبع نفسه عالي الملوحة (EC
+                  مرتفع): يسحب الماء من الجذور ويحرقها (إجهاد أسموزي). أضف مزيداً من
+                  الماء لتخفيف المحلول. الحل: لا تبلغ حد التشبع النسبي{" "}
+                  {saturationPoint}%.
                 </Alert>
               ) : amount > 0 ? (
                 <Alert
                   type="success"
-                  title={`✅ ذائب بالكامل (${amount}%)`}
+                  title={`✅ ذائب (${amount}%)`}
                 >
-                  السماد ذائب كلياً في الماء وجاهز للامتصاص عند{" "}
-                  {amount}% تركيز — أقل من حد التشبع ({saturationPoint}%).
-                  الجذور تمتص العناصر الغذائية بسهولة. يمكنك إضافة المزيد حتى
-                  تصل إلى {saturationPoint}% بأمان.
+                  السماد ذائب في الماء عند تركيز نسبي {amount}% — دون حد التشبع
+                  ({saturationPoint}%). لكن الذوبان لا يعني الأمان تلقائياً: راعِ ألا
+                  يتجاوز تركيز المحلول (EC) الحد الآمن لمحصولك، فالمحلول القريب من
+                  التشبع قد يحرق الجذور أسموزياً. أضف المزيد بحذر حتى حدود{" "}
+                  {saturationPoint}%.
                 </Alert>
               ) : (
                 <Alert type="info" title="ℹ الكأس فارغ">
                   أضف السماد باستخدام الزر أعلاه للبدء. المحلول المثالي يجب أن
-                  يكون أقل من حد التشبع ({saturationPoint}%) لضمان ذوبان كامل
-                  ومنع الترسيب.
+                  يبقى دون حد التشبع النسبي ({saturationPoint}%) لضمان ذوبان كامل
+                  ومنع الترسيب. (الذوبان الفعلي يختلف بنوع السماد ودرجة الحرارة.)
                 </Alert>
               )}
             </motion.div>
 
             {amount > 0 && !isSaturated && (
               <div className="bg-gradient-to-r from-teal-50 to-cyan-50 border border-teal-200 rounded-xl p-2 text-center text-xs text-teal-700 font-bold">
-                💡 السماد يذوب حتى {saturationPoint}% — بعدها يترسب ويسبب
-                مشاكل. حافظ على التركيز تحت هذا الحد.
+                💡 السماد يذوب حتى {saturationPoint}% تقريباً في هذا النموذج المبسط —
+                عندها يبدأ الترسيب. حافظ على التركيز دون هذا الحد وبما يناسب EC المحصول.
               </div>
             )}
           </div>

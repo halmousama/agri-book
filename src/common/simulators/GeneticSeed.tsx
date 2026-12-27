@@ -3,13 +3,8 @@ import {
   Dna,
   Sprout,
   Scissors,
-  Apple,
-  AlertTriangle,
-  CheckCircle,
-  RefreshCw,
   Play,
   Pause,
-  TestTube,
   RotateCcw,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -18,11 +13,20 @@ import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 
 const MOTHER_FRUIT = "🍎";
-const FRUIT_POOL = ["🍏", "🍋", "🍅", "🍒", "🥝", "🍊", "🍑", "🍇"];
+// النوع ثابت (تفاح) — الاختلاف في الصفات فقط: الحجم، الحموضة، كثافة الحمل
+type AppleVariant = { emoji: string; trait: string };
+const APPLE_VARIETIES: AppleVariant[] = [
+  { emoji: "🍎", trait: "كبير حلو" },
+  { emoji: "🍎", trait: "صغير حامض" },
+  { emoji: "🍏", trait: "كبير حامض" },
+  { emoji: "🍏", trait: "صغير حلو" },
+  { emoji: "🍎", trait: "غزير الحمل" },
+  { emoji: "🍏", trait: "قليل الحمل" },
+];
 const MAX_ITEMS = 12;
 
 export const GeneticSeed = () => {
-  const [seedResults, setSeedResults] = useState<string[]>([]);
+  const [seedResults, setSeedResults] = useState<AppleVariant[]>([]);
   const [cloneResults, setCloneResults] = useState<string[]>([]);
   const [seedCount, setSeedCount] = useState(5);
   const [cloneCount, setCloneCount] = useState(5);
@@ -31,7 +35,7 @@ export const GeneticSeed = () => {
   const [message, setMessage] = useState<string | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const uniqueSeeds = new Set(seedResults);
+  const uniqueSeeds = new Set(seedResults.map((s) => s.trait));
   const diversityIndex =
     seedResults.length > 0 ? (uniqueSeeds.size / seedResults.length) * 100 : 0;
   const cloneUniformity = cloneResults.length > 0 ? 100 : 0;
@@ -46,11 +50,15 @@ export const GeneticSeed = () => {
     const space = MAX_ITEMS - newSeeds.length;
     const toAdd = Math.min(seedCount, space);
     for (let i = 0; i < toAdd; i++) {
-      newSeeds.push(FRUIT_POOL[Math.floor(Math.random() * FRUIT_POOL.length)]);
+      newSeeds.push(
+        APPLE_VARIETIES[Math.floor(Math.random() * APPLE_VARIETIES.length)]
+      );
     }
     setSeedResults(newSeeds);
     setGeneration((g) => g + 1);
-    setMessage(`🌱 زرعت ${toAdd} بذرة — تنوع وراثي ${diversityIndex.toFixed(0)}%`);
+    setMessage(
+      `🌱 زرعت ${toAdd} بذرة تفاح — صفات جديدة داخل النوع نفسه (تنوع ${diversityIndex.toFixed(0)}%)`
+    );
   }, [seedCount, seedResults, diversityIndex]);
 
   const takeCuttings = useCallback(() => {
@@ -87,7 +95,7 @@ export const GeneticSeed = () => {
             if (prev.length >= MAX_ITEMS) return prev;
             const newSeeds = [...prev];
             newSeeds.push(
-              FRUIT_POOL[Math.floor(Math.random() * FRUIT_POOL.length)]
+              APPLE_VARIETIES[Math.floor(Math.random() * APPLE_VARIETIES.length)]
             );
             return newSeeds;
           });
@@ -261,8 +269,9 @@ export const GeneticSeed = () => {
                         strokeWidth="1"
                       />
                       <text x={-34.5 + i * 12} y={27} textAnchor="middle" fontSize="7">
-                        {fruit}
+                        {fruit.emoji}
                       </text>
+                      <title>{fruit.trait}</title>
                     </motion.g>
                   ))}
                 </AnimatePresence>
@@ -498,6 +507,21 @@ export const GeneticSeed = () => {
               </div>
             </div>
 
+            {/* صفات التفاح الناتج من البذور */}
+            {seedResults.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                <span className="font-bold text-slate-500">صفات التفاح من البذور:</span>
+                {Array.from(uniqueSeeds).map((trait) => (
+                  <span
+                    key={trait}
+                    className="px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 font-bold"
+                  >
+                    {trait}
+                  </span>
+                ))}
+              </div>
+            )}
+
             {/* التشخيص الذكي */}
             <motion.div
               key={`gen-${seedResults.length}-${cloneResults.length}`}
@@ -506,8 +530,9 @@ export const GeneticSeed = () => {
             >
               {seedResults.length === 0 && cloneResults.length === 0 ? (
                 <Alert type="info" title="🧪 المختبر في انتظارك">
-                  ابدأ بتجربة الطريقتين: زراعة البذور (تنوع وراثي) أو أخذ العقل
-                  (نسخ مطابق). لاحظ كيف تختلف النتائج!
+                  ابدأ بتجربة الطريقتين: زراعة البذور (صفات متنوعة داخل النوع
+                  نفسه: تفاح كبير/صغير، حلو/حامض...) أو أخذ العقل (نسخ مطابق
+                  للأم). لاحظ كيف تختلف النتائج!
                 </Alert>
               ) : diversityIndex > 50 && cloneResults.length > 0 ? (
                 <Alert type="success" title="✅ استراتيجية متكاملة">
@@ -518,16 +543,17 @@ export const GeneticSeed = () => {
                 </Alert>
               ) : diversityIndex < 30 && seedResults.length > 0 ? (
                 <Alert type="warning" title="⚠ تنوع وراثي منخفض">
-                  البذور أنتجت {uniqueSeeds.size} صنفاً فقط من أصل{" "}
+                  البذور أنتجت {uniqueSeeds.size} صفة فقط من أصل{" "}
                   {seedResults.length} نبتة (تنوع {diversityIndex.toFixed(0)}%).
-                  في الطبيعة، هذا يضعف مقاومة الأمراض. أضف المزيد من البذور
-                  لزيادة التنوع.
+                  النوع بقي تفاحاً، لكن الصفات (الحجم، الحموضة، الحمل) تتكرر.
+
+                  أضف المزيد من البذور لزيادة التنوع.
                 </Alert>
               ) : cloneResults.length === 0 && seedResults.length > 0 ? (
                 <Alert type="info" title="🌱 بذور بدون عقل">
-                  البذور وحدها تعطي تنوعاً عالياً ({diversityIndex.toFixed(0)}
-                  %) لكن فقدان الصفات التجارية للأم. جرب أخذ عقل للحفاظ على
-                  الجودة العالية.
+                  البذور تعطي تنوعاً في الصفات ({diversityIndex.toFixed(0)}%)
+                  لكنها لا تحفظ صفات الأم التجارية. جرب أخذ عقل للحفاظ على
+                  الجودة العالية. (كل النسل يبقى تفاحاً — لا يتحول إلى نوع آخر.)
                 </Alert>
               ) : (
                 <Alert type="success" title="🧬 تجربة نشطة">

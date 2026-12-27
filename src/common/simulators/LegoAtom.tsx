@@ -1,17 +1,7 @@
 import { useState, useCallback } from "react";
-import {
-  Atom,
-  RotateCcw,
-  CheckCircle2,
-  Plus,
-  Minus,
-  FlaskConical,
-  AlertTriangle,
-  RefreshCw,
-} from "lucide-react";
+import { Atom, RotateCcw, Plus, Minus } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
-import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 
 export const LegoAtom = () => {
@@ -19,11 +9,18 @@ export const LegoAtom = () => {
   const [oCount, setOCount] = useState(0);
 
   const isWater = hCount === 2 && oCount === 1;
-  const isTooManyH = hCount > 2 && oCount === 1;
-  const isTooManyO = oCount > 1;
-  const isBoth = isTooManyH || isTooManyO;
+  // أي مضاعف للنسبة 2H : 1O يعطي جزيئات ماء تامة بلا فائض (مثل 4H + 2O = 2 H₂O)
+  const isExactWaterRatio = hCount > 0 && hCount === 2 * oCount;
+  const isSuccess = isWater || isExactWaterRatio;
   const isEmpty = hCount === 0 && oCount === 0;
-  const hasExcess = (hCount > 2 && oCount >= 1) || (oCount > 1 && hCount >= 1);
+  const hasExcess =
+    (hCount > 2 && oCount >= 1 && !isExactWaterRatio) ||
+    (oCount > 1 && hCount >= 1 && !isExactWaterRatio);
+
+  const SUBSCRIPTS = ["₀", "₁", "₂", "₃", "₄", "₅", "₆", "₇", "₈", "₉"];
+  const sub = (n: number) =>
+    n > 1 ? String(n).split("").map((d) => SUBSCRIPTS[Number(d)]).join("") : "";
+  const formula = `${hCount > 0 ? `H${sub(hCount)}` : ""}${oCount > 0 ? `O${sub(oCount)}` : ""}`;
 
   const reset = useCallback(() => {
     setHCount(0);
@@ -61,13 +58,19 @@ export const LegoAtom = () => {
     if (isWater)
       return {
         title: "🎉 نجاح! جزيء ماء (H₂O)",
-        desc: `2 ذرة هيدروجين + 1 ذرة أكسجين = ${moleculeCount} جزيء ماء. الروابط التساهمية تجمعهما معاً!`,
+        desc: `ذرتا هيدروجين + ذرة أكسجين = ${moleculeCount} جزيء ماء. الروابط التساهمية تجمعهما معاً!`,
         type: "success" as const,
       };
-    if (hCount >= 2 && oCount >= 1 && !isWater)
+    if (isExactWaterRatio)
+      return {
+        title: `✅ نجاح! ${moleculeCount} جزيء ماء (H₂O)`,
+        desc: `${hCount} هيدروجين + ${oCount} أكسجين بالنسبة 2:1 تماماً = ${moleculeCount} جزيء ماء بلا أي فائض.`,
+        type: "success" as const,
+      };
+    if (hCount >= 2 && oCount >= 1)
       return {
         title: `⚠ فائض من العناصر`,
-        desc: `لديك ${hCount}H و ${oCount}O. يمكن تكوين ${moleculeCount} جزيء ماء، لكن هناك ${hCount - (moleculeCount * 2)} هيدروجين و ${oCount - moleculeCount} أكسجين زائد.`,
+        desc: `لديك ${hCount}H و ${oCount}O. يمكن تكوين ${moleculeCount} جزيء ماء على الأكثر، لكن هناك ${hCount - (moleculeCount * 2)} هيدروجين و ${oCount - moleculeCount} أكسجين زائد.`,
         type: "warning" as const,
       };
     if (hCount > 0 && oCount === 0)
@@ -115,7 +118,7 @@ export const LegoAtom = () => {
           <motion.div
             className={cn(
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2",
-              isWater
+              isSuccess
                 ? "bg-emerald-100 text-emerald-700 border-emerald-300"
                 : hasExcess
                   ? "bg-amber-100 text-amber-700 border-amber-300"
@@ -124,7 +127,9 @@ export const LegoAtom = () => {
           >
             {isWater
               ? "✅ H₂O مكتمل!"
-              : `H:${hCount} O:${oCount}`}
+              : isExactWaterRatio
+                ? `✅ ${moleculeCount} × H₂O`
+                : `H: ${hCount} | O: ${oCount}`}
           </motion.div>
         </div>
 
@@ -175,7 +180,7 @@ export const LegoAtom = () => {
               <rect x="20" y="248" width="220" height="6" rx="3" fill="#8b5cf6" opacity="0.15" />
 
               {/* عند نجاح الماء */}
-              {isWater ? (
+              {isSuccess ? (
                 <g transform="translate(130, 125)">
                   {/* هالة النجاح */}
                   <motion.circle
@@ -212,7 +217,7 @@ export const LegoAtom = () => {
                   <text x="19" y="-8" fontSize="8" fill="#6b7280" fontWeight="bold" transform="rotate(35, 19, -8)">—</text>
 
                   <text x="0" y="50" textAnchor="middle" fontSize="9" fill="#059669" fontWeight="bold">
-                    H₂O — جزيء الماء
+                    {isWater ? "H₂O — جزيء الماء" : `${moleculeCount} × H₂O — نسبة 2:1`}
                   </text>
                 </g>
               ) : (
@@ -305,7 +310,7 @@ export const LegoAtom = () => {
                 </text>
 
                 <text x="10" y="35" fontSize="5" fill="#94a3b8">
-                  {isWater ? "✅ مكتمل!" : `تحتاج: ${Math.max(0, 2 - hCount)}H + ${Math.max(0, 1 - oCount)}O`}
+                  {isSuccess ? "✅ مكتمل!" : `النسبة المطلوبة 2H : 1O — تحتاج: ${Math.max(0, 2 - hCount)}H + ${Math.max(0, 1 - oCount)}O`}
                 </text>
               </g>
             </svg>
@@ -392,11 +397,9 @@ export const LegoAtom = () => {
               <div className="text-center">
                 <span className="text-sm font-bold text-slate-600">الصيغة الحالية: </span>
                 <span className="text-lg font-black font-mono text-slate-800">
-                  {hCount > 0 || oCount > 0
-                    ? `H${hCount > 0 ? hCount : ""} O${oCount > 0 ? oCount : ""}`
-                    : "—"}
+                  {hCount > 0 || oCount > 0 ? formula : "—"}
                 </span>
-                {isWater && (
+                {isSuccess && (
                   <motion.span
                     className="mr-2 text-emerald-600 font-bold"
                     initial={{ scale: 0 }}
@@ -430,10 +433,10 @@ export const LegoAtom = () => {
             </motion.div>
 
             {/* تلميح */}
-            {!isWater && hCount + oCount > 0 && (
+            {!isSuccess && hCount + oCount > 0 && (
               <div className="bg-gradient-to-r from-purple-50 to-violet-50 border border-purple-200 rounded-xl p-2 text-center text-xs text-purple-700 font-bold">
-                💡 تذكر: الماء يتكون من ذرتي هيدروجين (H) وذرة أكسجين (O) واحدة
-                — النسبة 2:1. لا أكثر ولا أقل!
+                💡 تذكر: الماء H₂O — ذرتا هيدروجين (H) لكل ذرة أكسجين (O)، أي
+                النسبة 2:1. وأي مضاعف للنسبة (مثل 4H + 2O) يعطي جزيئين ماء بلا فائض.
               </div>
             )}
           </div>

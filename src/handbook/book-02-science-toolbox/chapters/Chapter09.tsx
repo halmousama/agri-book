@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowLeft, Zap, Battery } from "lucide-react";
+import { ArrowRight, ArrowLeft, Battery } from "lucide-react";
 import { Button } from "../../../common/components/ui/Button";
 import { EnergyTransform } from "../../../common/simulators/EnergyTransform";
 
@@ -14,13 +14,13 @@ export default function Chapter09() {
         </div>
 
         <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-slate-100 mb-6 leading-tight">
-            حفظ الطاقة: لا شيء يضيع
+            حفظ الطاقة: كمية الطاقة لا تفنى، لكن جودتها تنخفض
         </h1>
 
         <div className="prose-custom">
             <p className="lead text-xl text-slate-700 dark:text-slate-300 font-medium">
                 في الكون، الطاقة لا تفنى ولا تُستحدث من عدم. هي فقط "تغير ملابسها".
-                ضوء الشمس $\rightarrow$ سكر في التفاحة $\rightarrow$ حركة عضلاتك وأنت تجري.
+                ضوء الشمس ← سكر في التفاحة ← حركة عضلاتك وأنت تجري.
             </p>
 
             <div className="bg-yellow-50 dark:bg-yellow-900/30 p-6 rounded-2xl border-r-4 border-yellow-500 my-8">
@@ -31,7 +31,11 @@ export default function Chapter09() {
                 <p className="text-sm text-slate-700 dark:text-slate-300 mb-0">
                     انظر لمزرعتك بعين المهندس: هي مساحة واسعة من "الألواح الشمسية" (الأوراق).
                     مهمتك هي التقاط أكبر قدر من الفوتونات (الضوء) وتخزينها في "بطاريات" (الثمار).
-                    كلما كبرت الأوراق (الألواح)، زاد الشحن!
+                    لكن الإنتاج الأمثل يعتمد على <strong>كفاءة اعتراض الضوء وتوزيعه</strong> لا على
+                    أكبر مساحة ورقية: فالأوراق المتراكمة تظلل بعضها ويزيد تنفسها. والقانون الأول
+                    يحفظ كمية الطاقة، أما القانون الثاني فيقرر أن جزءاً منها يتحول دائماً إلى
+                    حرارة منخفضة لا يمكن استرجاعها كاملاً. في التمثيل الضوئي يخزّن النبات نحو
+                    1–2% فقط من طاقة الشمس حقلياً (وحد أقصى نظري يقارب 4.6–6%).
                 </p>
             </div>
 
@@ -41,7 +45,7 @@ export default function Chapter09() {
 
             <h3>لماذا هذا مهم؟</h3>
             <p>
-                لأن أي ظل يقع على حقلك هو "هدر للطاقة".
+                لأن أي ظل يقع على حقلك هو خسارة في اعتراض الضوء (الطاقة).
                 وأي ورقة صفراء مريضة هي "لوح شمسي مكسور".
                 حافظ على مصانع الطاقة (الأوراق) نظيفة ومعرضة للشمس لتحصل على أقصى شحن لبطارياتك (المحصول).
             </p>

@@ -6,11 +6,7 @@ import {
   Skull,
   AlertTriangle,
   Activity,
-  Droplets,
   RotateCcw,
-  Play,
-  Pause,
-  FlaskConical,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
@@ -54,7 +50,8 @@ export const MicrobePetri = () => {
 
   const total = goodCount + badCount;
   const isBalanced = goodCount > badCount && badCount > 0;
-  const isOverrun = badCount > goodCount && goodCount > 0;
+  // الاجتياح يشمل حالة انعدام الميكروبات النافعة تماماً (goodCount = 0) مع وجود ضارة
+  const isOverrun = badCount > goodCount;
   const isSterile = total === 0;
   const isThriving = goodCount >= 60 && badCount === 0;
   const isEqual = goodCount === badCount && goodCount > 0;
@@ -75,13 +72,13 @@ export const MicrobePetri = () => {
       setGoodCount((prev) => {
         if (prev <= 0) return 0;
         if (prev > badCount && prev < 100)
-          return prev + Math.ceil(prev / 20);
+          return Math.min(100, prev + Math.ceil(prev / 20));
         return prev;
       });
       setBadCount((prev) => {
         if (prev <= 0) return 0;
         if (prev >= goodCount && prev < 100)
-          return prev + Math.ceil(prev / 15);
+          return Math.min(100, prev + Math.ceil(prev / 15));
         return prev;
       });
     }, 1200);
@@ -115,29 +112,35 @@ export const MicrobePetri = () => {
       return {
         icon: Skull,
         title: "🧫 تربة ميتة (معقمة)",
-        desc: "المبيد قتل كل الكائنات الحية. التربة أصبحت فارغة تماماً. أي ميكروب يدخل أولاً سيحتكر المساحة بلا منافس — غالباً ستكون ميكروبات ضارة! أعد إدخال الميكروبات النافعة فوراً.",
+        desc: "التعقيم الشامل قتل الكائنات الحية كلها في الطبق. أي ميكروب يدخل أولاً سيحتكر المساحة بلا منافس — غالباً ستكون ميكروبات ضارة! أعد إدخال الميكروبات النافعة فوراً. (في الحقل يشمل التعقيم أيضاً التعقيم الشمسي بالبلاستيك أو البخاري كبديل غير كيميائي.)",
         color: "text-slate-700",
         bg: "bg-slate-50",
         border: "border-slate-200",
-        action: "أضف ميكروبات نافعة (كومبوست) فوراً لإعادة الحياة للتربة.",
+        action: "أضف ميكروبات نافعة (كومبوست) فوراً لإعادة الحياة للتربة. تذكّر أن التعقيم الشمسي/البخري بديل غير كيميائي لتطهير التربة.",
         type: "danger" as const,
       };
     if (isThriving)
       return {
         icon: Activity,
-        title: "🛡️ مناعة حيوية قوية!",
-        desc: `الميكروبات النافعة (${goodCount}) سيطرت بالكامل على التربة دون وجود ميكروبات ضارة. التربة محصنة طبيعياً ضد الأمراض. هذا هو الهدف الأسمى للمكافحة الحيوية — تربة ذات مناعة ذاتية!`,
+        title: "🛡️ غلبة حيوية قوية!",
+        desc: `الميكروبات النافعة (${goodCount}) سيطرت على الطبق دون وجود ميكروبات ضارة. كثرة النافع وتنوعه يقوّيان مناعة التربة ويقللان ضغط الممرضات — ضمن إدارة متكاملة (تهوية، دورة محاصيل، فحص).`,
         color: "text-emerald-700",
         bg: "bg-emerald-50",
         border: "border-emerald-200",
-        action: "استمر في إضافة المواد العضوية (كومبوست) للحفاظ على المناعة.",
+        action: "استمر في إضافة المواد العضوية (كومبوست) للحفاظ على التوازن الحيوي.",
         type: "success" as const,
       };
     if (isOverrun)
       return {
         icon: AlertTriangle,
-        title: "🚨 اجتياح ميكروبي ضار!",
-        desc: `الميكروبات الضارة (${badCount}) تفوقت على النافعة (${goodCount})! خطر انتشار الأمراض مرتفع جداً (تعفن جذور، ذبول، بياض دقيقي). نسبة الضار: ${((badCount / total) * 100).toFixed(0)}%.`,
+        title:
+          goodCount === 0
+            ? "🚨 تربة بلا حماية — اجتياح كامل!"
+            : "🚨 اجتياح ميكروبي ضار!",
+        desc:
+          goodCount === 0
+            ? `لا توجد ميكروبات نافعة تقريباً (${goodCount}) بينما الضارة (${badCount}) تحتل الطبق بالكامل. أي ممرض يدخل أرضاً خالية من المنافسة ينتشر بسرعة.`
+            : `الميكروبات الضارة (${badCount}) تفوقت على النافعة (${goodCount})! خطر انتشار الأمراض مرتفع (تعفن جذور، ذبول، بياض دقيقي). نسبة الضار: ${((badCount / total) * 100).toFixed(0)}%.`,
         color: "text-red-700",
         bg: "bg-red-50",
         border: "border-red-200",
@@ -179,7 +182,6 @@ export const MicrobePetri = () => {
   };
 
   const diagnosis = getDiagnosis();
-  const DiagnosisIcon = diagnosis.icon;
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-rose-200 dark:border-rose-700/30 my-10 font-cairo relative">
@@ -442,7 +444,7 @@ export const MicrobePetri = () => {
                   className="py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold text-xs transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 shadow-md"
                 >
                   <Skull size={16} />
-                  تعقيم كامل
+                  تعقيم الطبق (إبادة شاملة)
                 </button>
                 <button
                   onClick={reset}
@@ -530,8 +532,8 @@ export const MicrobePetri = () => {
             {/* تلميح */}
             {isBalanced && !isThriving && (
               <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl p-2 text-center text-xs text-emerald-700 font-bold">
-                💡 التربة الحية توفر 80% من مناعة النبات طبيعياً — لا حاجة
-                للمبيدات!
+                💡 تنوع الميكروبات النافعة ووفرتها يدعمان مناعة التربة ويقللان
+                ضغط الممرضات — ضمن إدارة متكاملة، وليست بديلاً تاماً عن كل مبيد.
               </div>
             )}
           </div>

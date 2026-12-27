@@ -1,16 +1,37 @@
 import { useState } from "react";
-import { Sun, BatteryCharging, Zap, ArrowRight, Leaf, User } from "lucide-react";
+import { Sun, BatteryCharging, Zap, Leaf } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 
+// إشعاع شمسي يومي تمثيلي على سطح الأرض: 6 كيلوواط·ساعة/م² ≈ 21.6 ميجاجول/م²/يوم
+const DAILY_SOLAR_MJ_PER_M2 = 21.6;
+// حد أقصى تعليمي لكفاءة التحويل الضوئي على مستوى الورقة (النظري ~4.6–6%، الحقلي 1–2%)
+const MAX_EFFICIENCY = 6;
+
 export const EnergyTransform = () => {
   const [sunIntensity, setSunIntensity] = useState(50);
 
-  const photosynthesisRate = Math.round(sunIntensity * 0.8);
-  const energyStored = Math.round((sunIntensity / 100) * 500);
-  const efficiency = sunIntensity > 0 ? Math.round((1 - (100 - sunIntensity) / 100) * 100) : 0;
+  // استجابة ضوئية متشبعة: النسبة من تشبع التمثيل الضوئي (ليست خطية حتى 100%)
+  const photosynthesisRate = Math.round(
+    (100 * sunIntensity) / (sunIntensity + 35)
+  );
+
+  // كفاءة تحويل ضوء→طاقة كيميائية (%): ترتفع حتى ~70% ثم تنخفض فوق ذلك (حرارة/إجهاد)
+  const efficiency =
+    sunIntensity === 0
+      ? 0
+      : +(
+          4.5 *
+          Math.min(1, sunIntensity / 60) *
+          (sunIntensity > 70 ? 1 - (sunIntensity - 70) / 120 : 1)
+        ).toFixed(1);
+
+  // الطاقة الكيميائية المخزنة لكل م² يومياً = الإشعاع اليومي × الكفاءة
+  const energyStoredMJ = +((DAILY_SOLAR_MJ_PER_M2 * efficiency) / 100).toFixed(2);
+  const maxStoredMJ = +((DAILY_SOLAR_MJ_PER_M2 * MAX_EFFICIENCY) / 100).toFixed(2);
+
   const isGood = sunIntensity >= 40 && sunIntensity <= 80;
   const isLow = sunIntensity < 20;
 
@@ -181,11 +202,11 @@ export const EnergyTransform = () => {
                   <rect x="0" y="0" width="220" height="8" rx="4" fill="#e2e8f0" />
                   <motion.rect
                     x="0" y="0" height="8" rx="4"
-                    fill={efficiency > 60 ? "#22c55e" : efficiency > 30 ? "#f59e0b" : "#ef4444"}
-                    animate={{ width: `${efficiency * 2.2}px` }}
+                    fill={efficiency >= 3.5 ? "#22c55e" : efficiency >= 2 ? "#f59e0b" : "#ef4444"}
+                    animate={{ width: `${(efficiency / MAX_EFFICIENCY) * 220}px` }}
                     transition={{ type: "spring", stiffness: 40 }}
                   />
-                  <text x="110" y="20" textAnchor="middle" fontSize="7" fill="#64748b">كفاءة التحويل: {efficiency}%</text>
+                  <text x="110" y="20" textAnchor="middle" fontSize="7" fill="#64748b">كفاءة التحويل الضوئي: {efficiency}% (النظري الأقصى ~{MAX_EFFICIENCY}%)</text>
                 </g>
               </svg>
             </div>
@@ -194,7 +215,7 @@ export const EnergyTransform = () => {
           {/* ===== لوحة التحكم ===== */}
           <div className="flex-1 space-y-3">
             <Slider
-              label="قوة المصدر (الشمس)"
+              label="شدة ضوء الشمس (نسبة من إشعاع الظهيرة)"
               value={sunIntensity}
               min={0}
               max={100}
@@ -209,6 +230,7 @@ export const EnergyTransform = () => {
                   <Sun size={12} /> التمثيل الضوئي
                 </div>
                 <div className="text-lg font-black font-mono text-amber-700">{photosynthesisRate}%</div>
+                <div className="text-[9px] font-bold text-amber-600">من تشبع التمثيل الضوئي</div>
                 <div className="w-full h-1.5 bg-amber-200 rounded-full mt-1 overflow-hidden">
                   <motion.div
                     className="h-full rounded-full bg-amber-500"
@@ -221,11 +243,12 @@ export const EnergyTransform = () => {
                 <div className="text-[10px] font-bold text-emerald-800 flex items-center gap-1.5">
                   <Leaf size={12} /> الطاقة المخزنة
                 </div>
-                <div className="text-lg font-black font-mono text-emerald-700">{energyStored} J</div>
+                <div className="text-lg font-black font-mono text-emerald-700">{energyStoredMJ.toFixed(2)} MJ</div>
+                <div className="text-[9px] font-bold text-emerald-600">طاقة كيميائية لكل م² يومياً (كفاءة {efficiency}%)</div>
                 <div className="w-full h-1.5 bg-emerald-200 rounded-full mt-1 overflow-hidden">
                   <motion.div
                     className="h-full rounded-full bg-emerald-500"
-                    animate={{ width: `${(energyStored / 500) * 100}%` }}
+                    animate={{ width: `${(energyStoredMJ / maxStoredMJ) * 100}%` }}
                     transition={{ type: "spring", stiffness: 40 }}
                   />
                 </div>
@@ -237,18 +260,18 @@ export const EnergyTransform = () => {
                 <span className="text-xs text-slate-500 dark:text-slate-400 font-bold flex items-center gap-1.5">
                   <BatteryCharging size={14} className="text-emerald-600 dark:text-emerald-400" /> إجمالي الطاقة
                 </span>
-                <span className="font-mono font-black text-2xl text-emerald-600 dark:text-emerald-400">{energyStored}</span>
+                <span className="font-mono font-black text-2xl text-emerald-600 dark:text-emerald-400">{energyStoredMJ.toFixed(2)} <span className="text-sm">MJ/م²/يوم</span></span>
               </div>
               <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                 <motion.div
                   className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400"
-                  animate={{ width: `${(energyStored / 500) * 100}%` }}
+                  animate={{ width: `${(energyStoredMJ / maxStoredMJ) * 100}%` }}
                   transition={{ type: "spring", stiffness: 40 }}
                 />
               </div>
               <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 mt-1">
-                <span>0 J</span>
-                <span>500 J (كحد أقصى)</span>
+                <span>0</span>
+                <span>{maxStoredMJ} MJ (كفاءة {MAX_EFFICIENCY}% نظرية) من إشعاع {DAILY_SOLAR_MJ_PER_M2} MJ/م²/يوم</span>
               </div>
             </div>
 
@@ -259,21 +282,35 @@ export const EnergyTransform = () => {
             >
               {isLow ? (
                 <Alert type="warning" title="☁ طاقة شمسية منخفضة">
-                  شدة الشمس {sunIntensity}% — التمثيل الضوئي شبه متوقف ({photosynthesisRate}%). النبات يستهلك مخزونه من السكر ولن ينمو. هذا يشبه يوم غائم شتوي — لا طاقة كافية للتحويل.
+                  شدة الشمس {sunIntensity}% — التمثيل الضوئي منخفض ({photosynthesisRate}% من التشبع)
+                  وكفاءة التحويل {efficiency}% فقط. النبات يستهلك جزءاً من مخزونه في التنفس ولن ينمو كثيراً.
+                  هذا يشبه يوماً غائماً شتوياً: طاقة قليلة للتحويل.
                 </Alert>
               ) : sunIntensity > 80 ? (
-                <Alert type="info" title="☀ طاقة شمسية عالية جداً">
-                  شدة الشمس {sunIntensity}% — التمثيل الضوئي عند ذروته ({photosynthesisRate}%). لكن الحرارة الزائدة قد تغلق الثغور وتوقف التبريد — النبات يدخل في إجهاد حراري. مثالية مع الري الكافي.
+                <Alert type="info" title="☀ إضاءة فوق حاجة التشبع">
+                  شدة الشمس {sunIntensity}% — التمثيل الضوئي شبه مشبع ({photosynthesisRate}%)،
+                  والزيادة لا ترفع الإنتاج بل تُبدَّد أساساً حرارةً (ومعها إجهاد حراري قد يغلق الثغور).
+                  لذلك تنخفض الكفاءة إلى {efficiency}% وتخزّن الورقة نحو {energyStoredMJ.toFixed(2)} ميجاجول لكل م² يومياً.
+                  راقب التهوية والري.
+                </Alert>
+              ) : sunIntensity < 40 ? (
+                <Alert type="info" title="⛅ إضاءة متوسطة">
+                  شدة الشمس {sunIntensity}% — التمثيل الضوئي {photosynthesisRate}% من التشبع
+                  وكفاءة التحويل نحو {efficiency}% (تخزين {energyStoredMJ.toFixed(2)} ميجاجول/م²/يوم).
+                  الإضاءة تكفي لكنها دون النطاق الأمثل (40–80%).
                 </Alert>
               ) : (
                 <Alert type="success" title="✅ تدفق طاقة مثالي">
-                  شدة الشمس {sunIntensity}% تنتج {energyStored} جول من الطاقة المخزنة في السكريات. كفاءة التحويل {efficiency}% — هذا هو النطاق الأمثل لعملية البناء الضوئي. النبات يزدهر!
+                  شدة الشمس {sunIntensity}% تعطي تمثيلاً ضوئياً {photosynthesisRate}% من التشبع.
+                  من كل 100 وحدة ضوء ساقط يخزّن النبات نحو {efficiency}% فقط طاقةً كيميائية
+                  ({energyStoredMJ.toFixed(2)} ميجاجول لكل م² يومياً)؛ والباقي يضيع حرارةً وفلورة.
+                  هذا هو النطاق الأمثل للبناء الضوئي. وفي الحقل الواقعي تتراوح الكفاءة عادة بين 1 و2%.
                 </Alert>
               )}
             </motion.div>
 
             <div className="bg-gradient-to-r from-amber-50 to-cyan-50 dark:from-amber-900/20 dark:to-cyan-900/20 border border-amber-200 dark:border-amber-700/30 rounded-xl p-3 text-center text-xs text-amber-800 dark:text-amber-200 font-bold shadow-sm">
-              💡 نحن نزرع "طاقة". أنت تأخذ طاقة الشمس المجانية، وتخزنها في "بطاريات" تسمى ثماراً وحبوباً لتبيعها.
+              💡 نحن نزرع "طاقة". تأخذ طاقة الشمس المجانية، ويخزّن النبات جزءاً صغيراً منها (1–2% حقلياً) في "بطاريات" تسمى ثماراً وحبوباً؛ ومعظمها يتحول حرارةً (القانون الثاني: كمية الطاقة محفوظة لكن جودتها تنخفض).
             </div>
           </div>
         </div>

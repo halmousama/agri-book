@@ -1,18 +1,44 @@
 import { useState } from "react";
-import { Pipette, Gauge, ArrowRight, Droplets, AlertTriangle, CheckCircle } from "lucide-react";
+import { Pipette, Gauge, Droplets } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 
+const FLOW_RATE_L_S = 5; // تدفق ثابت 5 لتر/ث = 0.005 م³/ث
+const HAZEN_C = 140; // أنابيب بلاستيكية (PVC/PE)
+const MAX_HEAD_LOSS_DISPLAY = 1000; // حد عرض منطقي (م/100م) خارج نطاق المعادلة الموثوق
+
+const formatHeadLoss = (h: number) => {
+  if (!Number.isFinite(h)) return MAX_HEAD_LOSS_DISPLAY.toLocaleString("en-US");
+  const clamped = Math.min(h, MAX_HEAD_LOSS_DISPLAY);
+  return clamped >= 100
+    ? Math.round(clamped).toLocaleString("en-US")
+    : clamped.toFixed(1);
+};
+
 export const FlowPipe = () => {
   const [width, setWidth] = useState(50);
 
-  const animDuration = width / 20;
-  const velocity = Math.round(100 - width);
-  const flowRate = Math.round((width / 100) * 50);
-  const isFast = width < 30;
-  const isSlow = width > 80;
+  // معادلة الاستمرارية: Q = A × v  ⇒  v = Q / A، حيث A = π d² / 4
+  const diameterM = width / 1000;
+  const areaM2 = (Math.PI * diameterM * diameterM) / 4;
+  const areaMm2 = areaM2 * 1e6;
+  const flowRate = FLOW_RATE_L_S;
+  const velocity = (FLOW_RATE_L_S / 1000) / areaM2; // م/ث
+
+  // فقد الضغط بالاحتكاك (Hazen–Williams) لكل 100 م — يتزايد بشدة مع صغر القطر (~1/d^4.87)
+  const flowM3S = FLOW_RATE_L_S / 1000;
+  const headLossPer100m =
+    (10.67 * Math.pow(flowM3S, 1.852)) /
+    (Math.pow(HAZEN_C, 1.852) * Math.pow(diameterM, 4.87)) *
+    100;
+
+  const isFast = velocity > 2.5;
+  const isSlow = velocity < 0.8;
+  const headLossOutOfRange =
+    !Number.isFinite(headLossPer100m) || headLossPer100m > MAX_HEAD_LOSS_DISPLAY;
+  const animDuration = Math.max(0.4, 3 / Math.max(velocity, 0.3));
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-cyan-200 dark:border-cyan-700/30 my-10 font-cairo relative">
@@ -37,7 +63,7 @@ export const FlowPipe = () => {
                   : "bg-emerald-50 border-emerald-300 text-emerald-700"
             )}
           >
-            {isFast ? "🚀 تدفق سريع" : isSlow ? "🐢 تدفق بطيء" : "✓ تدفق متوازن"}
+            {isFast ? "🚀 سرعة عالية — احتكاك شديد" : isSlow ? "🐢 سرعة منخفضة — تدفق كبير" : "✓ سرعة ضمن النطاق التصميمي"}
           </motion.div>
         </div>
 
@@ -120,7 +146,7 @@ export const FlowPipe = () => {
                 <g transform="translate(200, 160)">
                   <motion.g animate={{ x: isFast ? [-5, 5, -5] : [0] }} transition={{ duration: 0.5, repeat: isFast ? Infinity : 0 }}>
                     <polygon points="0,-8 10,0 0,8" fill="#0ea5e9" />
-                    <text x="15" y="4" fontSize="11" fontWeight="bold" fill="#0f172a">السرعة: {velocity} km/h</text>
+                    <text x="15" y="4" fontSize="10" fontWeight="bold" fill="#0f172a">السرعة: {velocity.toFixed(1)} م/ث</text>
                   </motion.g>
                 </g>
 
@@ -151,36 +177,54 @@ export const FlowPipe = () => {
                   <Gauge size={12} /> سرعة التدفق
                 </div>
                 <div className={cn("text-xl font-black font-mono", isFast ? "text-red-600" : "text-cyan-700")}>
-                  {velocity} km/h
+                  {velocity.toFixed(1)} م/ث
                 </div>
                 <div className="w-full h-1.5 bg-cyan-200 rounded-full mt-1 overflow-hidden">
                   <motion.div
                     className={cn("h-full rounded-full", isFast ? "bg-red-500" : "bg-cyan-500")}
-                    animate={{ width: `${velocity}%` }}
+                    animate={{ width: `${Math.min(100, (velocity / 3) * 100)}%` }}
                     transition={{ type: "spring", stiffness: 40 }}
                   />
                 </div>
               </div>
               <div className="bg-blue-50 rounded-xl p-3 border border-blue-200">
                 <div className="text-[10px] font-bold text-blue-800 flex items-center gap-1.5">
-                  <Droplets size={12} /> حجم الجريان
+                  <Droplets size={12} /> التدفق (ثابت) ومساحة المقطع
                 </div>
                 <div className="text-xl font-black font-mono text-blue-700">{flowRate} L/s</div>
+                <div className="text-[10px] font-bold text-blue-600 mt-0.5">
+                  A = πd²/4 = {areaMm2.toFixed(0)} مم²
+                </div>
                 <div className="w-full h-1.5 bg-blue-200 rounded-full mt-1 overflow-hidden">
                   <motion.div
                     className="h-full rounded-full bg-blue-500"
-                    animate={{ width: `${flowRate * 2}%` }}
+                    animate={{ width: `${Math.min(100, (areaMm2 / 7854) * 100)}%` }}
                     transition={{ type: "spring", stiffness: 40 }}
                   />
                 </div>
               </div>
             </div>
 
+            <div className="grid grid-cols-2 gap-2">
+              <div className="bg-white rounded-xl p-3 border border-slate-200">
+                <div className="text-[10px] font-bold text-slate-500">فقد الضغط بالاحتكاك</div>
+                <div className={cn("text-lg font-black font-mono", isFast ? "text-red-600" : "text-slate-700")}>
+                  {headLossOutOfRange ? "> " : "≈ "}{formatHeadLoss(headLossPer100m)} م / 100 م
+                  {headLossOutOfRange && <span className="block text-[10px] font-bold text-red-500">خارج نطاق العرض الموثوق</span>}
+                </div>
+              </div>
+              <div className="bg-white rounded-xl p-3 border border-slate-200">
+                <div className="text-[10px] font-bold text-slate-500">النطاق التصميمي لسرعة الري</div>
+                <div className="text-lg font-black font-mono text-emerald-600">0.8–2.5 م/ث</div>
+              </div>
+            </div>
+
             <div className="bg-gradient-to-r from-cyan-500 to-blue-600 text-white p-4 rounded-xl">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold opacity-90">مبدأ برنولي:</span>
-                <span className="text-sm font-black">{isFast ? "ضغط منخفض ← سرعة عالية" : "ضغط مرتفع ← سرعة منخفضة"}</span>
+                <span className="text-xs font-bold opacity-90">معادلة الاستمرارية Q = A × v:</span>
+                <span className="text-sm font-black">{isFast ? "قطر أصغر ← مساحة أقل ← سرعة أعلى" : isSlow ? "قطر أكبر ← مساحة أكبر ← سرعة أقل" : "توازن بين المساحة والسرعة"}</span>
               </div>
+              <p className="text-[10px] mt-1 opacity-90">وبرنولي: حيث تزيد السرعة ينخفض الضغط الساكن.</p>
             </div>
 
             <motion.div
@@ -189,22 +233,29 @@ export const FlowPipe = () => {
               animate={{ opacity: 1, y: 0 }}
             >
               {isFast ? (
-                <Alert type="warning" title="🚀 تدفق سريع — ضغط منخفض">
-                  القطر {width} mm يولد سرعة {velocity} km/h. كلما ضاق الأنبوب زادت السرعة (مبدأ برنولي). لكن التدفق الكلي {flowRate} L/s منخفض لأن المساحة صغيرة. مفيد للري بالرش — ضغط عالٍ لكن كمية أقل.
+                <Alert type="warning" title="🚀 سرعة عالية — فقد ضغط واحتكاك شديدان">
+                  القطر {width} مم عند تدفق ثابت {flowRate} لتر/ث يعطي سرعة {velocity.toFixed(1)} م/ث، لأن مساحة المقطع A = πd²/4 = {areaMm2.toFixed(0)} مم² صغيرة (معادلة الاستمرارية Q = A×v).
+                  الاحتكاك {headLossOutOfRange ? "يتجاوز" : "يفقد نحو"} {formatHeadLoss(headLossPer100m)} م من الضغط لكل 100 م — السرعات فوق 2.5 م/ث تسبب تآكلاً ومطرقة مائية. مناسب للرشّ القصير فقط.
                 </Alert>
               ) : isSlow ? (
-                <Alert type="info" title="🐢 تدفق بطيء — ضغط مرتفع">
-                  القطر {width} mm — الأنبوب واسع جداً. السرعة {velocity} km/h منخفضة لكن حجم الجريان {flowRate} L/s مرتفع لأن المساحة كبيرة. مثالي لنقل كميات كبيرة من الماء لمسافات قصيرة.
+                <Alert type="info" title="🐢 سرعة منخفضة — أنبوب واسع">
+                  القطر {width} مم يعطي مساحة مقطع {areaMm2.toFixed(0)} مم² وسرعة {velocity.toFixed(1)} م/ث فقط. التدفق نفسه ثابت ({flowRate} لتر/ث)؛ الأنبوب الأوسع لا يزيد حجم التدفق إذا كان المصدر ثابتاً، لكنه يقلل فقد الضغط إلى نحو {formatHeadLoss(headLossPer100m)} م/100 م ويحمي من الترسيب. ممتاز للخطوط الرئيسية.
                 </Alert>
               ) : (
-                <Alert type="success" title="✅ تدفق متوازن">
-                  القطر {width} mm يعطي توازناً جيداً بين السرعة ({velocity} km/h) وحجم الجريان ({flowRate} L/s). هذا الأنبوب مثالي لشبكات الري العامة — سرعة كافية وكمية جيدة.
+                <Alert type="success" title="✅ سرعة ضمن النطاق التصميمي">
+                  القطر {width} مم عند {flowRate} لتر/ث يعطي سرعة {velocity.toFixed(1)} م/ث (A = {areaMm2.toFixed(0)} مم²)، وفقد ضغط نحو {formatHeadLoss(headLossPer100m)} م لكل 100 م. هذا نطاق جيد لشبكات الري (0.8–2.5 م/ث) — سرعة كافية مع احتكاك مقبول.
                 </Alert>
               )}
             </motion.div>
 
+            {headLossOutOfRange && (
+              <Alert type="danger" title="⚠️ خارج النطاق الموثوق لمعادلة هازن–ويليامز">
+                القطر {width} مم عند تدفق {flowRate} لتر/ث يعطي سرعة {velocity.toFixed(1)} م/ث (نحو {Math.round(velocity * 3.6)} كم/س) وفقد ضغط هائل يتجاوز {MAX_HEAD_LOSS_DISPLAY.toLocaleString("en-US")} م لكل 100 م. القيم المعروضة مقيّدة عند حد العرض؛ هذا القطر خارج النطاق العملي للأنابيب، استخدم قطراً أكبر (عادة 5 سم أو أكثر للخطوط الرئيسية) لتبقى السرعة ضمن 0.8–2.5 م/ث.
+              </Alert>
+            )}
+
             <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs text-slate-500 text-center">
-              💡 كلما ضاق الأنبوب = زادت السرعة (مبدأ برنولي). كلما اتسع = زاد حجم التدفق.
+              💡 الاستمرارية: Q = A × v. لتدفق ثابت، تضييق الأنبوب يرفع السرعة ويخفض الضغط؛ وفقد الضغط بالاحتكاك يتزايد بشدة مع صغر القطر (~1/d⁴·⁸⁷). برنولي يفسر انخفاض الضغط مقابل زيادة السرعة.
             </div>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Map, Trees, Ruler, CheckCircle, AlertTriangle } from "lucide-react";
+import { Map, Trees, Ruler } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
@@ -18,8 +18,11 @@ export const AreaCalculator = () => {
   const displayTrees = displayRows * displayCols;
 
   const density = maxTrees / (area / 10000);
-  const isDense = density > 500;
-  const isSparse = density < 100;
+  // نطاق عام توجيهي لأشجار الفاكهة التقليدية (80–250 شتلة/هكتار)؛
+  // الكثافة المثلى تعتمد على المحصول والأصل (نخيل التمر ~100–150، الزيتون المكثف أعلى بكثير)
+  const isDense = density > 250;
+  const isSparse = density < 80;
+  const requiredWithBuffer = Math.ceil(maxTrees * 1.07); // هامش استبدال ~5–10%
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-emerald-200 dark:border-emerald-700/30 my-10 font-cairo relative">
@@ -137,11 +140,15 @@ export const AreaCalculator = () => {
 
             <div className="bg-slate-100 dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 flex items-center justify-between shadow-lg">
               <div>
-                <span className="block text-emerald-600 dark:text-emerald-400 text-xs font-bold mb-1">الاحتياج الفعلي للشتلات:</span>
+                <span className="block text-emerald-600 dark:text-emerald-400 text-xs font-bold mb-1">الاحتياج النظري للشتلات:</span>
                 <span className="text-2xl font-black font-mono text-slate-800 dark:text-white">{maxTrees.toLocaleString()}</span>
                 <span className="text-slate-500 dark:text-slate-400 text-sm mr-2">شتلة</span>
+                <span className="block text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+                  هذا العدد نظري (المساحة ÷ مساحة الشجرة): اطرح مساحات الطرق والحدود والأعمام،
+                  واضبط نحو {requiredWithBuffer.toLocaleString()} شتلة بهامش استبدال ~5–10%.
+                </span>
               </div>
-              <Trees size={32} className="text-emerald-500 opacity-50" />
+              <Trees size={32} className="text-emerald-500 opacity-50 shrink-0" />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -161,16 +168,16 @@ export const AreaCalculator = () => {
               animate={{ opacity: 1, y: 0 }}
             >
               {isDense ? (
-                <Alert type="warning" title="⚠ كثافة عالية جداً">
-                  المسافة بين الأشجار {plantSpace} م وبين الصفوف {rowSpace} م تعطي {maxTrees.toLocaleString()} شتلة في {area.toLocaleString()} م². هذا يعني تنافساً شديداً على الماء والضوء — قد تحتاج لزيادة المسافات أو تقليل عدد الشتلات لتجنب التقزم.
+                <Alert type="warning" title="⚠ كثافة مرتفعة جداً">
+                  المسافة بين الأشجار {plantSpace} م وبين الصفوف {rowSpace} م تعطي {maxTrees.toLocaleString()} شتلة في {area.toLocaleString()} م² ({density.toFixed(0)} شتلة/هكتار). هذا أعلى من النطاق العام لأشجار الفاكهة التقليدية (80–250 شتلة/هكتار) ويعني تنافساً شديداً على الماء والضوء — قد تحتاج مسافات أوسع، إلا إذا كان المحصول/الأصل مكثفاً عمداً.
                 </Alert>
               ) : isSparse ? (
                 <Alert type="info" title="ℹ كثافة منخفضة">
-                  المسافات واسعة جداً ({plantSpace} م × {rowSpace} م). يمكنك زراعة {maxTrees.toLocaleString()} شتلة فقط في {area.toLocaleString()} م². فكر في تقليل المسافات لاستغلال أفضل للمساحة وزيادة الإنتاجية.
+                  المسافات واسعة ({plantSpace} م × {rowSpace} م). يمكنك زراعة {maxTrees.toLocaleString()} شتلة فقط في {area.toLocaleString()} م² ({density.toFixed(0)} شتلة/هكتار). فكر في تقليل المسافات قليلاً لاستغلال أفضل للمساحة، مع مراعاة حاجة المحصول (مثلاً نخيل التمر ~100–150 نخلة/هكتار).
                 </Alert>
               ) : (
-                <Alert type="success" title="✅ تخطيط مثالي">
-                  {maxTrees.toLocaleString()} شتلة في {area.toLocaleString()} م² بكثافة {density.toFixed(0)} شتلة/هكتار. المسافات متوازنة — تضمن تهوية جيدة ووصول ضوء كافٍ لكل شجرة مع استغلال أمثل للمساحة.
+                <Alert type="success" title="✅ تخطيط متوازن">
+                  {maxTrees.toLocaleString()} شتلة في {area.toLocaleString()} م² بكثافة {density.toFixed(0)} شتلة/هكتار، ضمن النطاق التوجيهي العام (80–250 شتلة/هكتار) — تهوية وضوء جيدان واستغلال معقول للمساحة. تذكّر أن الكثافة المثلى تعتمد على المحصول والأصل والغرض من الزراعة.
                 </Alert>
               )}
             </motion.div>

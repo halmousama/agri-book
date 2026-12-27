@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowLeft, Ruler, Map, Calculator } from "lucide-react";
+import { ArrowRight, ArrowLeft, Map, Calculator } from "lucide-react";
 import { Button } from "../../../common/components/ui/Button";
 import { AreaCalculator } from "../../../common/simulators/AreaCalculator";
 
@@ -66,10 +66,17 @@ export default function Chapter10() {
             <strong>المسافة بين الشجرات:</strong> 6 أمتار.
           </li>
           <li>
-            <strong>العملية:</strong> 10,000 ÷ (6 × 6) = 10,000 ÷ 36 ={" "}
+            <strong>العملية:</strong> 10,000 ÷ (6 × 6) = 10,000 ÷ 36 = 277.8 ≈{" "}
             <strong>277 شجرة</strong>.
           </li>
         </ul>
+        <p>
+          هذا <strong>عدد نظري</strong> يفترض أن الأرض كلها مزروعة بلا فراغات: اطرح منه
+          مساحات الطرق والحدود والأعمام، ثم أضف هامش استبدال 5–10% للشتلات الميتة أو
+          الضعيفة. وانتبه: الكثافة (80–250 شتلة/هكتار عادةً لأشجار الفاكهة) تعتمد على
+          المحصول والأصل؛ فمثلاً نخيل التمر نحو 100–150 نخلة/هكتار، والزيتون المكثف
+          تُستخدم فيه مسافات أضيق بكثير من 6×6 م. الرقم 277 هنا مجرد تدريب حسابي.
+        </p>
 
         <div className="flex items-start gap-4 p-4 border rounded-xl bg-slate-50 dark:bg-slate-800 shadow-sm mt-8">
           <div className="bg-white dark:bg-slate-900 p-2 rounded-full shadow-sm text-blue-600 dark:text-blue-400">

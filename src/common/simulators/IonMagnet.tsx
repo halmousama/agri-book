@@ -1,53 +1,37 @@
-import { useState, useCallback } from "react";
-import {
-  Magnet,
-  CloudRain,
-  Shield,
-  Droplets,
-  AlertTriangle,
-  CheckCircle,
-  Info,
-  RotateCcw,
-  Play,
-  Pause,
-} from "lucide-react";
+import { useState } from "react";
+import { Magnet, Info } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 
+type SoilType = "clay" | "sandy";
+
+const SOIL_LABELS: Record<SoilType, { name: string; sub: string; kFactor: number }> = {
+  clay: { name: "تربة طينية", sub: "CEC مرتفع — احتفاظ قوي", kFactor: 0.2 },
+  sandy: { name: "تربة رملية", sub: "CEC منخفض — احتفاظ ضعيف", kFactor: 0.7 },
+};
+
 export const IonMagnet = () => {
   const [rain, setRain] = useState(0);
-  const [isAutoPlay, setIsAutoPlay] = useState(false);
+  const [soilType, setSoilType] = useState<SoilType>("clay");
 
   // الفيزياء: التربة سالبة (-) تجذب الموجب (+) وتطرد السالب (-)
-  // K+ موجب ← ينجذب للتربة
+  // K+ موجب ← ينجذب لمواقع التبادل الكاتيوني (CEC) على الطين والمواد العضوية
   // NO₃- سالب ← يتنافر مع التربة ويغسل بالمطر
+  // قوة الاحتفاظ بالبوتاسيوم تعتمد على نوع التربة: طينية (CEC مرتفع) أم رملية (CEC منخفض)
 
+  const kFactor = SOIL_LABELS[soilType].kFactor;
   const nitrateY = Math.min(250, 100 + rain * 1.2);
   const nitrateOpacity = Math.max(0.1, 1 - rain / 120);
-  const potassiumY = Math.min(140, 100 + rain * 0.15);
+  const potassiumY = Math.min(240, 100 + rain * kFactor);
 
   const isLeaching = rain > 50;
   const isSevereLeaching = rain > 100;
-  const isPotassiumStable = potassiumY < 140;
-
-  // تشغيل تلقائي
-  const toggleAutoPlay = useCallback(() => {
-    setIsAutoPlay((prev) => {
-      if (prev) return false;
-      return true;
-    });
-  }, []);
-
-  // إعادة
-  const reset = useCallback(() => {
-    setRain(0);
-    setIsAutoPlay(false);
-  }, []);
-
-  // محاكاة المطر في الوضع التلقائي
-  // يتم التعامل معها عبر useEffect في نسخة كاملة، لكن هنا نستخدم Slider فقط للتحكم
+  // البوتاسيوم يبدأ بالحركة/الغسل الجزئي عندما يتجاوز المؤشر عتبة معينة (أسرع في الرمل)
+  const potassiumThreshold = 135;
+  const isPotassiumLeaching = potassiumY > potassiumThreshold;
+  const isPotassiumStable = !isPotassiumLeaching;
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-amber-200 dark:border-amber-700/30 my-10 font-cairo relative">
@@ -153,7 +137,7 @@ export const IonMagnet = () => {
                       animate={{ opacity: [0, 1, 0] }}
                       transition={{ duration: 1.5, repeat: Infinity }}
                     >
-                      متمسك! 🧲
+                      {isPotassiumLeaching ? "يتحرك/يُغسل جزئياً 💧" : "متمسك! 🧲"}
                     </motion.text>
                   )}
                 </g>
@@ -188,9 +172,9 @@ export const IonMagnet = () => {
                     (_, i) => (
                       <motion.line
                         key={`rain-${i}`}
-                        x1={10 + Math.random() * 240}
+                        x1={10 + ((i * 37) % 240)}
                         y1={-10}
-                        x2={10 + Math.random() * 240}
+                        x2={10 + ((i * 61) % 240)}
                         y2={30}
                         stroke="#3b82f6"
                         strokeWidth="1.5"
@@ -201,9 +185,9 @@ export const IonMagnet = () => {
                           y2: [20, 270],
                         }}
                         transition={{
-                          duration: 1 + Math.random(),
+                          duration: 1 + (i % 4) * 0.3,
                           repeat: Infinity,
-                          delay: Math.random() * 2,
+                          delay: (i % 5) * 0.4,
                           ease: "linear",
                         }}
                       />
@@ -243,6 +227,10 @@ export const IonMagnet = () => {
                   x="0" y="0" width="240" height="55" rx="8"
                   fill="white" opacity="0.85" stroke="#e2e8f0" strokeWidth="1"
                 />
+                {/* نوع التربة */}
+                <text x="60" y="42" fontSize="5.5" fill="#64748b">
+                  {SOIL_LABELS[soilType].name}
+                </text>
 
                 <text x="10" y="14" fontSize="6" fill="#64748b">الغسيل</text>
                 <rect x="10" y="18" width="70" height="5" rx="2.5" fill="#e2e8f0" />
@@ -267,7 +255,7 @@ export const IonMagnet = () => {
                   {nitrateY.toFixed(0)}
                 </text>
 
-                <text x="10" y="42" fontSize="6" fill="#64748b">K⁺ ثابت</text>
+                <text x="10" y="42" fontSize="6" fill="#64748b">عمق K⁺</text>
                 <rect x="10" y="46" width="70" height="5" rx="2.5" fill="#e2e8f0" />
                 <motion.rect
                   x="10" y="46" height="5" rx="2.5" fill="#7c3aed"
@@ -298,6 +286,31 @@ export const IonMagnet = () => {
               onChange={(e) => setRain(Number(e.target.value))}
             />
 
+            <div className="bg-white rounded-xl border border-slate-200 p-3">
+              <label className="text-xs font-bold text-slate-600 block mb-2">
+                نوع التربة (سعة التبادل الكاتيوني CEC)
+              </label>
+              <div className="flex gap-1.5">
+                {(["clay", "sandy"] as SoilType[]).map((key) => (
+                  <button
+                    key={key}
+                    onClick={() => setSoilType(key)}
+                    className={cn(
+                      "flex-1 py-2 rounded-lg text-xs font-bold border-2 transition-all",
+                      soilType === key
+                        ? "bg-amber-50 border-amber-400 text-amber-800"
+                        : "bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300"
+                    )}
+                  >
+                    {SOIL_LABELS[key].name}
+                    <span className="block text-[9px] font-normal mt-0.5 opacity-70">
+                      {SOIL_LABELS[key].sub}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="bg-white rounded-xl border border-slate-200 p-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="bg-purple-50 rounded-xl p-3 border border-purple-200">
@@ -305,10 +318,10 @@ export const IonMagnet = () => {
                     K⁺ (بوتاسيوم)
                   </div>
                   <div className="text-lg font-black text-purple-600 font-mono mt-1">
-                    {isPotassiumStable ? "🟢 ثابت" : "🟡 يتحرك"}
+                    {isPotassiumStable ? "🟢 ثابت نسبياً" : "🟡 يُغسل جزئياً"}
                   </div>
                   <div className="text-[9px] text-purple-500 mt-1">
-                    ينجذب للتربة السالبة
+                    ينجذب لمواقع CEC السالبة — حسب نوع التربة
                   </div>
                 </div>
                 <div
@@ -354,25 +367,31 @@ export const IonMagnet = () => {
               animate={{ opacity: 1, y: 0 }}
             >
               {isSevereLeaching ? (
-                <Alert type="danger" title="🚨 غسيل نيتروجين كارثي!">
-                  المطر الغزير ({rain.toFixed(0)}%) يغسل النيتروجين إلى عمق{" "}
-                  {nitrateY.toFixed(0)}px تحت السطح. النترات (NO₃⁻) تتنافر مع
+                <Alert type="danger" title="🚨 غسيل نيتروجين شديد!">
+                  المطر الغزير ({rain.toFixed(0)}%) يغسل النترات إلى عمق{" "}
+                  {nitrateY.toFixed(0)} تحت السطح. النترات (NO₃⁻) تتنافر مع
                   التربة السالبة وتتسرب بسهولة إلى المياه الجوفية. خسارة مالية
-                  للمزارع وتلوث بيئي خطير! الحل: استخدم سماداً بطيء الإطلاق أو
-                  غطِّ التربة.
+                  للمزارع وتلوث بيئي خطير!
+                  {isPotassiumLeaching
+                    ? ` وفي ${SOIL_LABELS[soilType].name} (CEC منخفض) يُغسل البوتاسيوم (K⁺) جزئياً أيضاً.`
+                    : ` أما البوتاسيوم (K⁺) فيبقى معظمه ممسوكاً على مواقع التبادل الكاتيوني في ${SOIL_LABELS[soilType].name}.`}
+                  {" "}الحل: سماد بطيء الإطلاق أو مقسّم، تغطية التربة، وعدم الإفراط في الري قبل المطر.
                 </Alert>
               ) : isLeaching ? (
                 <Alert type="warning" title="⚠ غسيل نيتروجين — خسارة تغذية!">
                   النترات تتحرك للأسفل (عمق {nitrateY.toFixed(0)}) بفعل المطر
-                  ({rain.toFixed(0)}%). البوتاسيوم (K⁺) ما زال متمسكاً بحبيبات
-                  الطين. النترات تخسر من منطقة الجذور. النيتروجين الذي اشتريته
-                  سيذهب للمياه الجوفية بدلاً من النبات!
+                  ({rain.toFixed(0)}%). البوتاسيوم (K⁺){" "}
+                  {isPotassiumLeaching
+                    ? `بدأ يتحرك أيضاً في ${SOIL_LABELS[soilType].name} قليلة السعة التبادلية — الاحتفاظ به ليس مطلقاً.`
+                    : `ما زال متمسكاً بمواقع التبادل الكاتيوني في ${SOIL_LABELS[soilType].name}.`}
+                  {" "}النيتروجين الذي اشتريته سيذهب للمياه الجوفية بدلاً من النبات!
                 </Alert>
               ) : (
-                <Alert type="success" title="✅ تربة مستقرة — لا غسيل!">
-                  المطر خفيف ({rain.toFixed(0)}%). النترات (NO₃⁻) في متناول
-                  الجذور والبوتاسيوم (K⁺) ممسوك بالتربة. هذه هي الظروف المثالية
-                  للتغذية. استفد من النيتروجين قبل أن يهرب مع الأمطار القادمة!
+                <Alert type="success" title="✅ لا غسيل يذكر — تربة مستقرة">
+                  المطر خفيف ({rain.toFixed(0)}%). النترات (NO₃⁻) في متناول الجذور
+                  والبوتاسيوم (K⁺) ممسوك بمواقع التبادل الكاتيوني في {SOIL_LABELS[soilType].name}.
+                  {isPotassiumLeaching ? " لكن المؤشر يبدأ بالارتفاع: راقب الغسيل الجزئي للبوتاسيوم." : ""}
+                  {" "}هذه ظروف جيدة للتغذية — استفد من النيتروجين قبل الأمطار القادمة.
                 </Alert>
               )}
             </motion.div>
@@ -384,9 +403,16 @@ export const IonMagnet = () => {
                 <div>
                   <p className="font-bold mb-1">🧲 كيف يعمل المغناطيس؟</p>
                   <p>
-                    التربة مشحونة سالباً (−). البوتاسيوم (K⁺) موجب ← ينجذب
-                    ويتمسك. النترات (NO₃⁻) سالب ← يتنافر ويغسل مع الماء. هذه
-                    هي مشكلة النيتروجين الأساسية في التربة!
+                    حبيبات الطين والمواد العضوية مشحونة سالباً (−)، فتجذب الكاتيونات
+                    الموجبة مثل البوتاسيوم (K⁺) والكالسيوم (Ca²⁺) على مواقع التبادل
+                    الكاتيوني (CEC). أما النترات (NO₃⁻) فسالبة ← تتنافر مع التربة
+                    وتُغسل مع الماء.
+                  </p>
+                  <p className="mt-1">
+                    لكن الاحتفاظ بالبوتاسيوم ليس مطلقاً: التربة الطينية الغنية بالمواد
+                    العضوية (CEC مرتفع) تمسكه بقوة، بينما التربة الرملية (CEC منخفض)
+                    قد يُغسل منها جزء منه مع الأمطار الغزيرة والري المفرط — جرّب تبديل
+                    نوع التربة في المحاكي!
                   </p>
                 </div>
               </div>

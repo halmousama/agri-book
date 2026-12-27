@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Cylinder, Waves, AlertTriangle, CheckCircle, Ruler } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Cylinder } from "lucide-react";
+import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
@@ -12,7 +12,10 @@ export const VolumeTank = () => {
 
   // الحسابات
   const volumeCubicMeter = length * width * depth;
+  // الحجم الهندسي الكامل باللتر
   const volumeLiters = volumeCubicMeter * 1000;
+  // السعة الفعالة للاستخدام ≈ 90% (بعد خصم الحجم الميت وهامش الأمان العلوي)
+  const effectiveLiters = Math.round(volumeLiters * 0.9);
 
   // للمحاكاة البصرية
   const scaleX = width / 10;
@@ -132,11 +135,17 @@ export const VolumeTank = () => {
                 </span>
               </div>
               <div className="bg-blue-600 p-4 rounded-xl text-center shadow-lg shadow-blue-500/30">
-                <span className="block text-blue-200 text-xs font-bold mb-1">سعة الماء الفعالة</span>
+                <span className="block text-blue-200 text-xs font-bold mb-1">السعة الكاملة</span>
                 <span className="text-xl font-black text-white font-mono">
                   {volumeLiters.toLocaleString()} L
                 </span>
+                <span className="block text-blue-100 text-[10px] font-bold mt-1">
+                  سعة فعالة تقديرية ≈ {effectiveLiters.toLocaleString()} L (90% بعد هامش الأمان والحجم الميت)
+                </span>
               </div>
+            </div>
+            <div className="text-[10px] text-slate-500 dark:text-slate-400 px-1">
+              تصنيف توضيحي للأحجام: أقل من 50 م³ خزان صغير، 50–500 م³ متوسط، أكثر من 500 م³ كبير.
             </div>
 
             {/* التشخيص */}

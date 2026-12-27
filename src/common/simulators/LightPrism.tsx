@@ -1,14 +1,5 @@
 import { useState } from "react";
-import {
-  Sun,
-  Zap,
-  Info,
-  Sprout,
-  AlertTriangle,
-  CheckCircle,
-  RotateCcw,
-  Eye,
-} from "lucide-react";
+import { Sun, Zap, Sprout } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
@@ -29,7 +20,7 @@ const LIGHT_COLORS = [
     key: "red",
     label: "أحمر",
     val: 90,
-    desc: "660nm — يحفز الإزهار وتكوين الثمار",
+    desc: "660nm — الأكثر فاعلية للتمثيل الضوئي، ويشارك في إشارات الإزهار عبر الفيتوكروم (مع الطول النهاري ونسبة الأحمر/الأحمر البعيد)",
     color: "#ef4444",
     bg: "bg-red-50 border-red-200 text-red-700",
     btnBorder: "border-red-400",
@@ -39,7 +30,7 @@ const LIGHT_COLORS = [
     key: "blue",
     label: "أزرق",
     val: 85,
-    desc: "450nm — يحفز النمو الخضري وتكوين الأوراق",
+    desc: "450nm — مهم للنمو الخضري المتوازن وفتح الثغور وكبح الاستطالة",
     color: "#3b82f6",
     bg: "bg-blue-50 border-blue-200 text-blue-700",
     btnBorder: "border-blue-400",
@@ -48,12 +39,12 @@ const LIGHT_COLORS = [
   {
     key: "green",
     label: "أخضر",
-    val: 20,
-    desc: "550nm — يعكسه النبات (لذلك نراه أخضر)، كفاءة تمثيل ضوئي ضعيفة",
+    val: 70,
+    desc: "550nm — يمتص النبات جزءاً كبيراً منه (~80%) ويعكس نسبة أكبر من الأحمر والأزرق لذلك نراه أخضر؛ فاعليته النسبية أقل لكل فوتون لكنه مفيد وينفذ أعمق في المجموع الخضري",
     color: "#22c55e",
     bg: "bg-green-50 border-green-200 text-green-700",
     btnBorder: "border-green-400",
-    efficiency: "ضعيفة",
+    efficiency: "متوسطة",
   },
 ];
 
@@ -262,7 +253,7 @@ export const LightPrism = () => {
                   fill="white" opacity="0.85" stroke="#e2e8f0" strokeWidth="1"
                 />
 
-                <text x="10" y="14" fontSize="6" fill="#64748b">كفاءة التمثيل الضوئي</text>
+                <text x="10" y="14" fontSize="6" fill="#64748b">فاعلية طيفية نسبية</text>
                 <rect x="10" y="18" width="140" height="6" rx="3" fill="#e2e8f0" />
                 <motion.rect
                   x="10" y="18" height="6" rx="3"
@@ -345,7 +336,7 @@ export const LightPrism = () => {
                 )}
               >
                 <div className="text-[10px] font-bold text-slate-500 flex items-center gap-1">
-                  <Zap size={12} className="text-yellow-500" /> PAR فعال
+                  <Zap size={12} className="text-yellow-500" /> فاعلية طيفية نسبية
                 </div>
                 <div
                   className={cn(
@@ -383,23 +374,23 @@ export const LightPrism = () => {
               animate={{ opacity: 1, y: 0 }}
             >
               {effectivePAR > 80 ? (
-                <Alert type="success" title="✅ تمثيل ضوئي ممتاز!">
+                <Alert type="success" title="✅ فاعلية طيفية ممتازة!">
                   {selectedColor.key === "white"
-                    ? `الضوء الأبيض الطبيعي يعطي ${effectivePAR}% كفاءة — أفضل خيار لجميع مراحل النمو. النبات يمتص الأحمر (660nm) والأزرق (450nm) بكفاءة عالية.`
-                    : `الضوء ${selectedColor.label} ${selectedColor.desc}. الكفاءة ${effectivePAR}% — ممتاز! ${selectedColor.key === "red" ? "هذا هو الطول الذي تحتاجه للإزهار والإثمار." : "هذا هو الطول الذي تحتاجه للنمو الخضري وتكوين الأوراق."}`}
+                    ? `الضوء الأبيض (طيف كامل) يعطي فاعلية نسبية ${effectivePAR}%. النبات يمتص الأحمر (660nm) والأزرق (450nm) بكفاءة عالية، وكذلك جزءاً كبيراً من الأخضر.`
+                    : `الضوء ${selectedColor.label}: ${selectedColor.desc}. الفاعلية النسبية ${effectivePAR}%. ${selectedColor.key === "red" ? "الأحمر (660nm) هو الأكثر فاعلية للتمثيل الضوئي؛ والإزهار يعتمد أساساً على الطول النهاري وتركيبة الأحمر/الأحمر البعيد." : "الأزرق (450nm) مهم للنمو الخضري المتوازن وفتح الثغور، ويُستخدم مع الأحمر لطيف متوازن."}`}
                 </Alert>
               ) : effectivePAR > 50 ? (
-                <Alert type="warning" title="🟡 كفاءة مقبولة — يمكن التحسين">
-                  الضوء {selectedColor.label} يعطي {effectivePAR}% كفاءة.
+                <Alert type="warning" title="🟡 فاعلية متوسطة">
+                  الضوء {selectedColor.label} يعطي فاعلية نسبية {effectivePAR}%.
                   {selectedColor.key === "green"
-                    ? " الضوء الأخضر معكوس (النبات لا يمتصه جيداً). استخدم مزيجاً من الأحمر والأزرق للحصول على طيف كامل."
-                    : ` أضف شدة إضاءة أعلى أو استخدم طيفاً كاملاً لزيادة الكفاءة.`}
+                    ? " الأخضر يمتصه النبات بجزء كبير منه (~80%)، لكن فاعليته لكل فوتون أقل من الأحمر والأزرق؛ له ميزة الاختراق الأعمق داخل المجموع الخضري. للحصول على إنتاج أمثل استخدم طيفاً متوازناً (أحمر + أزرق + بقية الطيف)."
+                    : ` أضف شدة إضاءة أعلى أو استخدم طيفاً كاملاً لزيادة الفاعلية.`}
                 </Alert>
               ) : (
-                <Alert type="danger" title="🔴 كفاءة ضعيفة جداً!">
+                <Alert type="danger" title="🔴 فاعلية ضعيفة!">
                   {selectedColor.key === "green"
-                    ? `الضوء الأخضر (550nm) — كفاءة ${effectivePAR}% فقط! النبات يعكس الأخضر (لذلك نراه أخضر) ولا يمتصه في التمثيل الضوئي. استخدم الضوء الأبيض أو الأحمر أو الأزرق بدلاً من ذلك.`
-                    : `شدة الإضاءة منخفضة جداً (${lightIntensity}%) — النبات لا يحصل على طاقة كافية للتمثيل الضوئي. ارفع شدة الإضاءة إلى 80% على الأقل.`}
+                    ? `الضوء الأخضر (550nm) — الفاعلية النسبية ${effectivePAR}% عند هذه الشدة. النبات يمتص معظم الأخضر فعلاً، لكنه أقل فاعلية من الأحمر والأزرق لكل فوتون، فلا تعتمد عليه وحده؛ استخدم طيفاً كاملاً أو مزيجاً من الأحمر والأزرق بشدة كافية.`
+                    : `شدة الإضاءة منخفضة جداً (${lightIntensity}%) — النبات لا يحصل على طاقة كافية للتمثيل الضوئي. ارفع شدة الإضاءة.`}
                 </Alert>
               )}
             </motion.div>
@@ -407,8 +398,10 @@ export const LightPrism = () => {
             {/* تلميح */}
             {selectedColor.key === "white" && (
               <div className="bg-gradient-to-r from-yellow-50 to-amber-50 border border-yellow-200 rounded-xl p-2 text-center text-xs text-amber-700 font-bold">
-                💡 الشمس الطبيعية تمنح طيفاً كاملاً — هذا هو السبب في أن النباتات
-                تنمو أفضل تحت الشمس من أي مصدر صناعي!
+                💡 الشمس مصدر طيف كامل مجاني. لكن الإضاءة الصناعية بطيف كامل
+                (أحمر + أزرق + أخضر وبقية الأطوال) يمكن أن تحقق نتائج مماثلة بل أفضل
+                في البيئات المتحكم بها (الدفيئات المغلقة والزراعة المائية) لأن شدتها
+                ونسبها مضبوطة.
               </div>
             )}
           </div>

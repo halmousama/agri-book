@@ -1,30 +1,46 @@
-import { useState } from "react";
-import {
-  Syringe,
-  ArrowDown,
-  ArrowUp,
-  Gauge,
-  Droplets,
-} from "lucide-react";
+import { useState, useEffect } from "react";
+import { Syringe, ArrowDown, ArrowUp } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 
 export const PressureSyringe = () => {
+  // plunger = نسبة امتلاء المكبس (0 = مدفوع بالكامل/فارغ، 100 = مسحوب بالكامل/ممتلئ)
   const [plunger, setPlunger] = useState(50);
   const [action, setAction] = useState<"idle" | "push" | "pull">("idle");
+  const [pressure, setPressure] = useState(0);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = Number(e.target.value);
-    if (newValue < plunger) setAction("push");
-    else if (newValue > plunger) setAction("pull");
-    else setAction("idle");
+    if (newValue === plunger) return;
+    const delta = newValue - plunger;
+    // مقدار الضغط النسبي أثناء الحركة ∝ مقدار تغيّر الحجم نسبةً إلى الحجم الحالي
+    const base = Math.max(plunger, newValue, 10);
+    const magnitude = Math.min(
+      100,
+      Math.max(1, Math.round((Math.abs(delta) / base) * 200))
+    );
+    setAction(delta > 0 ? "pull" : "push"); // سحب = زيادة الحجم = شفط سلبي
+    setPressure(magnitude);
     setPlunger(newValue);
   };
 
-  const pressureValue = Math.abs(plunger - 50) * 2;
-  const isHighPressure = pressureValue > 70;
+  // عند توقف الحركة يعود الضغط إلى التساوي (السكون)
+  useEffect(() => {
+    if (action === "idle") return;
+    const timer = setTimeout(() => {
+      setAction("idle");
+      setPressure(0);
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [action, plunger]);
+
+  const pressureValue = pressure;
+  const isHighPressure = pressureValue >= 70;
+  const gaugeHalf = (pressureValue / 100) * 90;
+  const gaugeX = action === "pull" ? 130 - gaugeHalf : 130;
+  const gaugeWidth = action === "idle" ? 0 : gaugeHalf;
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-cyan-200 dark:border-cyan-700/30 my-10 font-cairo relative">
@@ -44,7 +60,7 @@ export const PressureSyringe = () => {
                 مختبر الضغط (الحقنة)
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                ضغط السوائل — الشفط والدفع في النبات
+                ضغط السوائل — الشفط والدفع في النبات (مؤشر ضغط نسبي أثناء الحركة)
               </p>
             </div>
           </div>
@@ -63,10 +79,10 @@ export const PressureSyringe = () => {
             transition={{ duration: 1.5, repeat: Infinity }}
           >
             {action === "push"
-              ? "🔴 ضغط إيجابي (+)"
+              ? `🔴 ضغط إيجابي (+${pressureValue}%)`
               : action === "pull"
-                ? "🔵 شفط/خلخلة (-)"
-                : "⚪ سكون"}
+                ? `🔵 شفط/خلخلة (−${pressureValue}%)`
+                : "⚪ سكون — لا فرق ضغط"}
           </motion.div>
         </div>
 
@@ -162,7 +178,7 @@ export const PressureSyringe = () => {
               <rect
                 x="65"
                 y="65"
-                width={Math.max(0, 130 - plunger * 1.3)}
+                width={Math.max(0, plunger * 1.3 - 5)}
                 height="50"
                 rx="3"
                 fill="url(#liquidGrad)"
@@ -170,7 +186,7 @@ export const PressureSyringe = () => {
 
               {/* === Plunger === */}
               <motion.g
-                animate={{ x: 130 - plunger * 1.3 }}
+                animate={{ x: plunger * 1.3 }}
                 transition={{ type: "spring", stiffness: 200, damping: 30 }}
               >
                 {/* Rubber head */}
@@ -287,11 +303,6 @@ export const PressureSyringe = () => {
                   strokeWidth="1"
                 />
                 <motion.rect
-                  x={
-                    plunger > 50
-                      ? 130
-                      : 40 + (plunger / 100) * 180
-                  }
                   y="3"
                   height="10"
                   rx="3"
@@ -302,13 +313,7 @@ export const PressureSyringe = () => {
                         ? "#3b82f6"
                         : "#94a3b8"
                   }
-                  animate={{
-                    width: `${Math.abs(plunger - 50) * 3.6}px`,
-                    x:
-                      plunger > 50
-                        ? 130
-                        : 40 + (plunger / 100) * 180 - Math.abs(plunger - 50) * 3.6,
-                  }}
+                  animate={{ x: gaugeX, width: gaugeWidth }}
                   transition={{ type: "spring", stiffness: 60 }}
                 />
                 <text
@@ -328,7 +333,7 @@ export const PressureSyringe = () => {
           {/* ===== Controls Panel ===== */}
           <div className="flex-1 space-y-3">
             <Slider
-              label="موضع المكبس"
+              label="موضع المكبس (0 = فارغ، 100 = ممتلئ)"
               value={plunger}
               min={0}
               max={100}
@@ -382,28 +387,29 @@ export const PressureSyringe = () => {
               {action === "push" ? (
                 <Alert
                   type="warning"
-                  title={`🔴 ضغط عالي (${pressureValue.toFixed(0)}%)`}
+                  title={`🔴 ضغط إيجابي (+${pressureValue.toFixed(0)}%)`}
                 >
-                  هذا ما تفعله مضخة البئر لدفع الماء في الأنابيب. جذور الشجرة
-                  تمارس ضغطاً إيجابياً (Root Pressure) لحوالي 0.1-0.2 MPa لدفع
-                  العصارة للأعلى في أوائل الربيع. المكبس يضغط السائل بقوة{" "}
-                  {pressureValue.toFixed(0)}% — كلما زاد الدفع، زاد الضغط
-                  الخارج.
+                  دفع المكبس يقلّل الحجم، فيرتفع ضغط الماء فوق الضغط الجوي ويندفع من
+                  الفتحة — كما تفعل المضخة. النبات أيضاً يمارس ضغطاً جذرياً موجباً
+                  (Root Pressure) يقارب 0.1–0.2 MPa لدفع العصارة للأعلى في أوائل الربيع.
+                  مؤشر الضغط ({pressureValue.toFixed(0)}%) نسبي ويتناسب مع مقدار تغيّر
+                  الحجم أثناء الدفع.
                 </Alert>
               ) : action === "pull" ? (
                 <Alert
                   type="info"
-                  title={`🔵 ضغط سالب (${pressureValue.toFixed(0)}%) — شفط`}
+                  title={`🔵 ضغط سالب/شفط (−${pressureValue.toFixed(0)}%)`}
                 >
-                  هذا ما تفعله أوراق الشجر لسحب الماء من الجذور. النتح (Transpiration)
-                  يخلق ضغطاً سالباً يصل إلى -2 MPa — أقوى من مضخة شفط صناعية!
-                  المكبس يسحب بقوة {pressureValue.toFixed(0)}%، وهذا هو السر
-                  وراء صعود الماء لأعلى الشجرة.
+                  سحب المكبس يزيد الحجم فينخفض الضغط تحت الضغط الجوي، فيندفع الماء إلى
+                  الداخل — كما في المصاصة. أوراق الشجر تنتح فتخلق شداً (ضغطاً سالباً)
+                  في عمود الماء المتصل قد يبلغ عدة ميجاباسكال (حتى نحو −2 MPa)، وهذا
+                  المحرك الأساسي لصعود الماء في الشجرة مع مساهمة ضغط الجذور.
                 </Alert>
               ) : (
-                <Alert type="info" title="⚪ توازن — لا حركة">
-                  المكبس في وضع السكون عند {plunger.toFixed(0)}%. الضغط داخل
-                  وخارج الحقنة متساوٍ. في هذه الحالة لا توجد حركة للماء.
+                <Alert type="info" title="⚪ سكون — لا حركة للماء">
+                  المكبس ثابت عند {plunger.toFixed(0)}%. عند توقف الحركة يتساوى ضغط
+                  داخل الحقنة مع الخارج تقريباً، فلا توجد حركة للماء. الضغط يتولد
+                  أثناء الدفع أو السحب فقط؛ والماء شبه غير قابل للانضغاط.
                 </Alert>
               )}
             </motion.div>

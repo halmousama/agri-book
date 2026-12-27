@@ -4,12 +4,8 @@ import {
   Snowflake,
   Home,
   Sun,
-  AlertTriangle,
-  CheckCircle,
-  RotateCcw,
   Play,
   Pause,
-  Wind,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
@@ -18,17 +14,29 @@ import { Alert } from "../components/ui/Alert";
 
 type InsulationType = "single" | "double" | "triple";
 
+// قانون نيوتن للتبريد: dT/dt = −k (T_in − T_out) بالدقيقة.
+// k: ثابت الفقد الحراري لكل نوع عزل، والتكامل الأسي: T(t) = T_out + (T₀ − T_out)·e^(−k t)
+const LOSS_RATES: Record<InsulationType, number> = {
+  single: 0.12,
+  double: 0.05,
+  triple: 0.02,
+};
+const STEP_MINUTES = 1; // كل نبضة (150 مللي ثانية) = دقيقة محاكاة واحدة
+
+// نجوم ثابتة المواضع (تولَّد مرة واحدة عند تحميل الوحدة)
+const STARS = Array.from({ length: 15 }, () => ({
+  cx: 15 + Math.random() * 230,
+  cy: 10 + Math.random() * 60,
+  duration: 1.5 + Math.random() * 2,
+  delay: Math.random() * 2,
+}));
+
 export const HeatExchange = () => {
   const [insulation, setInsulation] = useState<InsulationType>("single");
   const [insideTemp, setInsideTemp] = useState(25);
   const [outsideTemp, setOutsideTemp] = useState(5);
   const [isRunning, setIsRunning] = useState(true);
-
-  const lossRates = {
-    single: 0.45,
-    double: 0.15,
-    triple: 0.05,
-  };
+  const [simMinutes, setSimMinutes] = useState(0);
 
   const insulLabels = {
     single: { name: "بلاستيك مفرد", color: "text-red-600", bg: "bg-red-50 border-red-200", val: "منخفض" },
@@ -36,37 +44,53 @@ export const HeatExchange = () => {
     triple: { name: "مزدوج + عازل حراري", color: "text-emerald-600", bg: "bg-emerald-50 border-emerald-200", val: "عالي" },
   };
 
-  const lossRate = lossRates[insulation];
-  const tempDiff = insideTemp - outsideTemp;
+  const lossRate = LOSS_RATES[insulation];
+  const tempDiff = Math.max(0, insideTemp - outsideTemp);
+  // معدل الفقد اللحظي (°م/دقيقة) = k × فرق الحرارة (قانون نيوتن)
   const heatLossRate = tempDiff * lossRate;
 
   useEffect(() => {
     if (!isRunning) return;
     const timer = setInterval(() => {
-      setInsideTemp((prev) => {
-        if (prev <= outsideTemp) return outsideTemp;
-        return Math.max(outsideTemp, +(prev - lossRate * 0.3).toFixed(2));
-      });
+      setInsideTemp((prev) =>
+        +(
+          outsideTemp +
+          (prev - outsideTemp) * Math.exp(-lossRate * STEP_MINUTES)
+        ).toFixed(3)
+      );
+      setSimMinutes((m) => m + STEP_MINUTES);
     }, 150);
     return () => clearInterval(timer);
-  }, [insulation, outsideTemp, isRunning]);
+  }, [outsideTemp, isRunning, lossRate]);
 
   const reset = useCallback(() => {
     setInsideTemp(25);
+    setSimMinutes(0);
     setIsRunning(true);
   }, []);
 
-  const isFrozen = insideTemp <= outsideTemp + 1;
+  // التجمد عند 0°م (لا عند حرارة الخارج)
+  const isFrozen = insideTemp <= 0;
+  const isEquilibrium = !isFrozen && tempDiff < 0.3;
   const isWarm = insideTemp > 15;
   const isCool = insideTemp > 10 && insideTemp <= 15;
   const isCold = insideTemp <= 10 && !isFrozen;
 
   const houseColor = isFrozen ? "#3b82f6" : isCold ? "#f59e0b" : "#ef4444";
-  const houseOpacity = isFrozen ? 0.5 : 0.3;
 
-  const timeToFreeze = isFrozen
-    ? 0
-    : Math.round((insideTemp - outsideTemp) / (lossRate * 1));
+  // زمن بلوغ 0°م من نفس معادلة نيوتن: t = (1/k)·ln((T_in − T_out)/(−T_out))، ويتعذر إن كان الخارج ≥ 0°م
+  const timeToFreezeMinutes: number | null =
+    insideTemp <= 0
+      ? 0
+      : outsideTemp < 0
+        ? Math.log((insideTemp - outsideTemp) / -outsideTemp) / lossRate
+        : null;
+
+  const formatDuration = (minutes: number) =>
+    minutes < 60
+      ? `${Math.max(1, Math.round(minutes))} دقيقة`
+      : `${(minutes / 60).toFixed(1)} ساعة`;
+
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-blue-200 dark:border-blue-700/30 my-10 font-cairo relative">
@@ -81,7 +105,7 @@ export const HeatExchange = () => {
                 مختبر الحرارة — الدفيئة ليلاً
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                قانون نيوتن للتبريد: الحرارة تبحث عن مخرج
+                قانون نيوتن للتبريد: معدل الفقد ∝ فرق الحرارة (dT/dt = −k·ΔT)
               </p>
             </div>
           </div>
@@ -100,8 +124,10 @@ export const HeatExchange = () => {
             {isFrozen ? (
               <>
                 <Snowflake size={12} />
-                متجمدة!
+                متجمدة (≤ 0°م)!
               </>
+            ) : isEquilibrium ? (
+              "⚖ تكافؤ حراري مع الخارج"
             ) : isWarm ? (
               "✅ دافئة"
             ) : (
@@ -135,18 +161,18 @@ export const HeatExchange = () => {
               <rect width="260" height="320" fill="url(#nightSky)" rx="12" />
 
               {/* نجوم */}
-              {Array.from({ length: 15 }).map((_, i) => (
+              {STARS.map((star, i) => (
                 <motion.circle
                   key={`star-${i}`}
-                  cx={15 + Math.random() * 230}
-                  cy={10 + Math.random() * 60}
+                  cx={star.cx}
+                  cy={star.cy}
                   r="1"
                   fill="white"
                   animate={{ opacity: [0.2, 0.8, 0.2] }}
                   transition={{
-                    duration: 1.5 + Math.random() * 2,
+                    duration: star.duration,
                     repeat: Infinity,
-                    delay: Math.random() * 2,
+                    delay: star.delay,
                   }}
                 />
               ))}
@@ -286,7 +312,7 @@ export const HeatExchange = () => {
                 <motion.rect
                   x="10" y="18" height="6" rx="3"
                   fill={isWarm ? "#ef4444" : isCool ? "#f59e0b" : "#3b82f6"}
-                  animate={{ width: `${((insideTemp - outsideTemp) / 25) * 100}px` }}
+                  animate={{ width: `${Math.min(100, Math.max(0, (tempDiff / 30) * 100))}px` }}
                   transition={{ type: "spring", stiffness: 60 }}
                 />
                 <text
@@ -301,14 +327,14 @@ export const HeatExchange = () => {
                 <rect x="130" y="18" width="100" height="6" rx="3" fill="#e2e8f0" />
                 <motion.rect
                   x="130" y="18" height="6" rx="3"
-                  fill={heatLossRate > 5 ? "#ef4444" : heatLossRate > 2 ? "#f59e0b" : "#22c55e"}
-                  animate={{ width: `${Math.min(100, heatLossRate * 8)}px` }}
+                  fill={heatLossRate > 1.5 ? "#ef4444" : heatLossRate > 0.5 ? "#f59e0b" : "#22c55e"}
+                  animate={{ width: `${Math.min(100, heatLossRate * 40)}px` }}
                   transition={{ type: "spring", stiffness: 60 }}
                 />
                 <text
-                  x="235" y="22" fontSize="5" fontFamily="monospace" fill="#1e293b"
+                  x="240" y="22" fontSize="5" fontFamily="monospace" fill="#1e293b" textAnchor="end"
                 >
-                  {heatLossRate.toFixed(1)}°/ث
+                  {heatLossRate.toFixed(2)}°م/د
                 </text>
 
                 <text x="10" y="42" fontSize="6" fill="#64748b">
@@ -328,7 +354,11 @@ export const HeatExchange = () => {
                   x="220" y="49" fontSize="7" fontFamily="monospace" fill="#1e293b"
                   fontWeight="bold"
                 >
-                  {isFrozen ? "❄" : `~${timeToFreeze}ث`}
+                  {isFrozen
+                    ? "❄"
+                    : timeToFreezeMinutes === null
+                      ? "لا يتجمد (الخارج ≥ 0°م)"
+                      : `~${formatDuration(timeToFreezeMinutes)}`}
                 </text>
               </g>
             </svg>
@@ -416,14 +446,14 @@ export const HeatExchange = () => {
               <div
                 className={cn(
                   "rounded-lg p-3 border",
-                  heatLossRate > 5
+                  heatLossRate > 1.5
                     ? "bg-red-50 border-red-200"
                     : "bg-emerald-50 border-emerald-200"
                 )}
               >
-                <div className="text-[9px] font-bold text-slate-500">فقدان</div>
+                <div className="text-[9px] font-bold text-slate-500">الفقد الآن (°م/د)</div>
                 <div className="text-lg font-black font-mono text-amber-600">
-                  {heatLossRate.toFixed(1)}
+                  {heatLossRate.toFixed(2)}
                 </div>
               </div>
               <div
@@ -441,6 +471,10 @@ export const HeatExchange = () => {
               </div>
             </div>
 
+            <div className="text-[10px] font-bold text-slate-500 px-1">
+              الزمن المحاكى المنقضي: {simMinutes} دقيقة (كل نبضة = دقيقة محاكاة)
+            </div>
+
             {/* التشخيص */}
             <motion.div
               key={`heat-${insulation}-${insideTemp.toFixed(1)}`}
@@ -448,33 +482,55 @@ export const HeatExchange = () => {
               animate={{ opacity: 1, y: 0 }}
             >
               {isFrozen ? (
-                <Alert type="danger" title="🧊 الدفيئة تجمدت!">
-                  الحرارة الداخلية وصلت إلى درجة حرارة الخارج ({insideTemp.toFixed(1)}°C).
-                  العزل "{insulLabels[insulation].name}" لم يكن كافياً لليلة شديدة البرودة.
-                  الحل: استخدم غطاء مزدوج + عازل حراري أو أضف مصدر تدفئة (سخان هواء).
+                <Alert type="danger" title="🧊 الدفيئة تجمدت (≤ 0°م)!">
+                  الحرارة الداخلية بلغت {insideTemp.toFixed(1)}°م — أي 0°م أو دونها، وهنا
+                  يبدأ تجمد الماء داخل أنسجة النبات. العزل "{insulLabels[insulation].name}"
+                  لم يكن كافياً لليلة الخارج فيها {outsideTemp}°م. الحل: غطاء مزدوج + عازل
+                  حراري أو مصدر تدفئة (سخان هواء)، مع الانتباه إلى أن الري وحده ليس بديلاً
+                  عن التغطية في الصقيع الشديد.
                 </Alert>
-              ) : heatLossRate > 5 ? (
+              ) : isEquilibrium ? (
+                <Alert type="info" title="⚖ تكافؤ حراري — الحرارة الداخلية تقارب الخارج">
+                  الدفيئة تبادلت الحرارة حتى قاربت حرارة الخارج ({outsideTemp}°م): الحرارة
+                  الداخلية {insideTemp.toFixed(1)}°م. عند هذا الحد يتوقف الفقد الصافي.
+                  {outsideTemp >= 0
+                    ? " الخارج فوق 0°م، لذا لا يتجمد الماء عند هذه الحرارة."
+                    : " الخارج تحت 0°م، لذا استمرار البرودة سيحافظ على خطر الصقيع."}
+                </Alert>
+              ) : heatLossRate > 1.5 ? (
                 <Alert type="warning" title="⚠ فقدان حرارة سريع!">
-                  الدفيئة تفقد {heatLossRate.toFixed(1)}°C كل دقيقة! عند هذا
-                  المعدل، ستتجمد خلال {timeToFreeze} ثانية. العزل الحالي
-                  "{insulLabels[insulation].name}" غير كافٍ. غيّر إلى عزل
-                  مزدوج أو ثلاثي.
+                  الدفيئة تفقد الآن {heatLossRate.toFixed(2)}°م/دقيقة (= k {lossRate}/دقيقة × فرق {tempDiff.toFixed(1)}°م).
+                  المعدل يتناقص تدريجياً مع اقتراب الداخل من الخارج (قانون نيوتن)، لا خطياً.
+                  {timeToFreezeMinutes !== null
+                    ? ` عند ثبات الخارج ${outsideTemp}°م تصل الحرارة إلى 0°م خلال نحو ${formatDuration(timeToFreezeMinutes)}.`
+                    : " الخارج أعلى من 0°م، لذا لا يتجمد الماء."}
+                  العزل الحالي "{insulLabels[insulation].name}" غير كافٍ — غيّر إلى عزل مزدوج أو ثلاثي.
                 </Alert>
-              ) : heatLossRate > 2 ? (
+              ) : heatLossRate > 0.5 ? (
                 <Alert type="info" title="ℹ فقدان حرارة متوسط">
-                  العزل "{insulLabels[insulation].name}" يحمي الدفيئة ولكن
-                  الحرارة تهرب بمعدل {heatLossRate.toFixed(1)}°C/دقيقة. لديك
-                  حوالي {timeToFreeze} ثانية قبل التجمد. يمكن تحسين العزل.
+                  العزل "{insulLabels[insulation].name}" يحمي الدفيئة جزئياً: الفقد الآن
+                  {heatLossRate.toFixed(2)}°م/دقيقة ويبطؤ تدريجياً.
+                  {timeToFreezeMinutes !== null
+                    ? ` الزمن المتوقع لبلوغ 0°م نحو ${formatDuration(timeToFreezeMinutes)} إن بقي الخارج ${outsideTemp}°م.`
+                    : " الخارج ≥ 0°م فلا تجمد متوقع."}
+                  يمكن تحسين العزل.
                 </Alert>
               ) : (
-                <Alert type="success" title="✅ عزل ممتاز!">
-                  الدفيئة محكمة العزل! فقدان الحرارة {heatLossRate.toFixed(1)}°C/دقيقة فقط.
-                  درجة الحرارة الداخلية {insideTemp.toFixed(1)}°C مستقرة. العزل
-                  "{insulLabels[insulation].name}" يحمي المحاصيل من الصقيع
-                  بكفاءة عالية.
+                <Alert type="success" title="✅ عزل جيد">
+                  الفقد الحراري الآن {heatLossRate.toFixed(2)}°م/دقيقة فقط (وهو يتناقص تدريجياً
+                  مع فرق الحرارة). العزل "{insulLabels[insulation].name}" يبطئ الهبوط
+                  {timeToFreezeMinutes !== null
+                    ? `، ويؤخر بلوغ 0°م إلى نحو ${formatDuration(timeToFreezeMinutes)}.`
+                    : "."}
+                  لا يزال مصدر تدفئة احتياطي مفيداً في الصقيع الشديد.
                 </Alert>
               )}
             </motion.div>
+
+            <div className="bg-slate-50 dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400 text-center">
+              💡 قانون نيوتن للتبريد: dT/dt = −k(T − T_out)؛ يبرد الداخل بسرعة أولاً ثم يبطؤ
+              حتى يقارب حرارة الخارج. ثوابت الفقد k: مفرد {LOSS_RATES.single}، مزدوج {LOSS_RATES.double}، ثلاثي {LOSS_RATES.triple} لكل دقيقة.
+            </div>
 
             {/* تلميح */}
             {insulation === "triple" && isWarm && (

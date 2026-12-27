@@ -1,22 +1,25 @@
 import { useState } from "react";
-import { Thermometer, CloudFog, Droplets, AlertTriangle, CheckCircle, Wind } from "lucide-react";
+import { CloudFog, Droplets } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 
 export const StateChange = () => {
-  const [heat, setHeat] = useState(20); // 0 (frozen) -> 100 (boiling)
+  const [heat, setHeat] = useState(20); // 0°C -> 100°C (عند الضغط الجوي القياسي)
 
-  // عدد الجزيئات المتطايرة (البخار) يعتمد على الحرارة
-  const steamCount = Math.floor((heat / 100) * 20);
+  // عدد الجزيئات المتطايرة (البخار) يزداد مع الحرارة
+  const steamCount = heat > 0 ? Math.floor((heat / 100) * 20) : 0;
 
   // لون الماء (أزرق بارد -> أحمر ساخن)
-  const waterColor = heat > 80 ? "#ef4444" : (heat > 50 ? "#f59e0b" : "#3b82f6");
+  const waterColor = heat >= 100 ? "#ef4444" : (heat >= 50 ? "#f59e0b" : "#3b82f6");
 
-  const isFrozen = heat < 10;
-  const isBoiling = heat > 80;
-  const isEvaporating = heat >= 30 && heat <= 80;
+  // الماء النقي عند الضغط الجوي القياسي: يتجمد/ينصهر عند 0°م ويغلي عند 100°م
+  const isFrozen = heat <= 0;
+  const isBoiling = heat >= 100;
+  const isEvaporating = heat > 0 && heat < 100; // التبخر يحدث في كل درجات الحرارة السائلة
+  const isActiveEvaporation = isEvaporating && heat >= 30;
+  const showCondensation = heat >= 30;
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-cyan-200 dark:border-cyan-700/30 my-10 font-cairo relative">
@@ -48,7 +51,13 @@ export const StateChange = () => {
             animate={isBoiling ? { scale: [1, 1.03, 1] } : {}}
             transition={{ duration: 1.5, repeat: Infinity }}
           >
-            {isFrozen ? "❄ متجمد (صلب)" : isBoiling ? "♨ غاز (بخار)" : isEvaporating ? "💧 تبخر نشط" : "🌊 سائل (بارد)"}
+            {isFrozen
+              ? "❄ متجمد (صلب)"
+              : isBoiling
+                ? "♨ غليان (بخار)"
+                : isActiveEvaporation
+                  ? "💧 تبخر نشط"
+                  : "🌊 سائل — تبخر بطيء"}
           </motion.div>
         </div>
 
@@ -74,7 +83,7 @@ export const StateChange = () => {
 
               {/* قطرات التكثف على السقف */}
               <AnimatePresence>
-                {heat > 60 && (
+                {showCondensation && (
                   <g>
                     {[40, 80, 120, 160].map((x, i) => (
                       <motion.g key={`drop-${i}`}>
@@ -93,41 +102,57 @@ export const StateChange = () => {
 
               {/* بخار الماء (جزيئات متحركة) */}
               <AnimatePresence>
-                {Array.from({ length: steamCount }).map((_, i) => (
-                  <motion.circle
-                    key={`steam-${i}`}
-                    r="4"
-                    fill="white"
-                    opacity="0.5"
-                    filter="url(#steamBlur)"
-                    initial={{ x: 40 + Math.random() * 120, y: 200, opacity: 0.4 }}
-                    animate={{
-                      y: [200, 60 + Math.random() * 40],
-                      x: 40 + Math.random() * 120,
-                      opacity: [0.5, 0],
-                    }}
-                    transition={{
-                      duration: 2 + Math.random() * 2,
-                      repeat: Infinity,
-                      delay: Math.random() * 2,
-                      ease: "easeOut",
-                    }}
-                  />
-                ))}
+                {Array.from({ length: steamCount }).map((_, i) => {
+                  const x = 40 + ((i * 53) % 120);
+                  const riseTo = 60 + ((i * 29) % 40);
+                  return (
+                    <motion.circle
+                      key={`steam-${i}`}
+                      r="4"
+                      fill="white"
+                      opacity="0.5"
+                      filter="url(#steamBlur)"
+                      initial={{ x, y: 200, opacity: 0.4 }}
+                      animate={{
+                        y: [200, riseTo],
+                        x,
+                        opacity: [0.5, 0],
+                      }}
+                      transition={{
+                        duration: 2 + (i % 5) * 0.4,
+                        repeat: Infinity,
+                        delay: (i % 4) * 0.5,
+                        ease: "easeOut",
+                      }}
+                    />
+                  );
+                })}
               </AnimatePresence>
 
-              {/* الماء السائل (القاع) */}
-              <motion.rect
-                x="30"
-                y={200}
-                width="140"
-                height={80}
-                rx="6"
-                fill="url(#waterGradState)"
-                animate={{ fill: waterColor }}
-                transition={{ duration: 0.5 }}
-              />
-              <text x="100" y={240} textAnchor="middle" fontSize="10" fill="white" fontWeight="bold" opacity="0.8">ماء سائل</text>
+              {/* الماء السائل أو الجليد (القاع) */}
+              {isFrozen ? (
+                <g>
+                  <rect x="34" y="196" width="132" height="78" rx="6" fill="#bae6fd" stroke="#7dd3fc" strokeWidth="2" />
+                  <path d="M50,215 L70,205 L90,215 L110,205 L130,215 L150,205" stroke="#e0f2fe" strokeWidth="2" fill="none" />
+                  <text x="100" y="240" textAnchor="middle" fontSize="10" fill="#0369a1" fontWeight="bold">جليد صلب</text>
+                </g>
+              ) : (
+                <>
+                  <motion.rect
+                    x="30"
+                    y={200}
+                    width="140"
+                    height={80}
+                    rx="6"
+                    fill="url(#waterGradState)"
+                    animate={{ fill: waterColor }}
+                    transition={{ duration: 0.5 }}
+                  />
+                  <text x="100" y={240} textAnchor="middle" fontSize="10" fill="white" fontWeight="bold" opacity="0.8">
+                    {isBoiling ? "بخار (غاز) — غليان" : "ماء سائل"}
+                  </text>
+                </>
+              )}
 
               {/* فقاعات الغليان */}
               <AnimatePresence>
@@ -177,7 +202,7 @@ export const StateChange = () => {
                 <rect x="0" y="0" width="180" height="6" rx="3" fill="#e2e8f0" />
                 <motion.rect
                   x="0" y="0" height="6" rx="3"
-                  fill={isBoiling ? "#ef4444" : isEvaporating ? "#f59e0b" : "#3b82f6"}
+                  fill={isBoiling ? "#ef4444" : isActiveEvaporation ? "#f59e0b" : "#3b82f6"}
                   animate={{ width: `${heat}%` }}
                   transition={{ type: "spring", stiffness: 60 }}
                 />
@@ -194,14 +219,14 @@ export const StateChange = () => {
               min={0}
               max={100}
               unit="°C"
-              color={heat > 80 ? "rose" : heat > 50 ? "amber" : "blue"}
+              color={heat >= 100 ? "rose" : heat >= 50 ? "amber" : "blue"}
               onChange={(e) => setHeat(Number(e.target.value))}
             />
 
             <div className="flex justify-between text-[10px] text-slate-400 font-medium -mt-2 px-1">
-              <span className="text-blue-500">❄ متجمد</span>
-              <span className="text-amber-500">☀ تبخر</span>
-              <span className="text-red-500">♨ غليان</span>
+              <span className="text-blue-500">❄ 0°م تجمد</span>
+              <span className="text-amber-500">☀ تبخر بينهما</span>
+              <span className="text-red-500">♨ 100°م غليان</span>
             </div>
 
             {/* التشخيص */}
@@ -210,32 +235,44 @@ export const StateChange = () => {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
             >
-              {isBoiling ? (
-                <Alert type="danger" title="♨ غليان — تحول سريع إلى بخار!">
-                  الحرارة {heat}°C. جزيئات الماء تكتسب طاقة هائلة وتتحرر كبخار متصاعد.
-                  في الدفيئة الزراعية، هذا يعني فقدان سريع للمياه. التكثف على السقف يعيد الماء
-                  عندما يبرد. رطوبة الجو ترتفع بشدة — احذر الأمراض الفطرية.
+              {isFrozen ? (
+                <Alert type="info" title="❄ تجمد — ماء صلب (جليد)">
+                  الحرارة {heat}°م: الماء في حالة صلبة. عند الضغط الجوي القياسي يتجمد الماء
+                  النقي عند 0°م، وتثبت الحرارة أثناء التجمد/الانصهار رغم سحب الطاقة
+                  (حرارة كامنة). في المزرعة، الصقيع يضر الأنسجة الرطبة ويجب تغطية المحاصيل
+                  أو ري التربة قبل الليلة الباردة.
                 </Alert>
-              ) : isEvaporating ? (
+              ) : isBoiling ? (
+                <Alert type="danger" title="♨ غليان — تحول سريع إلى بخار!">
+                  الحرارة {heat}°م (100°م عند الضغط الجوي القياسي). جزيئات الماء تكتسب طاقة
+                  كافية لكسر الروابط وتتحرر كبخار متصاعد، وتثبت الحرارة عند 100°م أثناء
+                  الغليان (حرارة كامنة). في الدفيئة، هذا يعني فقداناً سريعاً للمياه ورطوبة
+                  عالية — احذر الأمراض الفطرية.
+                </Alert>
+              ) : isActiveEvaporation ? (
                 <Alert type="warning" title="💧 تبخر نشط — دورة الماء">
-                  الحرارة {heat}°C تدعم التبخر المنتظم. جزيئات الماء تكتسب طاقة وتصعد كبخار.
-                  هذا هو النطاق المثالي للنتح في النباتات — الثغور مفتوحة والسحب مستمر.
-                  عندما يلامس البخار السقف البارد، يتكثف على شكل قطرات ندى.
+                  الحرارة {heat}°م تدعم تبخراً سريعاً (دون الغليان). جزيئات الماء تكتسب
+                  طاقة وتصعد كبخار. هذا نطاق مناسب للنتح في النباتات — الثغور مفتوحة والسحب
+                  مستمر. عندما يلامس البخار السقف البارد، يتكثف قطرات ندى.
                 </Alert>
               ) : (
-                <Alert type="info" title="🌊 ماء سائل بارد — نشاط منخفض">
-                  الحرارة {heat}°C. جزيئات الماء هادئة ومتماسكة. لا يحدث تبخر تقريباً.
-                  إذا كان الجو مشبعاً بالرطوبة، قد يتكون الندى صباحاً على الأوراق.
-                  النباتات في هذه الحالة تمتص الماء لكن النتح ضعيف جداً.
+                <Alert type="info" title="🌊 ماء سائل بارد — تبخر بطيء">
+                  الحرارة {heat}°م. الماء سائل فوق 0°م وتحت 100°م. التبخر يحدث في كل درجات
+                  الحرارة، لكنه أبطأ في البرد (جزيئات أقل طاقة). عند 0°م فقط يتجمد الماء،
+                  وعند 100°م يغلي. في الجو البارد قد يتكون الندى صباحاً على الأوراق.
                 </Alert>
               )}
             </motion.div>
 
             <div className="p-4 rounded-xl border text-sm bg-white shadow-sm text-slate-600">
               <p className="font-bold mb-1">💡 لاحظ:</p>
-              <p>عندما يسخن الماء، يكتسب طاقة ويتحول لغاز خفي (بخار) ويطير للأعلى.
-              عندما يلامس السطح البارد (السقف)، يفقد طاقته ويعود ماءً (قطرات).
-              هذا هو سر الندى والمطر.</p>
+              <p>عندما يسخن الماء، يكتسب طاقة ويتبخر تدريجياً، وعند 100°م يغلي ويتحول
+              لغاز خفي (بخار) ويطير للأعلى. عندما يلامس السطح البارد (السقف)، يفقد طاقته
+              ويعود ماءً (قطرات). هذا هو سر الندى والمطر. درجتا 0°م و100°م مرتبطتان
+              بالضغط الجوي القياسي؛ وفي المرتفعات يغلي الماء عند أقل من 100°م.</p>
+              <p className="mt-2">عند 0°م (الانصهار/التجمد) وعند 100°م (الغليان/التكاثف) تثبت
+              الحرارة رغم استمرار إضافة الطاقة؛ لأن الطاقة تُستهلك في تغيير الحالة (حرارة كامنة)
+              لا في رفع الحرارة.</p>
             </div>
           </div>
         </div>

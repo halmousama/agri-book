@@ -1,30 +1,30 @@
 import { useState } from "react";
-import {
-  FlaskConical,
-  Droplets,
-  AlertOctagon,
-  CheckCircle2,
-  Scale,
-} from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Scale } from "lucide-react";
+import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 
 export const RatioBlender = () => {
+  // الافتراضيات تطابق مثال الفصل: 200 مل لكل 100 لتر، خزان 15 لتراً ⇒ 30 مل
   const [recDose, setRecDose] = useState(200);
   const [recWater, setRecWater] = useState(100);
-  const [actualTank, setActualTank] = useState(16);
-  const [userDose, setUserDose] = useState(32);
+  const [actualTank, setActualTank] = useState(15);
+  const [userDose, setUserDose] = useState(30);
 
   const requiredDose = (recDose * actualTank) / recWater;
+  // هامش القبول: فرق مطلق أقل من 2 مل عن الجرعة المطلوبة (وليس 2%)
+  const toleranceMl = 2;
+  const diffMl = userDose - requiredDose;
+  const isCorrect = Math.abs(diffMl) < toleranceMl;
+  const isOverdose = diffMl >= toleranceMl;
+  const isUnderdose = diffMl <= -toleranceMl;
 
-  const isCorrect = Math.abs(userDose - requiredDose) < 2;
-  const isOverdose = userDose > requiredDose + 2;
-  const isUnderdose = userDose < requiredDose - 2;
+  // مدى منزلق الجرعة يتسع ديناميكياً حتى تبقى الجرعة المطلوبة قابلة للوصول
+  const maxUserDose = Math.max(200, Math.ceil(requiredDose * 1.5));
 
   const diffPercent = requiredDose > 0
-    ? Math.abs((userDose - requiredDose) / requiredDose) * 100
+    ? Math.abs(diffMl / requiredDose) * 100
     : 0;
 
   const statusColor = isCorrect
@@ -196,7 +196,7 @@ export const RatioBlender = () => {
                   fontSize="6"
                   fill="#64748b"
                 >
-                  دواء
+                  مبيد
                 </text>
               </g>
 
@@ -292,9 +292,9 @@ export const RatioBlender = () => {
                 {/* Your dose */}
                 <rect
                   x="55"
-                  y={50 - Math.min(40, (userDose / 5) * 0.8)}
+                  y={50 - Math.max(4, Math.min(40, (userDose / maxUserDose) * 40))}
                   width="30"
-                  height={Math.min(40, (userDose / 5) * 0.8)}
+                  height={Math.max(4, Math.min(40, (userDose / maxUserDose) * 40))}
                   rx="3"
                   fill={
                     isCorrect
@@ -315,7 +315,7 @@ export const RatioBlender = () => {
                 />
                 <text
                   x="70"
-                  y={50 - Math.min(40, (userDose / 5) * 0.8) - 5}
+                  y={50 - Math.max(4, Math.min(40, (userDose / maxUserDose) * 40)) - 5}
                   textAnchor="middle"
                   fontSize="7"
                   fill={
@@ -383,7 +383,7 @@ export const RatioBlender = () => {
                         : "#f59e0b"
                   }
                   animate={{
-                    width: `${Math.min(120, (requiredDose / 200) * 120)}px`,
+                    width: `${Math.min(120, (requiredDose / maxUserDose) * 120)}px`,
                   }}
                   transition={{ type: "spring", stiffness: 60 }}
                 />
@@ -413,11 +413,12 @@ export const RatioBlender = () => {
                   <input
                     type="number"
                     value={recDose}
-                    onChange={(e) => setRecDose(Number(e.target.value))}
+                    min={1}
+                    onChange={(e) => setRecDose(Math.max(1, Number(e.target.value) || 1))}
                     className="w-16 p-1.5 text-center rounded-lg border font-mono font-bold text-rose-600 text-sm"
                   />
                   <span className="block text-[9px] mt-0.5 font-bold text-slate-500">
-                    ملل (دواء)
+                    مل (mL) مبيد
                   </span>
                 </div>
                 <span className="font-bold text-slate-400 text-xs">لكل</span>
@@ -425,7 +426,8 @@ export const RatioBlender = () => {
                   <input
                     type="number"
                     value={recWater}
-                    onChange={(e) => setRecWater(Number(e.target.value))}
+                    min={1}
+                    onChange={(e) => setRecWater(Math.max(1, Number(e.target.value) || 1))}
                     className="w-16 p-1.5 text-center rounded-lg border font-mono font-bold text-blue-600 text-sm"
                   />
                   <span className="block text-[9px] mt-0.5 font-bold text-slate-500">
@@ -448,7 +450,7 @@ export const RatioBlender = () => {
               label="الجرعة التي ستضعها"
               value={userDose}
               min={0}
-              max={200}
+              max={maxUserDose}
               unit="ml"
               color={isOverdose ? "rose" : isUnderdose ? "amber" : "emerald"}
               onChange={(e) => setUserDose(Number(e.target.value))}
@@ -513,28 +515,30 @@ export const RatioBlender = () => {
                   title="✅ جرعة هندسية دقيقة!"
                 >
                   التركيز مطابق تماماً لتوصية المصنع. الجرعة الصحيحة هي{" "}
-                  {requiredDose.toFixed(1)} ملل لخزان {actualTank}L. ستقضي على
-                  الآفة دون الإضرار بالنبات أو إهدار المال. نسبة الخطأ أقل من
-                  2%.
+                  {requiredDose.toFixed(1)} مل لخزان {actualTank} لتر. ستقضي على
+                  الآفة دون الإضرار بالنبات أو إهدار المال. الفرق أقل من {toleranceMl} مل
+                  عن الجرعة المطلوبة (هامش قبول ±{toleranceMl} مل).
                 </Alert>
               ) : isOverdose ? (
                 <Alert
                   type="danger"
                   title={`🔴 خطر: تسمم واحتراق! (زيادة ${diffPercent.toFixed(0)}%)`}
                 >
-                  أنت تضع سموم أكثر من اللازم! الجرعة المطلوبة هي{" "}
-                  {requiredDose.toFixed(1)} ملل فقط. الزيادة ستحرق أوراق النبات
-                  وتترك متبقيات كيميائية سامة في الثمار. هذا خطر على المستهلك
-                  والبيئة.
+                  أنت تضع مبيداً أكثر من اللازم! الجرعة المطلوبة هي{" "}
+                  {requiredDose.toFixed(1)} مل فقط. الزيادة ستحرق أوراق النبات
+                  وتترك متبقيات كيميائية سامة في الثمار (قد تتجاوز حدود MRLs).
+                  هذا خطر على المستهلك والبيئة.
                 </Alert>
               ) : (
                 <Alert
                   type="warning"
                   title={`🟡 تنبيه: جرعة ضعيفة (نقص ${diffPercent.toFixed(0)}%)`}
                 >
-                  المبيد سيكون مخففاً جداً (مثل الماء). الجرعة المطلوبة هي{" "}
-                  {requiredDose.toFixed(1)} ملل. الآفة لن تموت، بل ستكتسب مناعة
-                  ضد المبيد في المرة القادمة! ضع الجرعة الصحيحة تماماً.
+                  المبيد سيكون مخففاً أكثر من اللازم. الجرعة المطلوبة هي{" "}
+                  {requiredDose.toFixed(1)} مل. الجرعة تحت القاتلة لا تقضي على الآفة،
+                  وتكرارها قد ينتقي أفراداً أكثر تحمّلاً على المدى الطويل (مقاومة)،
+                  بينما تحتاج الجرعة الزائدة إلى حذر شديد. استخدم الجرعة الموصى بها
+                  وبدّل آليات العمل عند الحاجة.
                 </Alert>
               )}
             </motion.div>

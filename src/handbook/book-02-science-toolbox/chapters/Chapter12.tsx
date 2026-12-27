@@ -41,8 +41,9 @@ export default function Chapter12() {
             </h3>
                     <p className="text-sm text-slate-700 dark:text-slate-300 mb-0">
                       إذا قال لك المهندس: "رش مبيداً بتركيز <strong>1%</strong>". ماذا
-                      يعني؟ يعني أن كل 100 لتر ماء، تأخذ 1 لتر مبيد. (ببساطة: اضرب حجم
-                      الماء في 0.01).
+                      يعني؟ يعني أن المبيد يشكل 1% من حجم المحلول النهائي: خذ 1 لتر مبيد
+                      وكمّل بالماء حتى 100 لتر (لا أن تأخذ 1 لتر لكل 100 لتر ماء ثم
+                      يزيد المجموع إلى 101 لتر). عملياً: حجم المبيد = حجم الماء × 0.01.
             </p>
           </div>
 
@@ -52,8 +53,9 @@ export default function Chapter12() {
               الجزء في المليون (PPM)
             </h3>
             <p className="text-sm text-slate-700 dark:text-slate-300 mb-0">
-              وهو مقياس أدق للأشياء المركزة جداً.
-              <strong>1 PPM = 1 غرام في 1000 لتر ماء (طن ماء).</strong>
+              وهو مقياس للتراكيز <strong>الضئيلة جداً</strong> (وليس للمواد المركزة).
+              <strong>1 PPM (جزء في المليون) = 1 ملغم مادة في كيلوغرام من المحلول ≈ 1 ملغم
+              في لتر ماء = 1 غرام في 1000 لتر ماء (طن ماء).</strong>
               تخيل مدى الدقة! قطرة صغيرة جداً في برميل ضخم.
             </p>
           </div>
@@ -65,17 +67,38 @@ export default function Chapter12() {
 
         <h3>السحر الرياضي: "القاعدة الثلاثية"</h3>
         <p>
-          مكتوب على علبة الدواء: "استخدم 200 ملل لكل 100 لتر ماء". لكن خزانك
+          مكتوب على علبة المبيد: "استخدم 200 مل لكل 100 لتر ماء". لكن خزانك
           (الموتور) يتسع لـ 15 لتر فقط! كم تضع فيه؟ هنا نستخدم (الرابع المتناسب
           / Cross Multiplication):
         </p>
         <ul>
-          <li>200 ملل $\rightarrow$ 100 لتر</li>
-          <li>؟؟؟ ملل $\rightarrow$ 15 لتر</li>
+          <li>200 مل ← 100 لتر</li>
+          <li>؟؟؟ مل ← 15 لتر</li>
           <li>
-            العملية: (200 × 15) ÷ 100 = <strong>30 ملل</strong>.
+            العملية: (200 × 15) ÷ 100 = <strong>30 مل</strong>.
           </li>
         </ul>
+        <p>
+          انتبه للوحدة: «لكل 100 لتر ماء» تعني أن تُكمل بالماء إلى 100 لتر (المبيد 200 مل
+          من أصل حجم نهائي ~100 لتر)، أما الجرعة «لكل هكتار» فتُضرب مباشرة في مساحة الحقل
+          المعالَج لا في حجم الماء. لا تخلط بين الأساسين.
+        </p>
+
+        <div className="flex items-start gap-4 p-4 border rounded-xl bg-amber-50 dark:bg-amber-900/30 shadow-sm mt-8">
+          <div className="bg-white dark:bg-slate-900 p-2 rounded-full shadow-sm text-amber-600 dark:text-amber-400">
+            <FlaskConical size={24} />
+          </div>
+          <div>
+            <h4 className="font-bold text-slate-900 dark:text-slate-100 mt-0">قاعدة عملية: اختبار البرطمان وقياس EC</h4>
+            <p className="text-sm text-slate-600 dark:text-slate-400 mb-0">
+              قبل الخلط في الخزان الكبير، جرّب الكمية في كوب ماء (اختبار البرطمان):
+              إذا ظهر راسب أو حرارة أو فوران فلا تخلط المركّبين معاً. كما أن قياس
+              الموصلية الكهربائية (EC) للمحلول يخبرك إن كان التركيز آمناً للمحصول.
+              جرّب تغيير حجم الخزان والجرعة في المحاكي ولاحظ أن القبول يعني فرقاً
+              أقل من 2 مل عن الجرعة المحسوبة.
+            </p>
+          </div>
+        </div>
 
         <div className="flex items-start gap-4 p-4 border rounded-xl bg-red-50 dark:bg-red-900/30 shadow-sm mt-8">
           <div className="bg-white dark:bg-slate-900 p-2 rounded-full shadow-sm text-red-600 dark:text-red-400">

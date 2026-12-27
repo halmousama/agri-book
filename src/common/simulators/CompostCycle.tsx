@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Flame, ThermometerSun, Wind, AlertTriangle, CheckCircle, Droplets } from "lucide-react";
+import { Flame, ThermometerSun, Wind, Droplets } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
@@ -9,14 +9,19 @@ export const CompostCycle = () => {
   const [browns, setBrowns] = useState(50);
   const [greens, setGreens] = useState(50);
 
+  // نسبة المواد البنية : الخضراء (حجماً/كتلة) — المثالي نحو 2–3 : 1
   const ratio = browns / (greens === 0 ? 1 : greens);
-  const total = browns + greens;
+
+  // تقدير C:N للخليط: البني (~50:1 مثل أوراق جافة/تبن) والأخضر (~15:1 حشائش/بقايا خضار).
+  // عند 2:1 تقريباً نحصل على C:N ≈ 28:1 (النطاق المستهدف 25–30:1).
+  const cToN = (browns + greens) / (browns / 50 + greens / 15);
 
   const isPerfect = ratio >= 1.5 && ratio <= 2.5;
   const isTooGreen = ratio < 1.5;
   const isTooBrown = ratio > 2.5;
 
-  const temp = isPerfect ? 65 : isTooGreen ? 30 : 20;
+  // 60°م قيمة تمثيلية ضمن النطاق الحراري المحب للحرارة (55–65°م، وقد تبلغ القمة ~70°م)
+  const temp = isPerfect ? 60 : isTooGreen ? 30 : 20;
   const moisture = isPerfect ? 55 : isTooGreen ? 80 : 30;
 
   return (
@@ -199,37 +204,40 @@ export const CompostCycle = () => {
           {/* ===== لوحة التحكم ===== */}
           <div className="flex-1 space-y-3">
             <Slider
-              label="مواد بنية (كربون — أوراق جافة/تبن)"
+              label="مواد بنية (غنية بالكربون C:N عالٍ — أوراق جافة/تبن)"
               value={browns}
               min={10}
               max={100}
-              unit="%"
+              unit="وحدة"
               color="amber"
               onChange={(e) => setBrowns(Number(e.target.value))}
             />
 
             <Slider
-              label="مواد خضراء (نيتروجين — بقايا طعام/حشائش)"
+              label="مواد خضراء (غنية بالنيتروجين C:N منخفض — بقايا طعام/حشائش)"
               value={greens}
               min={10}
               max={100}
-              unit="%"
+              unit="وحدة"
               color="emerald"
               onChange={(e) => setGreens(Number(e.target.value))}
             />
 
             <div className="grid grid-cols-2 gap-2">
               <div className="bg-slate-100 dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold">نسبة C:N</div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold">نسبة البني : الأخضر (حجماً)</div>
                 <div className={cn("text-lg font-black font-mono text-slate-800 dark:text-white", isPerfect ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400")}>
-                  {ratio.toFixed(1)}:1
+                  {ratio.toFixed(1)} : 1
+                </div>
+                <div className="text-[9px] font-bold text-slate-500 dark:text-slate-400 mt-0.5">
+                  ≈ C:N تقديري {(browns + greens > 0 ? cToN : 0).toFixed(0)} : 1 (الهدف 25–30 : 1)
                 </div>
               </div>
               <div className={cn(
                 "p-3 rounded-xl border",
                 isPerfect ? "bg-emerald-50 border-emerald-200" : "bg-slate-50 border-slate-200"
               )}>
-                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400 dark:text-slate-400">درجة الحرارة</div>
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400">الحرارة (النطاق المثالي 55–65°C)</div>
                 <div className={cn("text-lg font-black font-mono", isPerfect ? "text-red-600" : "text-slate-600")}>
                   {temp}°C
                 </div>
@@ -250,7 +258,7 @@ export const CompostCycle = () => {
                   <Wind size={12} /> الرائحة
                 </div>
                 <div className={cn("text-lg font-black font-mono", isPerfect ? "text-emerald-600" : isTooGreen ? "text-red-600" : "text-slate-400")}>
-                  {isPerfect ? "🌱 ترابي" : isTooGreen ? "💨 أمونيا" : "🚫 لا شيء"}
+                  {isPerfect ? "🌱 ترابي" : isTooGreen ? "💨 أمونيا/كبريت" : "🚫 لا شيء"}
                 </div>
               </div>
             </div>
@@ -262,17 +270,17 @@ export const CompostCycle = () => {
             >
               {isPerfect && (
                 <Alert type="success" title="✅ مفاعل مثالي!">
-                  البكتيريا الهوائية سعيدة جداً بالتوازن ({ratio.toFixed(1)}:1)، الحرارة {temp}°C تقتل بذور الأعشاب والأمراض. الرطوبة {moisture}% مثالية. سيصبح سماداً أسود وممتازاً خلال 4-6 أسابيع فقط — اقلب الكومة مرة أسبوعياً للتهوية.
+                  التوازن صحيح: البني : الأخضر {ratio.toFixed(1)} : 1 حجماً، أي C:N تقديري نحو {cToN.toFixed(0)} : 1 (الهدف 25–30 : 1). الحرارة {temp}°م داخل النطاق المحب للحرارة (55–65°م، وقد تبلغ القمة نحو 70°م) فتقضي على معظم بذور الأعشاب والممرضات. الرطوبة {moisture}% مثالية. سيصبح سماداً أسود ممتازاً خلال 4–6 أسابيع — اقلب الكومة مرة أسبوعياً للتهوية وأعد ترطيبها عند الجفاف.
                 </Alert>
               )}
               {isTooGreen && (
                 <Alert type="danger" title="🚨 نيتروجين زائد — تعفن!">
-                  الكومة مبللة ({moisture}%) وتتعفن، البكتيريا اللاهوائية سيطرت وتفرز غاز الأمونيا (رائحة مجاري). النسبة {ratio.toFixed(1)}:1 — أضف أوراقاً جافة أو تبن فوراً لامتصاص الرطوبة وإعادة التوازن إلى 30:1 تقريباً.
+                  الكومة مبللة ({moisture}%) وتتعفن، وسيطرت البكتيريا اللاهوائية فتتكون غازات كالأمونيا ومركبات كبريتية (رائحة نفاذة). نسبة البني : الأخضر {ratio.toFixed(1)} : 1 (C:N تقديري {cToN.toFixed(0)} : 1) — أضف أوراقاً جافة أو تبن فوراً واقلِب الكومة لامتصاص الرطوبة وإعادة التوازن إلى نحو 2–3 : 1 بني:أخضر (C:N ≈ 25–30 : 1).
                 </Alert>
               )}
               {isTooBrown && (
                 <Alert type="warning" title="⚠ كربون زائد — جفاف!">
-                  الكومة جافة ({moisture}%) وميتة. النسبة {ratio.toFixed(1)}:1 — سيتطلب التحلل سنوات لأن البكتيريا لا تجد نيتروجين لتتغذى عليه. أضف بقايا خضراء (عشب، قشور خضار) وماء لتنشيط التفاعل.
+                  الكومة جافة ({moisture}%) ونشاطها الميكروبي خامل. نسبة البني : الأخضر {ratio.toFixed(1)} : 1 (C:N تقديري {cToN.toFixed(0)} : 1) — سيتطلب التحلل وقتاً طويلاً لأن البكتيريا لا تجد النيتروجين الكافي. أضف بقايا خضراء (عشب، قشور خضار) وماء واقلِب الكومة، والهدف نحو 2–3 : 1 بني:أخضر (C:N ≈ 25–30 : 1).
                 </Alert>
               )}
             </motion.div>
