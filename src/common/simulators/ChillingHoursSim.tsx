@@ -1,11 +1,8 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   ThermometerSnowflake,
-  Sprout,
   Snowflake,
   Sun,
-  AlertTriangle,
-  CheckCircle,
   Timer,
   RotateCcw,
 } from "lucide-react";
@@ -13,23 +10,24 @@ import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Alert } from "../components/ui/Alert";
 
-type Season = "winter" | "spring";
-
 export const ChillingHoursSim = () => {
   const [accumulatedHours, setAccumulatedHours] = useState(0);
   const [isWinter, setIsWinter] = useState(true);
   const [day, setDay] = useState(1);
+  const hoursRef = useRef(0);
 
   const CHILLING_THRESHOLD = 800;
+  const MAX_HOURS = 1200;
   const IS_MET = accumulatedHours >= CHILLING_THRESHOLD;
 
   useEffect(() => {
     if (!isWinter) return;
     const timer = setInterval(() => {
-      setAccumulatedHours((prev) => {
-        if (prev >= 1200) return prev;
-        return prev + 8 + Math.floor(Math.random() * 5);
-      });
+      if (hoursRef.current >= MAX_HOURS) return;
+      const inc = 8 + Math.floor(Math.random() * 5);
+      const next = Math.min(MAX_HOURS, hoursRef.current + inc);
+      hoursRef.current = next;
+      setAccumulatedHours(next);
       setDay((d) => d + 1);
     }, 400);
     return () => clearInterval(timer);
@@ -40,6 +38,7 @@ export const ChillingHoursSim = () => {
   }, []);
 
   const reset = useCallback(() => {
+    hoursRef.current = 0;
     setAccumulatedHours(0);
     setIsWinter(true);
     setDay(1);
@@ -75,7 +74,7 @@ export const ChillingHoursSim = () => {
                     : "bg-red-50 border-red-300 text-red-700"
               )}
             >
-              {isWinter ? "❄ شتاء" : IS_MET ? "🌿 إزهار ناجح" : "🍂 فشل الإزهار"}
+              {isWinter ? "❄ شتاء" : IS_MET ? "🌿 إزهار جيد" : "🍂 نقص برودة"}
             </motion.div>
           </div>
         </div>
@@ -97,16 +96,16 @@ export const ChillingHoursSim = () => {
                     <motion.div
                       key={i}
                       className="absolute w-1.5 h-1.5 bg-white rounded-full"
-                      initial={{ x: Math.random() * 280, y: -10 }}
+                      initial={{ x: (i * 37) % 280, y: -10 }}
                       animate={{
                         y: [0, 320],
-                        x: `${20 + Math.random() * 80}%`,
+                        x: `${20 + (i * 13) % 80}%`,
                         opacity: [0, 1, 0],
                       }}
                       transition={{
-                        duration: 3 + Math.random() * 4,
+                        duration: 3 + (i % 4),
                         repeat: Infinity,
-                        delay: Math.random() * 5,
+                        delay: (i % 5) * 0.7,
                         ease: "linear",
                       }}
                     />
@@ -173,7 +172,7 @@ export const ChillingHoursSim = () => {
 
                 {!isWinter && !IS_MET && (
                   <g>
-                    <text x="100" y="90" textAnchor="middle" fontSize="11" fill="#dc2626" fontWeight="bold">لم تزهر!</text>
+                    <text x="100" y="90" textAnchor="middle" fontSize="11" fill="#dc2626" fontWeight="bold">إزهار ضعيف</text>
                     <circle cx="60" cy="110" r="8" fill="#86efac" opacity="0.5" />
                     <circle cx="140" cy="120" r="8" fill="#86efac" opacity="0.5" />
                     <circle cx="100" cy="95" r="6" fill="#86efac" opacity="0.4" />
@@ -196,7 +195,7 @@ export const ChillingHoursSim = () => {
             <div className="bg-blue-50 rounded-2xl p-4 border border-blue-200">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm font-bold text-blue-800 flex items-center gap-2">
-                  <ThermometerSnowflake size={18} /> الساعات المتراكمة (&lt;7°C)
+                  <ThermometerSnowflake size={18} /> الساعات المتراكمة — نموذج بسيط (&lt;7.2°C)
                 </span>
                 <span className="font-mono font-black text-2xl text-blue-700">{accumulatedHours}</span>
               </div>
@@ -278,15 +277,19 @@ export const ChillingHoursSim = () => {
             >
               {isWinter ? (
                 <Alert type="info" title="❄ تراكم البرودة...">
-                  الأشجار تحتاج {CHILLING_THRESHOLD} ساعة تحت 7°C لتكسر سكونها. الآن لديك {accumulatedHours} ساعة ({Math.round(progress)}%). استمر في التبريد — كلما زادت الساعات، كان الإزهار أقوى وأكثر تجانساً في الربيع.
+                  الأشجار تحتاج نحو {CHILLING_THRESHOLD} ساعة برودة (نموذج بسيط: ساعات أقل من 7.2°م) لتجاوز السكون. الآن لديك {accumulatedHours} ساعة ({Math.round(progress)}%). استمر في التبريد؛ بلوغ العتبة يرفع فرص إزهار أكثر انتظاماً، وليس زيادة خطية مضمونة لكل ساعة إضافية.
                 </Alert>
               ) : IS_MET ? (
-                <Alert type="success" title="✅ إزهار متجانس وقوي!">
-                  مبروك! الشجرة حصلت على {accumulatedHours} ساعة برودة. دخلت الربيع بقوة، البراعم الزهرية انفجرت بشكل متجانس — يضمن هذا عقداً ممتازاً للثمار ومحصولاً وفيراً بعد {day} يوماً من التراكم.
+                <Alert type="success" title="✅ تخطّى عتبة البرودة — إزهار أكثر انتظاماً">
+                  حصلت الشجرة على {accumulatedHours} ساعة برودة. خرجت من السكون بشكل أفضل، وفرص إزهار البراعم
+                  بشكل متجانس أعلى — ما يساعد على عقد جيد. العقد النهائي يعتمد أيضاً على التلقيح والتغذية والماء والطقس في الربيع.
+                  (ملاحظة: اليوم لا يزيد بعد تغطية سقف النموذج {MAX_HOURS} ساعة).
                 </Alert>
               ) : (
-                <Alert type="danger" title="🚨 نقص حاد في ساعات البرودة!">
-                  لديك {accumulatedHours} ساعة فقط من أصل {CHILLING_THRESHOLD} المطلوبة. الإزهار سيكون ضعيفاً ومتأخراً، والعقد سيكون فاشلاً. اختر أصنافاً تحتاج ساعات برودة أقل (Low Chill) تناسب منطقتك الدافئة.
+                <Alert type="danger" title="🚨 نقص في ساعات البرودة">
+                  لديك {accumulatedHours} ساعة فقط من أصل نحو {CHILLING_THRESHOLD} المطلوبة (قيمة نموذجية لصنف عالي البرودة).
+                  قد يسبب ذلك إزهاراً ضعيفاً ومتأخراً وغير منتظم وربما يقل العقد؛ اختر أصنافاً منخفضة البرودة (Low Chill) تناسب منطقة الأدفأ
+                  أو راجع بيانات محطتك المحلية.
                 </Alert>
               )}
             </motion.div>

@@ -1,23 +1,27 @@
 import { useState } from "react";
-import { Gauge, Droplets, AlertTriangle, CheckCircle } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Gauge } from "lucide-react";
+import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 
 export const TensiometerSim = () => {
-  const [soilMoisture, setSoilMoisture] = useState(60);
+  const [soilMoisture, setSoilMoisture] = useState(80);
 
-  // === فيزياء الشد ===
-  // التربة الجافة = شد عالي (قيمة سالبة أكبر)
-  // التربة الرطبة = شد منخفض
-  const tensionKpa = Math.max(5, Math.round((100 - soilMoisture) * 1.5));
-  const isDry = tensionKpa > 60;
-  const isCritical = tensionKpa > 80;
-  const isWet = tensionKpa < 20;
+  // === فيزياء الشد (تقريبية وتعتمد على نسيج التربة) ===
+  // التربة الجافة = شد عالي؛ التربة الرطبة = شد منخفض
+  // التينسيومتر العملي يقيس حتى نحو 80-85 kPa ثم يتجوف غالباً
+  const rawTensionKpa = Math.round((100 - soilMoisture) * 1.5);
+  const tensionKpa = Math.max(0, Math.min(85, rawTensionKpa));
+  const beyondRange = rawTensionKpa > 85;
 
-  // موضع الحبل في لعبة الشد
-  const ropePosition = 50 + (tensionKpa > 50 ? Math.min((tensionKpa - 50) * 0.6, 30) : -(50 - tensionKpa) * 0.3);
+  const isWet = tensionKpa < 10;
+  const isComfort = tensionKpa >= 10 && tensionKpa < 35;
+  const isStress = tensionKpa >= 35 && tensionKpa < 60;
+  const isSevere = tensionKpa >= 60;
+
+  // موضع الحبل في لعبة الشد (تقريبي ضمن 10-90)
+  const ropePosition = Math.max(10, Math.min(90, 50 + (tensionKpa - 45) * 0.5));
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-stone-200 dark:border-stone-700/30 my-10 font-cairo relative">
@@ -40,13 +44,13 @@ export const TensiometerSim = () => {
           <motion.div
             className={cn(
               "px-4 py-1.5 rounded-xl font-mono font-black text-lg border-2",
-              isCritical
+              isSevere
                 ? "bg-red-50 border-red-300 text-red-700"
-                : isDry
+                : isStress
                   ? "bg-amber-50 border-amber-300 text-amber-700"
                   : "bg-emerald-50 border-emerald-300 text-emerald-700"
             )}
-            animate={isCritical ? { scale: [1, 1.03, 1] } : {}}
+            animate={isSevere ? { scale: [1, 1.03, 1] } : {}}
             transition={{ duration: 1.5, repeat: Infinity }}
           >
             {tensionKpa} kPa
@@ -90,30 +94,26 @@ export const TensiometerSim = () => {
               </g>
 
               {/* === حبل الشد (Tug of War) === */}
-              <motion.path
+              <path
                 d={`M65,135 Q${ropePosition + 15},${140 - tensionKpa * 0.15} ${155},135`}
                 stroke="#475569"
                 strokeWidth="3"
                 fill="none"
                 strokeLinecap="round"
-                animate={{ d: `M65,135 Q${ropePosition + 15},${140 - tensionKpa * 0.15} ${155},135` }}
-                transition={{ type: "spring", stiffness: 60 }}
               />
 
               {/* نقطة المنتصف (العلم) */}
-              <motion.circle
+              <circle
                 cx={ropePosition + 65}
                 cy={140 - tensionKpa * 0.1}
                 r="5"
-                fill={isCritical ? "#ef4444" : isDry ? "#f59e0b" : "#22c55e"}
+                fill={isSevere ? "#ef4444" : isStress ? "#f59e0b" : "#22c55e"}
                 filter="url(#gaugeGlow)"
-                animate={{ cx: ropePosition + 65, cy: 140 - tensionKpa * 0.1 }}
-                transition={{ type: "spring", stiffness: 60 }}
               />
 
               {/* جزيئات الماء (تختفي في الجفاف) */}
-              {!isCritical &&
-                Array.from({ length: isDry ? 2 : 5 }).map((_, i) => (
+              {!beyondRange &&
+                Array.from({ length: isStress || isSevere ? 2 : 5 }).map((_, i) => (
                   <motion.circle
                     key={`water-${i}`}
                     cx={90 + i * 8}
@@ -132,16 +132,13 @@ export const TensiometerSim = () => {
                 <path d="M-25,0 A25,25 0 0,1 25,0" fill="none" stroke="#22c55e" strokeWidth="4" />
                 <path d="M25,0 A25,25 0 0,1 12,22" fill="none" stroke="#f59e0b" strokeWidth="4" />
                 <path d="M12,22 A25,25 0 0,1 -12,22" fill="none" stroke="#ef4444" strokeWidth="4" />
-                <motion.line
+                <line
                   x1="0" y1="0"
+                  x2={Math.sin((tensionKpa / 85) * Math.PI) * 22}
+                  y2={-Math.cos((tensionKpa / 85) * Math.PI) * 22}
                   stroke="#1e293b"
                   strokeWidth="3"
                   strokeLinecap="round"
-                  animate={{
-                    x2: Math.sin((tensionKpa / 100) * Math.PI) * 22,
-                    y2: -Math.cos((tensionKpa / 100) * Math.PI) * 22,
-                  }}
-                  transition={{ type: "spring", stiffness: 60 }}
                 />
                 <circle cx="0" cy="0" r="4" fill="#1e293b" />
               </g>
@@ -166,27 +163,35 @@ export const TensiometerSim = () => {
 
             <div className="flex justify-between text-[10px] text-slate-400 font-medium -mt-2">
               <span className="text-blue-500">مشبع</span>
-              <span className="text-emerald-500">سعة حقلية</span>
-              <span className="text-red-500">ذابل</span>
+              <span className="text-emerald-500">سعة حقلية تقريبية</span>
+              <span className="text-red-500">إجهاد شديد</span>
+            </div>
+            <div className="text-[9px] text-slate-400">
+              العلاقة تقريبية وتعتمد على نسيج التربة؛ الجهاز يقيس الشد الماتريكسي فقط (± حتى ~85 kPa). نقطة الذبول الدائم ≈ 1500 kPa ولا هي هنا.
             </div>
 
             {/* قراءة Tensiometer */}
             <div className={cn(
               "p-5 rounded-2xl border",
-              isCritical ? "bg-red-50 border-red-200" : isDry ? "bg-amber-50 border-amber-200" : "bg-emerald-50 border-emerald-200"
+              isSevere ? "bg-red-50 border-red-200" : isStress ? "bg-amber-50 border-amber-200" : "bg-emerald-50 border-emerald-200"
             )}>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-bold">قراءة جهاز التوتر (Tensiometer)</span>
+                <span className="text-sm font-bold">قراءة شدّ التربة (Tensiometer)</span>
                 <span className={cn(
                   "font-mono font-black text-3xl",
-                  isCritical ? "text-red-600" : isDry ? "text-amber-600" : "text-emerald-600"
+                  isSevere ? "text-red-600" : isStress ? "text-amber-600" : "text-emerald-600"
                 )}>
-                  -{tensionKpa}
+                  {tensionKpa}
                 </span>
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400">
-                <span className="font-bold">وحدة القياس:</span> kPa (كيلو باسكال) أو cBar
+                <span className="font-bold">وحدة القياس:</span> kPa (كيلو باسكال) = cBar، وتعرض هنا كمقدار الشدّ الموجب
               </div>
+              {beyondRange && (
+                <div className="mt-2 text-[11px] text-red-600 font-bold">
+                  القراءة المقدرة خارج نطاق الجهاز (~{rawTensionKpa} kPa)؛ التينسيومتر يتجوف عادة فوق 80-85 kPa ولا يصل إلى نقطة الذبول الدائم.
+                </div>
+              )}
             </div>
 
             {/* لعبة الشد */}
@@ -201,7 +206,7 @@ export const TensiometerSim = () => {
                   animate={{
                     left: `${ropePosition}%`,
                     width: "8px",
-                    backgroundColor: isCritical ? "#ef4444" : isDry ? "#f59e0b" : "#22c55e",
+                    backgroundColor: isSevere ? "#ef4444" : isStress ? "#f59e0b" : "#22c55e",
                   }}
                   transition={{ type: "spring", stiffness: 60 }}
                 />
@@ -218,23 +223,26 @@ export const TensiometerSim = () => {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
             >
-              {isCritical ? (
-                <Alert type="danger" title={`🚨 شد ${tensionKpa} kPa — خطر!`}>
-                  قراءة حرجة! التوتر {tensionKpa} kPa يعني أن حبيبات التربة تمسك ببقايا الماء بقوة شديدة جداً
-                  لدرجة أن جذور النبات لا تستطيع سحبه. النبات يذبل حتى لو كانت التربة تبدو رطبة قليلاً.
-                  اروِ فوراً!
+              {isSevere ? (
+                <Alert type="danger" title={`🚨 شد ${tensionKpa} kPa — إجهاد مائي شديد`}>
+                  {beyondRange ? "القراءة المقدرة تتجاوز نطاق التينسيومتر العملي (~85 kPa)، لكنها تدل على جفاف شديد. " : ""}
+                  عند هذا الشدّ يعاني النبات إجهاداً مائياً واضحاً. اروِ الآن وأعد الملء إلى السعة الحقلية.
+                  هذه ليست نقطة الذبول الدائم (تقارب 1500 kPa)؛ التينسيومتر أداة نطاق رطب-متوسط لا أداة قياس ذبول دائم.
                 </Alert>
-              ) : isDry ? (
-                <Alert type="warning" title={`⚠ شد ${tensionKpa} kPa — يحتاج ري`}>
-                  التوتر {tensionKpa} kPa. الجذر يبذل مجهوداً كبيراً لسحب الماء من التربة.
-                  قم بالري قريباً قبل وصول النقطة الحرجة.
+              ) : isStress ? (
+                <Alert type="warning" title={`⚠ شد ${tensionKpa} kPa — بداية إجهاد، خطط للري`}>
+                  التوتر {tensionKpa} kPa. بدأ الماء يصبح أقل يسراً للجذور؛ ابدأ الري خصوصاً في التربة الرملية أو المحاصيل الحساسة.
                 </Alert>
-              ) : (
-                <Alert type="success" title={`✅ شد ${tensionKpa} kPa — مريح`}>
-                  جهد ممتاز. التوتر {tensionKpa} kPa. التربة محتفظة بالماء بشكل ميسّر،
-                  الجذور تسحب الماء بسهولة تامة دون إجهاد.
+              ) : isWet ? (
+                <Alert type="info" title={`💧 شد ${tensionKpa} kPa — رطوبة عالية/غدق`}>
+                  التربة قريبة من التشبع؛ الماء متاح بسهولة. لا حاجة للري الآن، وراقب الصرف واحتمال اختناق الجذور.
                 </Alert>
-              )}
+              ) : isComfort ? (
+                <Alert type="success" title={`✅ شد ${tensionKpa} kPa — رطوبة ميسّرة`}>
+                  جهد مناسب ({tensionKpa} kPa). الماء متاح للجذور بسهولة في معظم الترب؛ راقب القراءة دورياً
+                  ولا تعتمد على جهاز واحد في كل الحقل.
+                </Alert>
+              ) : null}
             </motion.div>
           </div>
         </div>

@@ -1,10 +1,7 @@
 import { useState, useCallback } from "react";
 import {
-  Thermometer,
   Bug,
   Calendar,
-  AlertTriangle,
-  CheckCircle,
   Crosshair,
   RotateCcw,
   Plus,
@@ -15,38 +12,42 @@ import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 
 export const GDDPestRadar = () => {
-  const [dailyTemp, setDailyTemp] = useState(22);
+  const [tmax, setTmax] = useState(28);
+  const [tmin, setTmin] = useState(14);
   const [gdd, setGdd] = useState(0);
-  const [day, setDay] = useState(1);
+  const [day, setDay] = useState(0);
   const [isActive, setIsActive] = useState(true);
   const [hatched, setHatched] = useState(false);
 
+  // نموذج دودة ثمار التفاح (UC IPM): قاعدة 50°F (10°C) وحد أعلى 88°F (31°C)، biofix عند بدء الرصد
   const BASE_TEMP = 10;
-  const HATCH_THRESHOLD = 150;
+  const UPPER_TEMP = 31;
+  const THRESHOLD = 250; // عتبة أول رشة إرشادية؛ قد تُبكر إلى ~160 DD عند ضغط مرتفع
+
+  const tmaxClipped = Math.min(Math.max(tmax, BASE_TEMP), UPPER_TEMP);
+  const tminClipped = Math.min(Math.max(tmin, BASE_TEMP), UPPER_TEMP);
+  const dailyGdd = Math.max(0, (tmaxClipped + tminClipped) / 2 - BASE_TEMP);
 
   const addDay = useCallback(() => {
     if (!isActive) return;
-    const dailyGdd = Math.max(0, dailyTemp - BASE_TEMP);
-    setGdd((prev) => {
-      const next = prev + dailyGdd;
-      if (next >= HATCH_THRESHOLD && prev < HATCH_THRESHOLD) {
-        setHatched(true);
-        setIsActive(false);
-      }
-      return next;
-    });
+    const next = Math.min(THRESHOLD, gdd + dailyGdd);
+    setGdd(next);
     setDay((d) => d + 1);
-  }, [dailyTemp, isActive]);
+    if (next >= THRESHOLD) {
+      setHatched(true);
+      setIsActive(false);
+    }
+  }, [gdd, dailyGdd, isActive]);
 
   const reset = useCallback(() => {
     setGdd(0);
-    setDay(1);
+    setDay(0);
     setHatched(false);
     setIsActive(true);
   }, []);
 
-  const progress = Math.min((gdd / HATCH_THRESHOLD) * 100, 100);
-  const daysToHatch = isActive ? Math.ceil((HATCH_THRESHOLD - gdd) / Math.max(1, dailyTemp - BASE_TEMP)) : 0;
+  const progress = Math.min((gdd / THRESHOLD) * 100, 100);
+  const daysToHatch = dailyGdd > 0 && !hatched ? Math.ceil(Math.max(0, THRESHOLD - gdd) / dailyGdd) : null;
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-rose-200 dark:border-rose-700/30 my-10 font-cairo relative">
@@ -77,7 +78,7 @@ export const GDDPestRadar = () => {
               animate={hatched ? { scale: [1, 1.03, 1] } : {}}
               transition={{ duration: 1.5, repeat: Infinity }}
             >
-              {hatched ? "🚨 فقس!" : progress > 80 ? "⚠ خطر" : "✅ آمن"}
+              {hatched ? "🚨 فقس!" : progress > 80 ? "⚠ اقتربت من العتبة" : progress > 50 ? "⚠ اقتراب الخطر" : "✅ آمن"}
             </motion.div>
           </div>
         </div>
@@ -111,7 +112,8 @@ export const GDDPestRadar = () => {
                   <motion.circle
                     cx="100" cy="120" r="60"
                     fill="url(#radarGrad)"
-                    animate={{ r: [50, 70, 50], opacity: [0.3, 0.1, 0.3] }}
+                    style={{ originX: "100px", originY: "120px" }}
+                    animate={{ scale: [0.833, 1.167, 0.833], opacity: [0.3, 0.1, 0.3] }}
                     transition={{ duration: 2, repeat: Infinity }}
                   />
                 )}
@@ -130,8 +132,8 @@ export const GDDPestRadar = () => {
                       Array.from({ length: 8 }).map((_, i) => (
                         <motion.circle
                           key={`egg-${i}`}
-                          cx={-15 + Math.random() * 30}
-                          cy={-10 + Math.random() * 20}
+                          cx={-15 + ((i * 9) % 30)}
+                          cy={-10 + ((i * 7) % 20)}
                           r="2"
                           fill="#facc15"
                           opacity="0.8"
@@ -148,8 +150,8 @@ export const GDDPestRadar = () => {
                       Array.from({ length: 6 }).map((_, i) => (
                         <motion.g key={`larvae-${i}`}>
                           <motion.circle
-                            cx={-10 + Math.random() * 20}
-                            cy={-5 + Math.random() * 15}
+                            cx={-10 + ((i * 8) % 20)}
+                            cy={-5 + ((i * 6) % 15)}
                             r="4"
                             fill="#dc2626"
                             initial={{ scale: 0 }}
@@ -173,8 +175,8 @@ export const GDDPestRadar = () => {
                       Array.from({ length: 4 }).map((_, i) => (
                         <motion.circle
                           key={`hole-${i}`}
-                          cx={-20 + Math.random() * 40}
-                          cy={-15 + Math.random() * 30}
+                          cx={-20 + ((i * 13) % 40)}
+                          cy={-15 + ((i * 11) % 30)}
                           r="5"
                           fill="#78350f"
                           opacity="0.6"
@@ -190,10 +192,12 @@ export const GDDPestRadar = () => {
                 <g transform="translate(10, 230)">
                   <rect x="0" y="0" width="180" height="16" rx="8" fill="#e2e8f0" />
                   <motion.rect
-                    x="0" y="0" height="16" rx="8"
+                    x="0" y="0" width="180" height="16" rx="8"
                     fill={hatched ? "#ef4444" : progress > 80 ? "#f59e0b" : "#22c55e"}
-                    animate={{ width: `${Math.min(gdd / HATCH_THRESHOLD * 180, 180)}px` }}
-                    transition={{ type: "spring", stiffness: 40 }}
+                    style={{ originX: "0px", originY: "0px" }}
+                    initial={false}
+                    animate={{ scaleX: Math.min(Math.max(gdd / THRESHOLD, 0), 1) }}
+                    transition={{ duration: 0.3, ease: "easeOut" }}
                   />
                   <line x1={120} y1="-4" x2={120} y2="20" stroke="#dc2626" strokeWidth="2" strokeDasharray="4 2" />
                   <text x={120} y="30" textAnchor="middle" fontSize="8" fill="#dc2626" fontWeight="bold">عتبة الفقس</text>
@@ -201,7 +205,7 @@ export const GDDPestRadar = () => {
 
                 {/* Status label */}
                 <text x="100" y="18" textAnchor="middle" fontSize="10" fontWeight="bold" fill={hatched ? "#dc2626" : progress > 80 ? "#d97706" : "#16a34a"}>
-                  {hatched ? "🚨 هجوم اليرقات!" : progress > 50 ? "⚠ اقتراب الخطر" : "✅ آمن"}
+                  {hatched ? "🚨 هجوم اليرقات!" : progress > 80 ? "⚠ اقتربت من العتبة" : progress > 50 ? "⚠ اقتراب الخطر" : "✅ آمن"}
                 </text>
               </svg>
             </div>
@@ -209,15 +213,29 @@ export const GDDPestRadar = () => {
 
           {/* ===== لوحة التحكم ===== */}
           <div className="flex-1 space-y-3">
-            <Slider
-              label="حرارة اليوم"
-              value={dailyTemp}
-              min={10}
-              max={40}
-              unit="°C"
-              color={dailyTemp > 30 ? "rose" : dailyTemp > 25 ? "amber" : "emerald"}
-              onChange={(e) => setDailyTemp(Number(e.target.value))}
-            />
+            <div className="grid grid-cols-2 gap-3">
+              <Slider
+                label="الحرارة العظمى (Tmax)"
+                value={tmax}
+                min={10}
+                max={45}
+                unit="°C"
+                color={tmax > 35 ? "rose" : tmax > 30 ? "amber" : "emerald"}
+                onChange={(e) => setTmax(Math.max(Number(e.target.value), tmin))}
+              />
+              <Slider
+                label="الحرارة الصغرى (Tmin)"
+                value={tmin}
+                min={0}
+                max={35}
+                unit="°C"
+                color={tmin > 25 ? "rose" : tmin > 20 ? "amber" : "emerald"}
+                onChange={(e) => setTmin(Math.min(Number(e.target.value), tmax))}
+              />
+            </div>
+            <div className="text-[10px] text-slate-500 dark:text-slate-400">
+              الحساب: (Tmax′ + Tmin′)/2 − 10°C مع قصّ Tmax عند 31°C ورفع Tmin إلى 10°C؛ النموذج يبدأ من biofix (أول رصد للفراشة).
+            </div>
 
             <div className="bg-slate-100 dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700">
               <div className="flex items-center justify-between mb-1">
@@ -233,7 +251,7 @@ export const GDDPestRadar = () => {
               </div>
               <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 mt-1">
                 <span>0</span>
-                <span>عتبة الفقس: {HATCH_THRESHOLD}</span>
+                <span>عتبة الفقس: {THRESHOLD}</span>
               </div>
             </div>
 
@@ -246,7 +264,7 @@ export const GDDPestRadar = () => {
                   <Calendar size={12} /> GDD اليوم
                 </div>
                 <div className="text-lg font-black font-mono text-slate-800 dark:text-slate-200">
-                  {Math.max(0, dailyTemp - BASE_TEMP).toFixed(1)}
+                  {dailyGdd.toFixed(1)}
                 </div>
               </div>
               <div className="bg-amber-50 rounded-xl p-3 border border-amber-200">
@@ -254,7 +272,7 @@ export const GDDPestRadar = () => {
                   <Bug size={12} /> الأيام المتبقية
                 </div>
                 <div className="text-lg font-black font-mono text-amber-700">
-                  {isActive ? daysToHatch : 0}
+                  {isActive ? (daysToHatch === null ? "—" : daysToHatch) : 0}
                 </div>
               </div>
             </div>
@@ -286,23 +304,30 @@ export const GDDPestRadar = () => {
               animate={{ opacity: 1, y: 0 }}
             >
               {hatched ? (
-                <Alert type="danger" title="🚨 فقس البيض! هجوم اليرقات!">
-                  بعد {day} يوماً من تراكم الحرارة، وصل إجمالي GDD إلى {gdd.toFixed(0)} — متجاوزاً عتبة الـ {HATCH_THRESHOLD}. فقس البيض وتحول إلى يرقات تأكل الورقة! رش المبيد الحشري الآن — لكنك تأخرت قليلاً. المرة القادمة، ارش قبل {daysToHatch + 3} أيام من الوصول للعتبة.
+                <Alert type="danger" title="🚨 بلغت عتبة الفقس/المكافحة!">
+                  بعد {day} يوماً من تراكم الحرارة، وصل إجمالي GDD إلى {gdd.toFixed(0)} — عند/متجاوزاً العتبة الإرشادية {THRESHOLD} DD.
+                  الفقس يحدث على دفعات وقد بدأت اليرقات حديثة الفقس بالضرورة؛ ناقش المكافحة الآن بمبيد مسجل
+                  مع مراعاة فترة ما قبل الحصاد وحماية النحل. عند الضغط المرتفع قد تكون هناك حاجة للتخطيط بدءاً من نحو 160 DD.
                 </Alert>
               ) : progress > 80 ? (
-                <Alert type="warning" title={`⚠ اقتربنا من عتبة الفقس (${Math.round(progress)}%)`}>
-                  بعد {day} يوماً، لدينا {gdd.toFixed(0)} GDD. العتبة {HATCH_THRESHOLD} GDD. باقٍ {daysToHatch} أيام على الفقس. هذا هو وقت الرش الوقائي بالضبط — ارش الآن قبل أن يفقس البيض!
+                <Alert type="warning" title={`⚠ اقتربت من عتبة المكافحة (${Math.round(progress)}%)`}>
+                  بعد {day} يوماً، لدينا {gdd.toFixed(0)} DD من أصل {THRESHOLD}. {dailyGdd === 0 ? "التراكم متوقف حالياً لأن الحرارة اليومية لا تتجاوز القاعدة." : `باقٍ نحو ${daysToHatch} أيام حسب الحرارة الحالية.`}
+                  جهّز برنامج المكافحة حسب عتبة IPM المحلية ومرحلة اليرقات الحساسة؛ لا تعتمد فقط على الرش «عند 80%».
                 </Alert>
               ) : (
-                <Alert type="success" title={`✅ الوضع آمن (${Math.round(progress)}%)`}>
-                  بعد {day} يوماً، لدينا {gdd.toFixed(0)} GDD من أصل {HATCH_THRESHOLD}. باقٍ {daysToHatch} أيام تقريباً للوصول لعتبة الفقس. لديك متسع من الوقت — استعد للرش الوقائي قبل {daysToHatch - 2} أيام من بلوغ العتبة.
+                <Alert type="success" title={`✅ تحت العتبة (${Math.round(progress)}%)`}>
+                  بعد {day} يوماً، لدينا {gdd.toFixed(0)} DD من أصل {THRESHOLD}.
+                  {daysToHatch === null
+                    ? " التراكم متوقف حالياً لأن الحرارة اليومية لا تتجاوز القاعدة (10°C)؛ راقب الطقس."
+                    : ` باقٍ نحو ${daysToHatch} أيام حسب الحرارة الحالية.`}
+                  {" "}سجّل biofix وراقب الطقس؛ عند اقتراب العتبة خطط للرش حسب برنامج IPM.
                 </Alert>
               )}
             </motion.div>
 
             {isActive && (
               <div className="bg-gradient-to-r from-amber-50 to-rose-50 dark:from-amber-900/20 dark:to-rose-900/20 border border-amber-200 dark:border-amber-700/30 rounded-xl p-2 text-center text-xs text-amber-800 dark:text-amber-200 font-bold shadow-sm">
-                💡 نصيحة: الحرارة اليوم {dailyTemp}°C تعطي GDD = {Math.max(0, dailyTemp - BASE_TEMP).toFixed(1)}/يوم. أيام حتى الفقس: {daysToHatch}.
+                💡 نصيحة: بمتوسط حراري ({tmax}°م / {tmin}°م) يتكون GDDيومي = {dailyGdd.toFixed(1)} DD. أيام حتى العتبة: {daysToHatch === null ? "لا يتراكم حالياً" : daysToHatch}.
               </div>
             )}
           </div>

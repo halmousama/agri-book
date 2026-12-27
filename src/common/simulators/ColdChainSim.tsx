@@ -1,13 +1,11 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
-  Thermometer,
   Snowflake,
   Wind,
-  AlertTriangle,
-  CheckCircle,
   Apple,
   Play,
   RotateCcw,
+  Droplets,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
@@ -15,31 +13,40 @@ import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 
 export const ColdChainSim = () => {
-  const [temperature, setTemperature] = useState(5);
+  const [temperature, setTemperature] = useState(2);
+  const [humidity, setHumidity] = useState(90);
+  const [caOn, setCaOn] = useState(false);
   const [ethyleneOn, setEthyleneOn] = useState(false);
   const [days, setDays] = useState(0);
   const [appleQuality, setAppleQuality] = useState(100);
   const [isRunning, setIsRunning] = useState(false);
   const [ethyleneLevel, setEthyleneLevel] = useState(0);
+  const ethyleneRef = useRef(0);
 
   useEffect(() => {
     if (!isRunning) return;
     const timer = setInterval(() => {
       setDays((d) => d + 1);
-      setEthyleneLevel((prev) => {
-        if (ethyleneOn) return Math.max(0, prev - 2);
-        return Math.min(100, prev + 3);
-      });
+      const nextEthylene = Math.min(
+        100,
+        Math.max(0, ethyleneRef.current + (ethyleneOn ? -4 : 2)),
+      );
+      ethyleneRef.current = nextEthylene;
+      setEthyleneLevel(nextEthylene);
+
       setAppleQuality((prev) => {
-        let decay = 0.5;
-        if (temperature > 4) decay += (temperature - 4) * 2;
-        if (ethyleneLevel > 60) decay += 3;
-        if (temperature > 10) decay += 5;
+        // نموذج Q10 تقريبي: قاعدة ~180 يوماً عند 1°C في الهواء العادي
+        // Q10 ≈ 2.5 لكل 10°C؛ CA يبطئ التدهور، وارتفاع الإيثيلين/انخفاض الرطوبة يسرعانه
+        const baseRate = 100 / 180;
+        let decay = baseRate * Math.pow(2.5, (temperature - 1) / 10);
+        if (caOn) decay *= 0.55;
+        if (humidity < 90) decay *= 1 + (90 - humidity) * 0.02;
+        if (nextEthylene > 30) decay *= 1 + (nextEthylene - 30) / 100;
         return Math.max(0, prev - decay);
       });
     }, 500);
     return () => clearInterval(timer);
-  }, [isRunning, temperature, ethyleneOn, ethyleneLevel]);
+  }, [isRunning, temperature, ethyleneOn, caOn, humidity]);
 
   const startSim = useCallback(() => setIsRunning(true), []);
   const resetSim = useCallback(() => {
@@ -47,17 +54,30 @@ export const ColdChainSim = () => {
     setDays(0);
     setAppleQuality(100);
     setEthyleneLevel(0);
-    setTemperature(5);
+    ethyleneRef.current = 0;
+    setTemperature(2);
+    setHumidity(90);
+    setCaOn(false);
     setEthyleneOn(false);
   }, []);
 
-  const isGood = appleQuality > 80;
   const isWarning = appleQuality > 50 && appleQuality <= 80;
   const isRotten = appleQuality <= 50;
+  const isIdealTemp = temperature >= 0 && temperature <= 2;
 
-  const estimatedLife = appleQuality > 0
-    ? Math.round(days / ((100 - appleQuality) / 100))
-    : days;
+  // عدد التفاحات المتلفة المعروض يتبع نفس عتبات الحالة (طازج >80، تحذير 51-80، تالف ≤50)
+  const spoiledCount =
+    appleQuality > 80
+      ? 0
+      : appleQuality > 50
+        ? Math.max(1, Math.round(((80 - appleQuality) / 30) * 6))
+        : 12;
+
+  const lossPercent = 100 - appleQuality;
+  const estimatedLife =
+    lossPercent > 0 && days > 0 ? Math.round(days / (lossPercent / 100)) : null;
+  const remainingLife =
+    estimatedLife !== null ? Math.max(0, estimatedLife - days) : null;
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-blue-200 dark:border-blue-700/30 my-10 font-cairo relative">
@@ -69,7 +89,7 @@ export const ColdChainSim = () => {
             </div>
             <div>
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 leading-tight">غرفة التبريد (Cold Chain)</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">حفظ التفاح في سلسلة التبريد — التحكم بالحرارة والإيثيلين</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">حفظ التفاح في سلسلة التبريد — الحرارة والإيثيلين والرطوبة و CA</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -128,7 +148,7 @@ export const ColdChainSim = () => {
                 {Array.from({ length: 3 }).map((_, row) =>
                   Array.from({ length: 4 }).map((_, col) => {
                     const idx = row * 4 + col;
-                    const rotten = idx / 12 > (100 - appleQuality) / 100;
+                    const rotten = idx < spoiledCount;
                     const x = 35 + col * 38;
                     const y = 35 + row * 80;
                     return (
@@ -176,10 +196,10 @@ export const ColdChainSim = () => {
                 <g transform="translate(10, 235)">
                   <rect x="0" y="0" width="180" height="16" rx="8" fill="#e2e8f0" />
                   <motion.rect
-                    x="0" y="0" height="16" rx="8"
+                    x="0" y="0" width={Math.max(0, Math.min(180, appleQuality * 1.8))} height="16" rx="8"
                     fill={appleQuality > 80 ? "#22c55e" : appleQuality > 50 ? "#f59e0b" : "#ef4444"}
-                    animate={{ width: `${appleQuality * 1.8}px` }}
-                    transition={{ type: "spring", stiffness: 40 }}
+                    animate={{ width: Math.max(0, Math.min(180, appleQuality * 1.8)) }}
+                    transition={{ duration: 0.3, ease: "easeOut" }}
                   />
                   <text x="90" y="28" textAnchor="middle" fontSize="9" fill="#64748b" fontWeight="bold">
                     الجودة: {Math.round(appleQuality)}%
@@ -192,43 +212,78 @@ export const ColdChainSim = () => {
           {/* ===== لوحة التحكم ===== */}
           <div className="flex-1 space-y-3">
             <Slider
-              label="درجة حرارة الغرفة"
+              label="درجة حرارة الغرفة (المثالي 0-2°C)"
               value={temperature}
-              min={-2}
+              min={0}
               max={15}
               step={0.5}
               unit="°C"
-              color={temperature > 6 ? "rose" : "blue"}
+              color={temperature > 6 ? "rose" : temperature > 2 ? "amber" : "blue"}
               onChange={(e) => setTemperature(Number(e.target.value))}
             />
 
-            <div className="bg-amber-50 rounded-xl p-3 border border-amber-200">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-amber-800 flex items-center gap-1.5">
-                  <Wind size={14} /> ماص غاز الإيثيلين
-                </span>
-                <button
-                  onClick={() => setEthyleneOn(!ethyleneOn)}
-                  className={cn(
-                    "px-3 py-1 rounded-lg text-xs font-bold transition-all",
-                    ethyleneOn
-                      ? "bg-emerald-600 text-white shadow-sm"
-                      : "bg-slate-200 text-slate-500"
-                  )}
-                >
-                  {ethyleneOn ? "🟢 شغال" : "⭕ متوقف"}
-                </button>
+            <Slider
+              label="الرطوبة النسبية (المثالي 90-95%)"
+              value={humidity}
+              min={80}
+              max={100}
+              step={1}
+              unit="%"
+              color={humidity < 88 ? "amber" : "blue"}
+              onChange={(e) => setHumidity(Number(e.target.value))}
+            />
+
+            <div className="grid grid-cols-2 gap-2">
+              <div className="bg-amber-50 rounded-xl p-3 border border-amber-200">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold text-amber-800 flex items-center gap-1.5">
+                    <Wind size={14} /> ماص الإيثيلين
+                  </span>
+                  <button
+                    onClick={() => setEthyleneOn(!ethyleneOn)}
+                    className={cn(
+                      "px-2 py-1 rounded-lg text-[10px] font-bold transition-all",
+                      ethyleneOn
+                        ? "bg-emerald-600 text-white shadow-sm"
+                        : "bg-slate-200 text-slate-500"
+                    )}
+                  >
+                    {ethyleneOn ? "🟢 شغال" : "⭕ متوقف"}
+                  </button>
+                </div>
+                <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                  <motion.div
+                    className="h-full rounded-full bg-amber-500"
+                    animate={{ width: `${ethyleneLevel}%` }}
+                    transition={{ type: "spring", stiffness: 40 }}
+                  />
+                </div>
+                <div className="flex justify-between text-[10px] text-slate-500 mt-1">
+                  <span>الإيثيلين: {Math.round(ethyleneLevel)}%</span>
+                  <span>{ethyleneLevel > 60 ? "⚠ خطر!" : ethyleneLevel > 30 ? "⚠ مرتفع" : "✓ منخفض"}</span>
+                </div>
               </div>
-              <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-                <motion.div
-                  className="h-full rounded-full bg-amber-500"
-                  animate={{ width: `${ethyleneLevel}%` }}
-                  transition={{ type: "spring", stiffness: 40 }}
-                />
-              </div>
-              <div className="flex justify-between text-[10px] text-slate-400 mt-1">
-                <span>مستوى الإيثيلين: {Math.round(ethyleneLevel)}%</span>
-                <span>{ethyleneLevel > 60 ? "⚠ خطر!" : ethyleneLevel > 30 ? "⚠ مرتفع" : "✓ آمن"}</span>
+
+              <div className="bg-cyan-50 rounded-xl p-3 border border-cyan-200">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold text-cyan-800 flex items-center gap-1.5">
+                    <Droplets size={14} /> جوّ متحكّم (CA)
+                  </span>
+                  <button
+                    onClick={() => setCaOn(!caOn)}
+                    className={cn(
+                      "px-2 py-1 rounded-lg text-[10px] font-bold transition-all",
+                      caOn
+                        ? "bg-cyan-600 text-white shadow-sm"
+                        : "bg-slate-200 text-slate-500"
+                    )}
+                  >
+                    {caOn ? "🟢 شغال" : "⭕ متوقف"}
+                  </button>
+                </div>
+                <div className="text-[10px] text-cyan-800 leading-relaxed">
+                  O₂ ≈ 1-2% و CO₂ ≈ 1-3% — يبطئ التنفس ويطيل التخزين (غالباً 10-12 شهراً مع 1-MCP وصنف مناسب).
+                </div>
               </div>
             </div>
 
@@ -252,7 +307,9 @@ export const ColdChainSim = () => {
               <div className="bg-slate-100 dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
                 <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold">أيام التخزين</div>
                 <div className="text-xl font-black font-mono text-slate-800 dark:text-white">{days}</div>
-                <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-1">العمر التقديري: {estimatedLife} يوم</div>
+                <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-1">
+                  العمر التقديري: {estimatedLife === null ? "بانتظار البيانات" : `${estimatedLife} يوم`}
+                </div>
               </div>
             </div>
 
@@ -287,23 +344,36 @@ export const ColdChainSim = () => {
               >
                 {isRotten ? (
                   <Alert type="danger" title="🚨 تفاح تالف! خسارة المخزون!">
-                    بعد {days} يوم: جودة التفاح {Math.round(appleQuality)}%. درجة الحرارة {temperature}°C والإيثيلين {Math.round(ethyleneLevel)}%. {temperature > 4 ? "الحرارة مرتفعة — التفاح يتنفس أسرع ويتلف." : ""} {ethyleneLevel > 60 ? "الإيثيلين تراكم — يسرع النضج والتلف." : ""} الخسارة المالية تقدر بـ {Math.round((100 - appleQuality) * 10)}$ لكل صندوق.
+                    بعد {days} يوم: جودة التفاح {Math.round(appleQuality)}%. الحرارة {temperature}°C
+                    {isIdealTemp ? " (ضمن 0-2°م)" : " (خارج نطاق 0-2°م المثالي)"} والرطوبة {humidity}% والإيثيلين {Math.round(ethyleneLevel)}%
+                    {caOn ? " مع CA" : " في الهواء العادي"}.
+                    {temperature > 2 ? " الحرارة المرتفعة تسرّع التنفس والتلف (Q10 ≈ 2.5 لكل 10°م)." : ""}
+                    {ethyleneLevel > 60 ? " الإيثيلين مرتفع — يسرّع النضج والتلف." : ""}
+                    {humidity < 88 ? " الرطوبة المنخفضة تزيد فقدان الوزن الطازج." : ""}
+                    الخسارة المالية تقديرياً {Math.round((100 - appleQuality) * 10)}$ لكل صندوق.
                   </Alert>
                 ) : isWarning ? (
                   <Alert type="warning" title="⚠ تحذير: التفاح بدأ يتلف">
-                    بعد {days} يوم: الجودة {Math.round(appleQuality)}%. الحرارة {temperature}°C والإيثيلين {Math.round(ethyleneLevel)}%. {!ethyleneOn && "شغّل ماص الإيثيلين فوراً!"} {temperature > 4 ? "اخفض الحرارة إلى 2°C أو أقل." : ""} لديك {Math.round(estimatedLife - days)} يوم تقريباً قبل التلف الكامل.
+                    بعد {days} يوم: الجودة {Math.round(appleQuality)}%. الحرارة {temperature}°C والرطوبة {humidity}% والإيثيلين {Math.round(ethyleneLevel)}%.
+                    {!ethyleneOn && " شغّل ماص الإيثيلين."} {!isIdealTemp && " اخفض الحرارة إلى 0-2°م."}
+                    {humidity < 90 && " ارفع الرطوبة إلى 90-95% لتقليل فقدان الوزن الطازج."}
+                    {remainingLife !== null ? ` لديك نحو ${remainingLife} يوم إضافي تقديرياً قبل التلف الكامل.` : ""}
                   </Alert>
                 ) : (
-                  <Alert type="success" title="✅ تخزين ممتاز — تفاح طازج">
-                    بعد {days} يوم: الجودة {Math.round(appleQuality)}%. الحرارة {temperature}°C مثالية، الإيثيلين تحت السيطرة ({Math.round(ethyleneLevel)}%). التفاح يحتفظ بنضارته — يمكن التخزين لـ {Math.max(0, estimatedLife - days)} يوماً إضافياً على الأقل.
+                  <Alert type="success" title="✅ تخزين جيد — تفاح طازج">
+                    بعد {days} يوم: الجودة {Math.round(appleQuality)}%. الحرارة {temperature}°C
+                    {isIdealTemp ? " ضمن 0-2°م" : " — لا تزال أعلى من المثالي"}, الرطوبة {humidity}%،
+                    الإيثيلين {Math.round(ethyleneLevel)}% {caOn ? "مع جوّ متحكم (CA)" : "في الهواء العادي"}.
+                    {remainingLife !== null ? ` يمكن التخزين لنحو ${remainingLife} يوم إضافي تقديرياً.` : " اضغط ابدأ المحاكاة لتقدير العمر التقديري."}
+                    {" "}التخزين 10-12 شهراً يحتاج CA + إيثيلين منخفض جداً + صنف/حصاد مناسب؛ في الهواء العادي عادة 4-6 أشهر.
                   </Alert>
                 )}
               </motion.div>
             )}
 
-            {!isRunning && (
+            {!isRunning && days === 0 && (
               <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 text-center">
-                اضبط درجة الحرارة والإيثيلين، ثم اضغط "ابدأ المحاكاة".
+                اضبط درجة الحرارة (0-2°م) والرطوبة والإيثيلين و CA، ثم اضغط "ابدأ المحاكاة".
               </div>
             )}
           </div>

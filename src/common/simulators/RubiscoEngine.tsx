@@ -1,12 +1,8 @@
 import { useState } from "react";
 import {
-  Thermometer,
   Wind,
-  AlertTriangle,
-  CheckCircle,
   Zap,
   Cpu,
-  Gauge,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
@@ -20,46 +16,43 @@ export const RubiscoEngine = () => {
   const [temperature, setTemperature] = useState(25);
 
   const isC3 = plantType === "c3";
-  const isCritical = temperature > 35;
 
-  let co2Fixed = 100;
-  let o2Wasted = 0;
+  // منحنيات تقريبية متصلة: التنفس الضوئي يزداد تدريجياً مع الحرارة في C3،
+  // وC4 أكثر تحملاً لكن كفاءته تنخفض أيضاً فوق ~35-40°C
   let efficiency = 100;
-
   if (isC3) {
-    if (temperature > 30 && temperature <= 35) {
-      co2Fixed = 80 - (temperature - 30) * 6;
-      o2Wasted = 20 + (temperature - 30) * 6;
-      efficiency = co2Fixed;
-    } else if (temperature > 35) {
-      co2Fixed = Math.max(10, 50 - (temperature - 35) * 8);
-      o2Wasted = 100 - co2Fixed;
-      efficiency = co2Fixed;
+    if (temperature <= 25) {
+      efficiency = 100;
+    } else if (temperature <= 35) {
+      efficiency = 100 - (temperature - 25) * 3.5;
+    } else {
+      efficiency = Math.max(20, 65 - (temperature - 35) * 3);
     }
-  } else {
-    if (temperature > 40) {
-      efficiency = Math.max(60, 100 - (temperature - 40) * 8);
-    }
+  } else if (temperature > 35) {
+    efficiency = Math.max(30, 100 - (temperature - 35) * 5);
   }
 
+  const co2Fixed = Math.round(efficiency);
+  const loss = Math.round(100 - efficiency);
+
   const engineColor =
-    isC3 && isCritical
+    efficiency < 50
       ? "#ef4444"
-      : isC3 && temperature > 30
+      : efficiency < 80
         ? "#f59e0b"
         : "#22c55e";
 
   const statusColor =
-    isC3 && isCritical
+    efficiency < 50
       ? "bg-red-100 text-red-700 border-red-300"
-      : isC3 && temperature > 30
+      : efficiency < 80
         ? "bg-amber-100 text-amber-700 border-amber-300"
         : "bg-emerald-100 text-emerald-700 border-emerald-300";
   const statusText =
-    isC3 && isCritical
-      ? "🔴 تصوير ضوئي كاذب!"
-      : isC3 && temperature > 30
-        ? "🟡 بداية فقدان"
+    efficiency < 50
+      ? "🔴 فقدان كبير للكفاءة"
+      : efficiency < 80
+        ? "🟡 أداء متوسط/إجهاد"
         : "🟢 كفاءة عالية";
 
   return (
@@ -86,11 +79,11 @@ export const RubiscoEngine = () => {
               statusColor
             )}
             animate={
-              isC3 && isCritical ? { scale: [1, 1.03, 1] } : {}
+              efficiency < 50 ? { scale: [1, 1.03, 1] } : {}
             }
             transition={{ duration: 1.5, repeat: Infinity }}
           >
-            {isC3 && isCritical && (
+            {efficiency < 50 && (
               <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping" />
             )}
             {plantType.toUpperCase()} — {statusText}
@@ -139,7 +132,7 @@ export const RubiscoEngine = () => {
 
               {/* === CO2 molecules === */}
               {Array.from({
-                length: isCritical && isC3 ? 1 : 4,
+                length: efficiency < 60 ? 1 : 4,
               }).map((_, i) => (
                 <motion.circle
                   key={`co2-${i}`}
@@ -161,11 +154,11 @@ export const RubiscoEngine = () => {
                 />
               ))}
 
-              {/* === O2 (wrong) molecules in C3 heat === */}
+              {/* === O2 (wrong) molecules when photorespiration rises === */}
               <AnimatePresence>
                 {isC3 &&
-                  isCritical &&
-                  Array.from({ length: 3 }).map((_, i) => (
+                  temperature > 30 &&
+                  Array.from({ length: temperature > 35 ? 3 : 1 }).map((_, i) => (
                     <motion.circle
                       key={`o2-bad-${i}`}
                       cx={30 + i * 10}
@@ -191,12 +184,12 @@ export const RubiscoEngine = () => {
               <g transform="translate(100, 120)">
                 <motion.g
                   animate={
-                    isC3 && isCritical
+                    efficiency < 60
                       ? { rotate: [0, 4, -4, 0] }
                       : { rotate: 0 }
                   }
                   transition={
-                    isC3 && isCritical
+                    efficiency < 60
                       ? { duration: 0.3, repeat: Infinity }
                       : {}
                   }
@@ -283,7 +276,7 @@ export const RubiscoEngine = () => {
 
                 {/* Sugar output */}
                 <AnimatePresence>
-                  {!isCritical && (
+                  {efficiency >= 30 && (
                     <motion.rect
                       x="70"
                       y="-6"
@@ -303,7 +296,7 @@ export const RubiscoEngine = () => {
 
                 {/* Photorespiration warning */}
                 <AnimatePresence>
-                  {isC3 && isCritical && (
+                  {isC3 && temperature > 35 && (
                     <motion.g
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
@@ -344,7 +337,7 @@ export const RubiscoEngine = () => {
                   🍬 سكر
                 </text>
               )}
-              {isC3 && isCritical && (
+              {isC3 && temperature > 35 && (
                 <text
                   x="25"
                   y="200"
@@ -352,7 +345,7 @@ export const RubiscoEngine = () => {
                   fill="#ef4444"
                   fontWeight="bold"
                 >
-                  🔥 هدر طاقة!
+                  🔥 فقدان كربون/طاقة
                 </text>
               )}
 
@@ -452,9 +445,9 @@ export const RubiscoEngine = () => {
               max={50}
               unit="°C"
               color={
-                isC3 && isCritical
+                efficiency < 50
                   ? "rose"
-                  : isC3 && temperature > 30
+                  : efficiency < 80
                     ? "amber"
                     : "emerald"
               }
@@ -466,7 +459,7 @@ export const RubiscoEngine = () => {
               <div className="bg-white rounded-xl border border-slate-200 p-2">
                 <div className="text-[9px] font-bold text-slate-600 flex items-center gap-1">
                   <Wind size={10} className="text-emerald-500" />
-                  CO₂ المثبت
+                  تثبيت CO₂ نسبي
                 </div>
                 <div className="text-lg font-black font-mono text-emerald-600">
                   {Math.round(co2Fixed)}%
@@ -482,16 +475,16 @@ export const RubiscoEngine = () => {
               <div className="bg-white rounded-xl border border-slate-200 p-2">
                 <div className="text-[9px] font-bold text-slate-600 flex items-center gap-1">
                   <Zap size={10} className="text-red-500" />
-                  O₂ المهدر
+                  كربون/طاقة مفقود (تنفس ضوئي/إجهاد)
                 </div>
                 <div className="text-lg font-black font-mono text-red-500">
-                  {isC3 ? Math.round(o2Wasted) : 0}%
+                  {loss}%
                 </div>
                 <div className="w-full h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden">
                   <motion.div
                     className="h-full bg-red-500 rounded-full"
                     animate={{
-                      width: `${isC3 ? o2Wasted : 0}%`,
+                      width: `${loss}%`,
                     }}
                     transition={{ type: "spring", stiffness: 60 }}
                   />
@@ -515,9 +508,9 @@ export const RubiscoEngine = () => {
                 <div
                   className={cn(
                     "text-sm font-black font-mono",
-                    efficiency < 40
+                    efficiency < 50
                       ? "text-red-600"
-                      : efficiency < 70
+                      : efficiency < 80
                         ? "text-amber-600"
                         : "text-emerald-600"
                   )}
@@ -533,53 +526,52 @@ export const RubiscoEngine = () => {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
             >
-              {isC3 && isCritical ? (
+              {isC3 && temperature > 35 ? (
                 <Alert
                   type="danger"
-                  title={`🔴 كارثة تصوير ضوئي كاذب عند ${temperature}°C`}
+                  title={`🔴 إجهاد حراري وفقدان كفاءة عند ${temperature}°C`}
                 >
-                  في {temperature}°C، إنزيم Rubisco في القمح (C3) يفقد تمييزه
-                  بين CO₂ و O₂. بدلاً من تثبيت الكربون، يلتقط الأكسجين — مسبباً
-                  هدر {Math.round(o2Wasted)}% من الطاقة في التنفس الضوئي
-                  (Photorespiration). النتيجة: النبات يحرق السكر بدلاً من أن
-                  يصنعه. الكفاءة: {Math.round(efficiency)}%.
+                  في {temperature}°C، يزداد التنفس الضوئي في القمح (C3) تدريجياً:
+                  تنخفض نوعية Rubisco للـCO₂ أكثر من O₂ ويقل ذوبان CO₂ وقد تضيق الثغور.
+                  النتيجة فقدان نحو {loss}% من مؤشر الكفاءة النسبي (كربون/طاقة مفقود)،
+                  والكفاءة {Math.round(efficiency)}%. التنفس الضوئي عملية مستمرة
+                  تتفاقم بالحرارة ولا تبدأ فجأة عند عتبة واحدة.
                 </Alert>
-              ) : isC3 && temperature > 30 ? (
+              ) : isC3 && temperature > 25 ? (
                 <Alert
                   type="warning"
-                  title={`🟡 بداية فقدان الكفاءة عند ${temperature}°C`}
+                  title={`🟡 بداية تراجع الكفاءة عند ${temperature}°C`}
                 >
-                  عند {temperature}°C، بدأ Rubisco يفقد دقته.{" "}
-                  {Math.round(o2Wasted)}% من وقته يخطئ بين O₂ و CO₂. الكفاءة
-                  تهبط إلى {Math.round(efficiency)}%. أنت تخسر مالاً مع كل درجة
-                  حرارة ترتفع. فكر في نباتات C4 للمناطق الحارة.
+                  عند {temperature}°C، يزداد التنفس الضوئي تدريجياً مع الحرارة
+                  ({loss}% فقدان نسبي في المؤشر). الكفاءة {Math.round(efficiency)}%.
+                  في C3 يكون Rubisco في خلايا الميزوفيل؛ فكّر في نباتات C4 للمناطق الحارة.
                 </Alert>
               ) : !isC3 ? (
                 <Alert
-                  type="success"
-                  title={`✅ محرك توربو C4 عند ${temperature}°C`}
+                  type={efficiency >= 80 ? "success" : "warning"}
+                  title={efficiency >= 80 ? `✅ محرك C4 عند ${temperature}°C` : `⚠ كفاءة C4 تنخفض عند ${temperature}°C`}
                 >
-                  الذرة تملك مضخة PEP Carboxylase التي تضخ CO₂ إلى خلايا البندل
-                  شيث حيث Rubisco محمي تماماً من O₂. حتى عند {temperature}°C،
-                  الكفاءة {Math.round(efficiency)}%. هذا هو سر نجاح الذرة في
-                  المناطق الحارة!
+                  الذرة تملك مضخة PEP Carboxylase التي تضخ CO₂ إلى غمد الحزمة حول Rubisco،
+                  فيحدّ ذلك من التنفس الضوئي (ولا يلغيه تماماً). الكفاءة النسبية الآن{" "}
+                  {Math.round(efficiency)}% — C4 أفضل تحملاً للحرارة لكنه يتأثر أيضاً فوق ~35-40°C
+                  خصوصاً مع نقص الماء أو الإجهاد الحراري.
                 </Alert>
               ) : (
                 <Alert
-                  type="success"
-                  title={`✅ تشغيل مثالي عند ${temperature}°C`}
+                  type={efficiency >= 80 ? "success" : "warning"}
+                  title={`✅ تشغيل جيد عند ${temperature}°C`}
                 >
-                  عند {temperature}°C، Rubisco يعمل بكفاءة{" "}
-                  {Math.round(efficiency)}%. CO₂ يثبت بشكل صحيح، و O₂ لا
-                  يتدخل. النبات يصنع السكر بكل هدوء.
+                  عند {temperature}°C، التنفس الضوئي منخفض نسبياً وكفاءة Rubisco{" "}
+                  {Math.round(efficiency)}%. CO₂ يُثبَّت أساساً في خلايا الميزوفيل،
+                  مع فقدان بسيط مستمر في C3.
                 </Alert>
               )}
             </motion.div>
 
             {!isC3 && (
               <div className="bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-900/20 dark:to-green-900/20 border border-emerald-200 dark:border-emerald-700/30 rounded-xl p-2 text-center text-xs text-emerald-700 dark:text-emerald-300 font-bold">
-                💡 الذرة (C4) تقاوم الحرارة حتى 45°C بفضل مضخة PEP — مثالية
-                للمناطق الحارة والجافة.
+                💡 الذرة (C4) أكثر تحملاً للحرارة من C3 بفضل تركيز CO₂ حول Rubisco،
+                لكنها تحتاج ماءً كافياً وتتأثر أيضاً بالحرارة فوق ~40°C.
               </div>
             )}
           </div>

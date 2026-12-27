@@ -1,12 +1,6 @@
 import { useState } from "react";
-import {
-  Calendar,
-  DollarSign,
-  AlertTriangle,
-  CheckCircle,
-  TrendingUp,
-} from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { TrendingUp } from "lucide-react";
+import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Alert } from "../components/ui/Alert";
 
@@ -20,34 +14,35 @@ export const YieldEstimator = () => {
     early: {
       label: "بداية الموسم (خضري)",
       oilYield: 12,
-      quality: "فائقة — نسبة عالية من مضادات الأكسدة",
+      quality: "غالباً عالية (تعتمد على العصر والتخزين)",
       color: "#4ade80",
       revenuePerKg: 5.5,
-      desc: "زيت بكر ممتاز، حموضة منخفضة، سعر مرتفع",
+      desc: "زيت غني بالبوليفينول؛ سعر توضيحي مرتفع",
       fruitLabel: "أخضر",
     },
     mid: {
       label: "منتصف الموسم (نصف ناضج)",
       oilYield: 17,
-      quality: "جيدة — توازن بين الكمية والجودة",
+      quality: "جيدة — توازن بين الكمية والنكهة",
       color: "#a855f7",
       revenuePerKg: 4.0,
-      desc: "الخيار الأكثر شيوعاً",
+      desc: "خيار شائع؛ أعلى إيراداً في هذا المثال",
       fruitLabel: "نصف ناضج",
     },
     late: {
       label: "نهاية الموسم (أسود ناضج)",
       oilYield: 22,
-      quality: "متوسطة — حموضة أعلى",
+      quality: "متغيرة — تعتمد على سلامة الثمار وسرعة العصر",
       color: "#1e293b",
       revenuePerKg: 2.8,
-      desc: "كمية زيت عالية لكن جودة أقل",
+      desc: "كمية زيت أعلى؛ قد يبقى بكراً ممتازاً بنكهة أنعم",
       fruitLabel: "أسود",
     },
   };
 
   const current = data[stage];
-  const totalOil = 1000 * (current.oilYield / 100);
+  const totalOil = 1000 * (current.oilYield / 100); // كغ زيت من طن ثمار
+  const oilLiters = totalOil / 0.915; // كثافة الزيت التقريبية كغ/لتر
   const revenue = totalOil * current.revenuePerKg;
 
   return (
@@ -74,7 +69,7 @@ export const YieldEstimator = () => {
                   : "bg-slate-100 border-slate-400 text-slate-700"
             )}
           >
-            {stage === "early" ? "🟢 زيت بكر ممتاز" : stage === "mid" ? "🟣 توازن" : "⚫ نضج كامل"}
+            {stage === "early" ? "🟢 حصاد مبكر" : stage === "mid" ? "🟣 توازن" : "⚫ نضج كامل"}
           </motion.div>
         </div>
 
@@ -91,18 +86,19 @@ export const YieldEstimator = () => {
               <rect width="160" height="200" fill="url(#oliveBg)" rx="8" />
 
               {/* الثمرة الكبيرة */}
-              <motion.g
-                animate={{ scale: stage === "early" ? 0.8 : stage === "late" ? 1.1 : 1 }}
-                transition={{ type: "spring", stiffness: 60 }}
-                transform="translate(80, 85)"
-              >
-                {/* جسم الزيتونة */}
-                <motion.ellipse cx="0" cy="0" rx="40" ry="50" fill={current.color} animate={{ fill: current.color }} transition={{ duration: 0.5 }} />
-                {/* النقعة */}
-                <ellipse cx="-5" cy="-15" rx="7" ry="3.5" fill="white" opacity="0.2" />
-                {/* العنق */}
-                <path d="M-5,-50 L5,-50 L3,-40 L-3,-40 Z" fill="#4a7c59" />
-              </motion.g>
+              <g transform="translate(80, 85)">
+                <motion.g
+                  animate={{ scale: stage === "early" ? 0.8 : stage === "late" ? 1.1 : 1 }}
+                  transition={{ type: "spring", stiffness: 60 }}
+                >
+                  {/* جسم الزيتونة */}
+                  <motion.ellipse cx="0" cy="0" rx="40" ry="50" fill={current.color} animate={{ fill: current.color }} transition={{ duration: 0.5 }} />
+                  {/* النقعة */}
+                  <ellipse cx="-5" cy="-15" rx="7" ry="3.5" fill="white" opacity="0.2" />
+                  {/* العنق */}
+                  <path d="M-5,-50 L5,-50 L3,-40 L-3,-40 Z" fill="#4a7c59" />
+                </motion.g>
+              </g>
 
               {/* مراحل النضج */}
               <g transform="translate(40, 168)">
@@ -155,6 +151,7 @@ export const YieldEstimator = () => {
               <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-200">
                 <span className="text-xs font-bold text-emerald-800 block">العائد من طن زيتون</span>
                 <span className="text-3xl font-black text-emerald-700 font-mono">{totalOil.toFixed(0)} <span className="text-sm">kg</span></span>
+                <div className="text-[10px] text-emerald-700 mt-0.5">≈ {oilLiters.toFixed(0)} لتر (÷ 0.915)</div>
               </div>
             </div>
 
@@ -165,7 +162,7 @@ export const YieldEstimator = () => {
                 ${revenue.toFixed(0)}
               </span>
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                السعر: ${current.revenuePerKg}/kg — جودة: {current.quality}
+                السعر التوضيحي: ${current.revenuePerKg}/kg — الجودة: {current.quality}
               </div>
             </div>
 
@@ -176,21 +173,22 @@ export const YieldEstimator = () => {
               animate={{ opacity: 1, y: 0 }}
             >
               {stage === "early" ? (
-                <Alert type="success" title="🟢 حصاد مبكر — جودة فائقة">
-                  rendement {current.oilYield}% فقط (أقل كمية زيت)، لكن الجودة فائقة —
-                  سعر البيع ${current.revenuePerKg}/kg. العائد الإجمالي ${revenue.toFixed(0)} للطن.
-                  الزيت غني بالبوليفينول (مضادات أكسدة) ويباع كزيت بكر ممتاز.
+                <Alert type="success" title="🟢 حصاد مبكر — كمية أقل وزيت غني بالبوليفينول">
+                  rendement {current.oilYield}% (أقل كمية زيت)، والسعر التوضيحي ${current.revenuePerKg}/kg.
+                  العائد الإجمالي ${revenue.toFixed(0)} للطن. الجودة العالية (بكر ممتاز) تحتاج ثماراً سليمة
+                  وعصراً سريعاً؛ ليست مضمونة بمجرد الحصاد المبكر.
                 </Alert>
               ) : stage === "mid" ? (
-                <Alert type="info" title="🟣 حصاد منتصف الموسم — التوازن الأكثر ربحية">
-                  rendement {current.oilYield}%، جودة جيدة بسعر ${current.revenuePerKg}/kg.
-                  العائد ${revenue.toFixed(0)} للطن — التوازن الأكثر ربحية للأغلبية.
+                <Alert type="info" title="🟣 حصاد منتصف الموسم — الأعلى إيراداً في هذا المثال">
+                  rendement {current.oilYield}%، سعر توضيحي ${current.revenuePerKg}/kg.
+                  العائد ${revenue.toFixed(0)} للطن — أعلى من المبكر (${(1000 * 0.12 * 5.5).toFixed(0)}) والمتأخر (${(1000 * 0.22 * 2.8).toFixed(0)}) في هذا المثال.
+                  الأسعار والمردود توضيحية وتتغير بالسوق والموسم والجودة.
                 </Alert>
               ) : (
-                <Alert type="warning" title="⚫ حصاد متأخر — أعلى كمية لكن أدنى جودة">
-                  rendement {current.oilYield}% (أعلى كمية زيت)، لكن جودة أقل —
-                  سعر ${current.revenuePerKg}/kg. العائد ${revenue.toFixed(0)} للطن.
-                  الزيت مناسب للتصنيع وليس للاستهلاك المباشر.
+                <Alert type="warning" title="⚫ حصاد متأخر — كمية أعلى وجودة تعتمد على العصر">
+                  rendement {current.oilYield}% (أعلى كمية زيت)، السعر التوضيحي ${current.revenuePerKg}/kg،
+                  العائد ${revenue.toFixed(0)} للطن. النكهة أنعم والبولي فينول أقل عادةً، لكن الحموضة والجودة
+                  تعتمدان على سلامة الثمار وسرعة العصر والتخزين؛ قد يبقى بكراً ممتازاً وقد يناسب الاستهلاك المباشر لا «للتصنيع» فقط.
                 </Alert>
               )}
             </motion.div>

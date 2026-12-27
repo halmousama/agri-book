@@ -1,12 +1,8 @@
 import { useState, useCallback } from "react";
 import {
-  Thermometer,
   Droplets,
   SprayCan as Spray,
-  AlertTriangle,
-  CheckCircle,
   DollarSign,
-  Info,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
@@ -18,24 +14,27 @@ export const FoliarStomata = () => {
   const [humidity, setHumidity] = useState(50);
   const [sprayState, setSprayState] = useState<"idle" | "success" | "waste">("idle");
   const [sprayCount, setSprayCount] = useState(0);
+  const [wasteCount, setWasteCount] = useState(0);
 
-  const isStomaOpen = humidity > 60 && temperature < 30;
+  // يفترض المحاكي وجود ضوء نهاري؛ الفتح يعتمد أساساً على الضوء وCO₂ الداخلي وتوازن الماء
+  // والعتبة هنا تقريبية: رطوبة >60% وحرارة أقل من 35°C (تغلق غالباً في الحر الشديد/الجفاف)
+  const isStomaOpen = humidity > 60 && temperature < 35;
   const isStomaClosed = !isStomaOpen;
-  const isHeatStress = temperature > 35;
 
   const spray = useCallback(() => {
     if (isStomaOpen) {
       setSprayState("success");
     } else {
       setSprayState("waste");
+      setWasteCount((c) => c + 1);
     }
     setSprayCount((c) => c + 1);
     setTimeout(() => setSprayState("idle"), 2000);
   }, [isStomaOpen]);
 
-  const wasteCost = sprayCount * 0.5;
+  const wasteCost = wasteCount * 0.5;
   const wastePercentage = sprayCount > 0
-    ? Math.round((sprayCount - Math.floor(sprayCount / 2)) / sprayCount * 100)
+    ? Math.round((wasteCount / sprayCount) * 100)
     : 0;
 
   return (
@@ -47,8 +46,8 @@ export const FoliarStomata = () => {
               <Spray className="text-white" size={22} />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 leading-tight">التسميد الورقي (اختراق الثغور)</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">فهم آلية فتح وإغلاق الثغور لتحسين امتصاص الأسمدة</p>
+              <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 leading-tight">التسميد الورقي (الكيوتيكل والثغور)</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">فهم الامتصاص عبر الكيوتيكل والمسامات والثغور (بضوء نهاري)</p>
             </div>
           </div>
           <motion.div
@@ -61,7 +60,7 @@ export const FoliarStomata = () => {
             animate={isStomaClosed ? { scale: [1, 1.02, 1] } : {}}
             transition={{ duration: 2, repeat: Infinity }}
           >
-            {isStomaOpen ? "🌿 ثغور مفتوحة" : "🚫 ثغور مغلقة"}
+            {isStomaOpen ? "🌿 ثغور مفتوحة نسبياً" : "🚫 ثغور مغلقة/شبه مغلقة"}
           </motion.div>
         </div>
 
@@ -122,8 +121,8 @@ export const FoliarStomata = () => {
                       {Array.from({ length: 8 }).map((_, i) => (
                         <motion.circle
                           key={`drop-${i}`}
-                          cx={70 + Math.random() * 60}
-                          cy={60 + Math.random() * 60}
+                          cx={70 + ((i * 17) % 60)}
+                          cy={60 + ((i * 23) % 60)}
                           r="3"
                           fill="#3b82f6"
                           opacity="0.7"
@@ -142,13 +141,13 @@ export const FoliarStomata = () => {
                       {Array.from({ length: 10 }).map((_, i) => (
                         <motion.circle
                           key={`waste-${i}`}
-                          cx={60 + Math.random() * 80}
-                          cy={60 + Math.random() * 40}
+                          cx={60 + ((i * 19) % 80)}
+                          cy={60 + ((i * 13) % 40)}
                           r="3"
                           fill="#94a3b8"
                           opacity="0.6"
                           initial={{ scale: 1, opacity: 1, y: 0 }}
-                          animate={{ y: [0, -30 + Math.random() * -20], x: [0, (Math.random() - 0.5) * 40], opacity: [1, 0], scale: [1, 0.5] }}
+                          animate={{ y: [0, -30 - ((i * 7) % 20)], x: [0, ((i * 11) % 40) - 20], opacity: [1, 0], scale: [1, 0.5] }}
                           exit={{ opacity: 0 }}
                           transition={{ duration: 0.8, delay: i * 0.05, ease: "easeOut" }}
                         />
@@ -161,7 +160,7 @@ export const FoliarStomata = () => {
 
               <div className="absolute top-2 left-2 right-2 text-center z-10">
                 <span className="text-[9px] font-bold text-slate-500 bg-white/80 backdrop-blur-sm px-2 py-0.5 rounded-full">
-                  {isStomaOpen ? "🌿 رطوبة عالية + جو معتدل = ثغور مفتوحة" : "🚫 حرارة عالية/رطوبة منخفضة = ثغور مغلقة"}
+                  {isStomaOpen ? "🌿 رطوبة جيدة + حرارة معتدلة = ثغور مفتوحة نسبياً (بضوء نهاري)" : "🚫 حرارة عالية/رطوبة منخفضة = ثغور مغلقة"}
                 </span>
               </div>
             </div>
@@ -175,7 +174,7 @@ export const FoliarStomata = () => {
               min={15}
               max={45}
               unit="°C"
-              color={temperature >= 30 ? (temperature > 35 ? "rose" : "amber") : "emerald"}
+              color={temperature > 35 ? "rose" : temperature >= 30 ? "amber" : "emerald"}
               onChange={(e) => setTemperature(Number(e.target.value))}
             />
 
@@ -208,14 +207,14 @@ export const FoliarStomata = () => {
                   <Droplets size={12} /> حالة الثغور
                 </div>
                 <div className={cn("text-lg font-black", isStomaOpen ? "text-emerald-600" : "text-red-600")}>
-                  {isStomaOpen ? "مفتوحة ✓" : "مغلقة ✗"}
+                  {isStomaOpen ? "مفتوحة نسبياً ✓" : "مغلقة ✗"}
                 </div>
               </div>
               <div className="bg-slate-100 dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
                 <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold flex items-center gap-1">
                   <DollarSign size={12} /> الخسارة المالية
                 </div>
-                <div className="text-lg font-black font-mono text-red-600 dark:text-red-400">${wasteCost.toFixed(1)}</div>
+                <div className="text-lg font-black font-mono text-red-600 dark:text-red-400">${wasteCost.toFixed(2)}</div>
               </div>
             </div>
 
@@ -225,20 +224,26 @@ export const FoliarStomata = () => {
               animate={{ opacity: 1, y: 0 }}
             >
               {sprayState === "success" ? (
-                <Alert type="success" title="✅ امتصاص مثالي!">
-                  عند {temperature}°C ورطوبة {humidity}%، الثغور مفتوحة بالكامل. السماد الورقي اخترق مسام الورقة ووصل لخلايا النبات مباشرة. كفاءة الامتصاص: 90% — هذا هو التوقيت المثالي للتسميد (الصباح الباكر أو المساء).
+                <Alert type="success" title="✅ ظروف مناسبة للامتصاص!">
+                  عند {temperature}°C ورطوبة {humidity}% (بضوء نهاري)، الثغور مفتوحة نسبياً والسماد يعبر
+                  الكيوتيكل والمسامات المائية وبعض الثغور إلى النسيج. كفاءة الامتصاص الفعلية عادة أقل بكثير من 100%
+                  (نطاق تقديري واسع ~20-40% حسب المركب والتركيز والظروف والعنصر). هذا توقيت جيد للرش (غالباً الصباح الباكر أو المساء).
                 </Alert>
               ) : sprayState === "waste" ? (
-                <Alert type="danger" title={`❌ هدر مالي! خسارة $${wasteCost.toFixed(1)}`}>
-                  عند {temperature}°C ورطوبة {humidity}%، الثغور مغلقة. القطرات تناثرت أو تبخرت دون أن تدخل. {wastePercentage}% من الرشات السابقة ضاعت. انتظر حتى الصباح الباكر عندما تكون الرطوبة أعلى ({">"}60%) والحرارة أقل ({"<"}30°C).
+                <Alert type="danger" title={`❌ هدر مالي! خسارة $${wasteCost.toFixed(2)}`}>
+                  عند {temperature}°C ورطوبة {humidity}%، الثغور مغلقة أو شبه مغلقة والقطرات قد تجف/تتبخر قبل الامتصاص.
+                  {wastePercentage}% من رشاتك السابقة ضاعت ({wasteCount} من {sprayCount}). انتظر حرارة أقل من 35°C
+                  ورطوبة أعلى من 60% (وضوء مناسب) قبل الرش.
                 </Alert>
               ) : isStomaOpen ? (
                 <Alert type="info" title="🌿 الثغور مفتوحة — جاهز للرش">
-                  الظروف الجوية مناسبة ({temperature}°C, {humidity}% RH). اضغط الزر للرش — السماد سيدخل مباشرة عبر الثغور. كفاءة متوقعة عالية جداً.
+                  الظروف الجوية مناسبة ({temperature}°C, {humidity}% RH). اضغط الزر للرش — السماد يعبر
+                  الكيوتيكل والثغور المفتوحة نسبياً. الكفاءة أعلى من المتوسط لكنها ليست 100%.
                 </Alert>
               ) : (
-                <Alert type="warning" title="🚫 الثغور مغلقة — الرش سيذهب سدىً">
-                  إما الحرارة مرتفعة جداً ({temperature}°C) أو الرطوبة منخفضة ({humidity}%). انتظر حتى الصباح الباكر أو المساء عندما تكون الرطوبة أعلى والحرارة أقل. الرش الآن خسارة مالية مؤكدة.
+                <Alert type="warning" title="🚫 الثغور مغلقة/شبه مغلقة — احتمال هدر">
+                  إما الحرارة مرتفعة جداً ({temperature}°C) أو الرطوبة منخفضة ({humidity}%). في هذه الظروف
+                  يكون التبخر سريعاً وامتصاص الثغور محدوداً. انتظر حرارة أقل ورطوبة أعلى (وضوء مناسب إن أمكن)؛ الرش الآن غالباً أقل كفاءة.
                 </Alert>
               )}
             </motion.div>

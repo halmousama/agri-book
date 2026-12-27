@@ -1,12 +1,6 @@
 import { useState } from "react";
-import {
-  Thermometer,
-  Droplets,
-  Wind,
-  AlertTriangle,
-  CheckCircle,
-} from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Wind } from "lucide-react";
+import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
@@ -20,19 +14,22 @@ export const VPDSimulator = () => {
   const ea = es * (humidity / 100);
   const vpd = Math.max(0, es - ea);
 
-  const isLow = vpd < 0.4;
+  const isVeryLow = vpd < 0.4;
+  const isLow = vpd < 0.8;
   const isOptimal = vpd >= 0.8 && vpd <= 1.2;
   const isWarning = vpd > 1.2 && vpd <= 2.0;
   const isCritical = vpd > 2.0;
 
-  const stomataOpen = isOptimal || isWarning;
-  const stomataClosed = isCritical;
+  // مؤشر نسبي تقديري: ينخفض تدريجياً عند VPD المنخفض أو المرتفع جداً
+  let photosynthesisEff = 100;
+  if (vpd < 0.8) {
+    photosynthesisEff = 60 + (vpd / 0.8) * 40;
+  } else if (vpd > 1.2) {
+    photosynthesisEff = Math.max(20, 100 - (vpd - 1.2) * 25);
+  }
 
-  const photosynthesisEff = stomataClosed
-    ? Math.max(0, 20 - vpd * 5)
-    : isLow
-      ? 50
-      : 100;
+  const stomataClosed = isCritical;
+  const gaugePercent = Math.min(100, Math.max(0, (vpd / 3) * 100));
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-cyan-200 dark:border-cyan-700/30 my-10 font-cairo relative">
@@ -71,7 +68,7 @@ export const VPDSimulator = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== المشهد البصري ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center [&_svg]:w-full [&_svg]:h-full relative">
-            <svg viewBox="0 0 200 280" className="w-full h-full">
+            <svg viewBox="0 0 200 300" className="w-full h-full">
               <defs>
                 <linearGradient id="vpdSky" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#ecfeff" />
@@ -82,7 +79,7 @@ export const VPDSimulator = () => {
                 </filter>
               </defs>
 
-              <rect width="200" height="280" fill="url(#vpdSky)" rx="8" />
+              <rect width="200" height="300" fill="url(#vpdSky)" rx="8" />
 
               {/* سقف الدفيئة */}
               <rect x="15" y="10" width="170" height="6" rx="3" fill="#cbd5e1" opacity="0.6" />
@@ -107,20 +104,14 @@ export const VPDSimulator = () => {
 
               {/* الثغور (Stomata) */}
               <g transform="translate(100, 100)">
-                <motion.path
+                <path
                   d={stomataClosed ? "M-8,0 L8,0" : "M-12,-6 L12,-6"}
                   stroke={stomataClosed ? "#dc2626" : "#16a34a"}
                   strokeWidth="3"
-                  animate={{ d: stomataClosed ? "M-8,0 L8,0" : "M-12,-6 L12,-6" }}
-                  transition={{ type: "spring", stiffness: 60 }}
                 />
-                <motion.path
+                <path
                   d={stomataClosed ? "M-8,0 Q-14,0 -8,0 M8,0 Q14,0 8,0" : "M-12,-6 Q-18,-12 -12,-6 M12,-6 Q18,-12 12,-6"}
                   fill="#22d3ee"
-                  animate={{
-                    d: stomataClosed ? "M-8,0 Q-14,0 -8,0 M8,0 Q14,0 8,0" : "M-12,-6 Q-18,-12 -12,-6 M12,-6 Q18,-12 12,-6",
-                  }}
-                  transition={{ type: "spring", stiffness: 60 }}
                 />
               </g>
 
@@ -142,18 +133,20 @@ export const VPDSimulator = () => {
               )}
 
               {/* مؤشر VPD */}
-              <g transform="translate(10, 250)">
+              <g transform="translate(10, 274)">
                 <rect x="0" y="0" width="180" height="6" rx="3" fill="#e2e8f0" />
                 <motion.rect
-                  x="0" y="0" height="6" rx="3"
+                  x="0" y="0" width="180" height="6" rx="3"
                   fill={isCritical ? "#ef4444" : isWarning ? "#f59e0b" : isOptimal ? "#22c55e" : "#3b82f6"}
-                  animate={{ width: `${Math.min((vpd / 3) * 100, 100)}%` }}
-                  transition={{ type: "spring", stiffness: 60 }}
+                  style={{ originX: "0px", originY: "0px" }}
+                  initial={false}
+                  animate={{ scaleX: gaugePercent / 100 }}
+                  transition={{ duration: 0.3, ease: "easeOut" }}
                 />
               </g>
 
-              <text x="100" y="260" textAnchor="middle" fontSize="9" fontWeight="bold" fill={stomataClosed ? "#dc2626" : "#16a34a"}>
-                {stomataClosed ? "⚠ الثغور مغلقة!" : isLow ? "🌫 رطوبة زائدة" : "🌿 ثغور مفتوحة"}
+              <text x="100" y="294" textAnchor="middle" fontSize="8" fontWeight="bold" fill={stomataClosed ? "#dc2626" : isLow ? "#2563eb" : "#16a34a"}>
+                {stomataClosed ? "⚠ الثغور تضيق/تغلق جزئياً" : isLow ? "🌫 VPD منخفض — نتح محدود" : isWarning ? "⚠ طلب ماء مرتفع" : "🌿 ثغور مفتوحة"}
               </text>
             </svg>
           </div>
@@ -183,23 +176,22 @@ export const VPDSimulator = () => {
             <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-sm font-bold text-slate-700">VPD</span>
-                <div className="flex gap-2 text-[10px] font-bold">
+                <div className="flex gap-2 text-[10px] font-bold" dir="ltr">
                   <span className="text-blue-500">منخفض</span>
                   <span className="text-emerald-500">ذهبي</span>
                   <span className="text-amber-500">تحذير</span>
                   <span className="text-red-500">خطر</span>
                 </div>
               </div>
-              <div className="w-full h-4 rounded-full bg-gradient-to-r from-blue-400 via-emerald-400 via-amber-400 to-red-500 relative">
-                <motion.div
-                  className="absolute top-1/2 -translate-y-1/2 w-5 h-5 bg-white rounded-full border-2 border-slate-400 shadow-md"
-                  animate={{ left: `${Math.min((vpd / 3) * 100, 100)}%` }}
-                  transition={{ type: "spring", stiffness: 60 }}
+              <div className="w-full h-4 rounded-full bg-gradient-to-r from-blue-400 via-emerald-400 via-amber-400 to-red-500 relative" dir="ltr">
+                <div
+                  className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-5 bg-white rounded-full border-2 border-slate-400 shadow-md transition-[left] duration-300 ease-out"
+                  style={{ left: `${gaugePercent}%` }}
                 />
                 <div className="absolute top-0 bottom-0 border-l-2 border-dashed border-white" style={{ left: `${(0.8 / 3) * 100}%` }} />
                 <div className="absolute top-0 bottom-0 border-r-2 border-dashed border-white" style={{ left: `${(1.2 / 3) * 100}%` }} />
               </div>
-              <div className="flex justify-between text-[10px] text-slate-400 mt-1">
+              <div className="flex justify-between text-[10px] text-slate-400 mt-1" dir="ltr">
                 <span>0 kPa</span>
                 <span className="text-emerald-600 font-bold">0.8-1.2</span>
                 <span>3 kPa</span>
@@ -213,25 +205,31 @@ export const VPDSimulator = () => {
               animate={{ opacity: 1, y: 0 }}
             >
               {isCritical ? (
-                <Alert type="danger" title={`🚨 خطر: VPD مرتفع جداً (${vpd.toFixed(2)} kPa)`}>
-                  الجو يجفف النبات بشراهة! العطش الجوي {vpd.toFixed(2)} kPa. الثغور أغلقت بقوة
-                  لحماية النبات من الجفاف. التمثيل الضوئي توقف تقريباً (فعالية {Math.round(photosynthesisEff)}%).
-                  قم بالرش (تغيم) أو الري بالرش لتخفيف الضغط.
+                <Alert type="danger" title={`🚨 إجهاد جوي: VPD مرتفع جداً (${vpd.toFixed(2)} kPa)`}>
+                  الطلب على الماء {vpd.toFixed(2)} kPa. تضيق الثغور غالباً أو تغلق جزئياً/كلياً
+                  لحماية النبات من الجفاف، فينخفض التمثيل الضوئي (مؤشر نسبي {Math.round(photosynthesisEff)}%)
+                  والامتصاص بشدة — لكن التوقف ليس تاماً دائماً. قلّل الحرارة بالإظلال/التبريد أو ارفع الرطوبة بالتغيم، وزد الري بحذر.
                 </Alert>
               ) : isWarning ? (
-                <Alert type="warning" title={`⚠ VPD مرتفع (${vpd.toFixed(2)} kPa) — قيد المراقبة`}>
-                  الجو يمتص رطوبة النبات بمعدل {vpd.toFixed(2)} kPa. الثغور لا تزال مفتوحة
-                  لكنها على حافة الإغلاق. راقب الحالة خلال ساعة. التمثيل الضوئي عند {Math.round(photosynthesisEff)}%.
+                <Alert type="warning" title={`⚠ VPD مرتفع (${vpd.toFixed(2)} kPa) — طلب ماء عالٍ`}>
+                  الجو يمتص رطوبة النبات بمعدل مرتفع ({vpd.toFixed(2)} kPa). قد تبدأ الثغور بالضيق تدريجياً
+                  ويزداد الإجهاد إن لم يكف الري؛ التمثيل الضوئي النسبي {Math.round(photosynthesisEff)}%. راقب المحصول والماء.
                 </Alert>
               ) : isOptimal ? (
-                <Alert type="success" title={`✅ نطاق ذهبي (${vpd.toFixed(2)} kPa)`}>
-                  النطاق الذهبي! VPD بين 0.8 و 1.2 kPa. الثغور مفتوحة بالكامل، التمثيل الضوئي
-                  بأقصى كفاءة ({Math.round(photosynthesisEff)}%). النبات في قمة نشاطه.
+                <Alert type="success" title={`✅ نطاق مرجعي مناسب (${vpd.toFixed(2)} kPa)`}>
+                  VPD بين 0.8 و 1.2 kPa — نطاق مرجعي شائع لمعظم الخضروات الورقية في الدفيئات، مع نتح متوازن
+                  وامتصاص جيد (مؤشر نسبي {Math.round(photosynthesisEff)}%). يختلف الأمثل حسب المحصول والمرحلة وشدة الضوء.
+                </Alert>
+              ) : isVeryLow ? (
+                <Alert type="info" title={`ℹ VPD منخفض جداً (${vpd.toFixed(2)} kPa) — هواء شبه مشبع`}>
+                  الرطوبة عالية جداً. يقلّ النتح ويتقلص نقل الكالسيوم وبعض العناصر مع الماء، وقد يضعف الامتصاص
+                  لكنه لا يتوقف تماماً. خطر الأمراض الفطرية مرتفع. هوِّ إذا كان الهواء الخارجي أكثر جفافاً، أو ارفع الحرارة قليلاً.
                 </Alert>
               ) : (
-                <Alert type="info" title={`ℹ VPD منخفض (${vpd.toFixed(2)} kPa) — رطوبة زائدة`}>
-                  الرطوبة عالية جداً. الهواء مشبع بالماء، لا يحدث تبخر — وبالتالي لا امتصاص
-                  للماء والعناصر الغذائية. خطر الأمراض الفطرية مرتفع جداً. قم بالتهوية.
+                <Alert type="info" title={`ℹ VPD منخفض (${vpd.toFixed(2)} kPa) — تحت النطاق المرجعي`}>
+                  الرطوبة مرتفعة نسبياً فيقلّ النتح ({Math.round(photosynthesisEff)}% مؤشر نسبي).
+                  ليس «انعداماً» للنتح أو الامتصاص، لكنه قد يزيد خطر الأمراض الفطرية ويقلل نقل الكالسيوم.
+                  حسّن التهوية/الحركة الهوائية إن كان الهواء الخارجي أكثر جفافاً.
                 </Alert>
               )}
             </motion.div>

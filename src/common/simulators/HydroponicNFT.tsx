@@ -1,13 +1,8 @@
 import { useState } from "react";
 import {
-  Thermometer,
   Droplets,
   Wind,
-  AlertTriangle,
-  CheckCircle,
   Gauge,
-  RotateCcw,
-  RefreshCw,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
@@ -18,22 +13,29 @@ export const HydroponicNFT = () => {
   const [waterTemp, setWaterTemp] = useState(22);
   const [ecLevel, setEcLevel] = useState(1.8);
   const [flowRate, setFlowRate] = useState(50);
+  const [crop, setCrop] = useState<"leafy" | "tomato">("leafy");
 
-  // الفيزياء
-  const maxDO = 8.5;
-  const doDropPerDegree = 0.2;
+  // الفيزياء: ذوبانية O₂ في الماء العذب تتغير مع الحرارة (تقريب جدولي)،
+  // وتنخفض قليلاً بالملوحة، ويتحكم الجريان/التهوية في الاقتراب من التشبع
+  const doSat = Math.max(
+    4.5,
+    14.652 - 0.41022 * waterTemp + 0.007991 * waterTemp ** 2 - 0.000077774 * waterTemp ** 3
+  );
+  const salinityFactor = 1 - Math.min(0.12, ecLevel * 0.01);
+  const flowFactor = 0.5 + flowRate / 200; // 0.55 عند 10% إلى 1.0 عند 100%
   const dissolvedOxygen = Math.max(
     1.5,
-    maxDO - (waterTemp - 20) * doDropPerDegree
+    doSat * salinityFactor * flowFactor
   );
 
-  const isEcLow = ecLevel < 1.2;
-  const isEcHigh = ecLevel > 3.0;
+  const ecRange = crop === "leafy" ? { min: 1.5, max: 2.5 } : { min: 2.5, max: 4.0 };
+  const isEcLow = ecLevel < ecRange.min;
+  const isEcHigh = ecLevel > ecRange.max;
   const isEcOptimal = !isEcLow && !isEcHigh;
-  const isHeatStress = waterTemp > 25;
+  const isHeatStress = waterTemp > 26;
   const isRootSuffocating = dissolvedOxygen < 4;
 
-  const rootColor = isRootSuffocating ? "#1e3a8a" : "#d97706";
+  const rootColor = isRootSuffocating ? "#3f2a1a" : "#d97706";
   const rootOpacity = isRootSuffocating ? 0.9 : 0.7;
 
   const getStatus = () => {
@@ -234,7 +236,7 @@ export const HydroponicNFT = () => {
               {isRootSuffocating && (
                 <motion.text
                   x="130" y="240" textAnchor="middle" fontSize="10"
-                  fill="#60a5fa" fontWeight="bold"
+                  fill="#f59e0b" fontWeight="bold"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: [0, 1, 0] }}
                   transition={{ duration: 2, repeat: Infinity }}
@@ -349,6 +351,34 @@ export const HydroponicNFT = () => {
               color={!isEcOptimal ? "rose" : "purple"}
               onChange={(e) => setEcLevel(Number(e.target.value))}
             />
+
+            <div>
+              <div className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">المحصول (نطاق EC)</div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  onClick={() => setCrop("leafy")}
+                  className={cn(
+                    "py-1.5 rounded-lg text-[10px] font-bold transition-all",
+                    crop === "leafy"
+                      ? "bg-emerald-600 text-white shadow"
+                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                  )}
+                >
+                  خس/ورقيات (1.5-2.5)
+                </button>
+                <button
+                  onClick={() => setCrop("tomato")}
+                  className={cn(
+                    "py-1.5 rounded-lg text-[10px] font-bold transition-all",
+                    crop === "tomato"
+                      ? "bg-emerald-600 text-white shadow"
+                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                  )}
+                >
+                  طماطم (2.5-4.0)
+                </button>
+              </div>
+            </div>
             <Slider
               label="سرعة الجريان"
               value={flowRate}
@@ -422,7 +452,7 @@ export const HydroponicNFT = () => {
                   {isEcLow ? "⚠ نقص" : isEcHigh ? "⚠ سمية" : "✅ مثالي"}
                 </div>
                 <div className="text-[10px] text-slate-400 mt-1">
-                  (النطاق: 1.2 - 3.0 mS/cm)
+                  (النطاق: {ecRange.min}-{ecRange.max} mS/cm لـ{crop === "leafy" ? "الخس/الورقيات" : "الطماطم"})
                 </div>
               </div>
             </div>
@@ -434,31 +464,32 @@ export const HydroponicNFT = () => {
               animate={{ opacity: 1, y: 0 }}
             >
               {isHeatStress ? (
-                <Alert type="danger" title="🔥 إجهاد حراري — الأكسجين يتبخر!">
-                  عند {waterTemp}°C، الأكسجين الذائب = {dissolvedOxygen.toFixed(1)} mg/L فقط
-                  (الحد الأدنى 4 mg/L). كل درجة فوق 25°C تقتل الحياة في المحلول. الجذور تختنق
-                  ويتحول لونها للأزرق. الحل الفوري: استخدم مبادل حراري أو أضف أحجار هواء (Air
-                  Stones) قوية لتعويض نقص الأكسجين.
+                <Alert type="danger" title="🔥 إجهاد حراري — هامش الأكسجين ينخفض!">
+                  عند {waterTemp}°C، سعة تشبع الماء ≈ {doSat.toFixed(1)} mg/L (عند 20°C ≈ 9.1، وعند 35°C ≈ 7.0).
+                  الأكسجين الذائب الفعلي الآن {dissolvedOxygen.toFixed(1)} mg/L
+                  {flowRate < 30 ? " بسبب الجريان/التهوية المنخفضة" : ""}
+                  (الحد الأدنى 4 mg/L). فوق 26°C يرتفع تنفس الجذور ويقل هامش الأمان، وقد تختنق الجذور
+                  وتصبح بنية/سوداء وطرية/متعفنة. برّد المحلول أو زد التهوية والجريان.
                 </Alert>
               ) : isRootSuffocating ? (
                 <Alert type="warning" title="🫁 الجذور تختنق — DO خطير!">
                   الأكسجين الذائب {dissolvedOxygen.toFixed(1)} mg/L — تحت عتبة البقاء (4 mg/L).
-                  الجذور تتحول للون الأزرق وتفقد قدرتها على امتصاص المغذيات. المحصول سيذبل خلال
-                  ساعات. برّد المحلول أو زد التهوية فوراً.
+                  الجذور تصبح بنية/سوداء وطرية وتفقد قدرتها على امتصاص المغذيات (لا تتحول للون الأزرق).
+                  برّد المحلول أو زد التهوية وسرعة الجريان فوراً.
                 </Alert>
               ) : !isEcOptimal ? (
                 <Alert type="warning" title="⚖️ EC خارج النطاق المثالي">
                   {isEcLow
-                    ? `EC منخفض (${ecLevel.toFixed(1)} mS/cm) — النبات جائع! المحلول خفيف جداً. أضف سماداً مركزاً لرفع EC إلى 1.5-2.5.`
-                    : `EC مرتفع (${ecLevel.toFixed(1)} mS/cm) — خطر حرق الجذور! خفف المحلول بماء عذب فوراً.`}
-                  الأكسجين جيد ({dissolvedOxygen.toFixed(1)} mg/L) لكن التركيز الغذائي يحتاج
-                  ضبطاً. النطاق الأمثل للخضروات الورقية: 1.5-2.5 mS/cm.
+                    ? `EC منخفض (${ecLevel.toFixed(1)} mS/cm) — المحلول خفيف؛ قد يعاني النبات نقص غذاء. ارفع EC إلى ${ecRange.min}-${ecRange.max} حسب المحصول.`
+                    : `EC مرتفع (${ecLevel.toFixed(1)} mS/cm) — يرتفع الضغط الأسموزي وقد يقل امتصاص الماء. خفف المحلول بماء عذب.`}
+                  الأكسجين {dissolvedOxygen.toFixed(1)} mg/L. النطاق الموصى به لـ{crop === "leafy" ? "الخضروات الورقية" : "الطماطم"}: {ecRange.min}-{ecRange.max} mS/cm.
                 </Alert>
               ) : (
-                <Alert type="success" title="✅ تشغيل مثالي — كل المؤشرات خضراء!">
-                  درجة حرارة {waterTemp}°C تمنح {dissolvedOxygen.toFixed(1)} mg/L أكسجين (ممتاز).
-                  EC عند {ecLevel.toFixed(1)} mS/cm — في قلب النطاق الأمثل. النباتات تتنفس
-                  وتتغذى بكفاءة. سرعة الجريان {flowRate}% مناسبة للمحصول الحالي. استمر!
+                <Alert type="success" title="✅ تشغيل متوازن — المؤشرات ضمن النطاق">
+                  درجة حرارة {waterTemp}°C: سعة التشبع ≈ {doSat.toFixed(1)} mg/L، والذائب الفعلي {dissolvedOxygen.toFixed(1)} mg/L
+                  (يتأثر بالحرارة والملوحة والجريان {flowRate}%). EC {ecLevel.toFixed(1)} mS/cm ضمن نطاق
+                  {crop === "leafy" ? " الخضروات الورقية" : " الطماطم"} ({ecRange.min}-{ecRange.max}).
+                  استمر في مراقبة الحرارة والتهوية.
                 </Alert>
               )}
             </motion.div>

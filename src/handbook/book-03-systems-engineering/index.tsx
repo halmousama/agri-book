@@ -4,15 +4,9 @@ import {
   BookOpen,
   Thermometer,
   Droplets,
-  Sun,
-  Sprout,
   Wifi,
-  BarChart3,
   PiggyBank,
-  CloudSnow,
   Tractor,
-  Atom,
-  Ruler,
   Cpu,
 } from "lucide-react";
 import { Button } from "../../common/components/ui/Button";
