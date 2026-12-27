@@ -21,19 +21,15 @@
 
 | المكتبة | الأيقونة | المسار | المحتوى |
 |---------|----------|--------|---------|
-| **الدليل الشامل للمهندس الفلاحي** | 🌿 | `/agri` | 5 أقسام — 55 فصلاً في العلوم الزراعية |
+| **الدليل الشامل للمهندس الفلاحي** | 🌿 | `/agri` | 5 كتب — 55 فصلاً في العلوم الزراعية |
 | **المزرعة الحية — نظام بيئي لا ينام** | 🍃 | `/farm` | 11 فصلاً — مزرعة ذكية ذاتية الاكتفاء في الصحراء |
 | **دليل الريّاس وعلوم البحر** | ⛵ | `/sea` | 6 فصول — علوم البحر والصيد من الألف إلى الياء |
 
 ---
 
-## 🌗 معرض الصور — Dark Mode vs Light Mode
+## 🌗 معاينة الواجهة
 
-| الوضع النهاري (Light) | الوضع الليلي (Dark) |
-|----------------------|---------------------|
-| ![مختبر النيتروجين — Light](public/screenshots/nitrogen-light.png) | ![مختبر النيتروجين — Dark](public/screenshots/nitrogen-dark.png) |
-| ![مختبر التربة — Light](public/screenshots/soil-light.png) | ![مختبر التربة — Dark](public/screenshots/soil-dark.png) |
-| ![مفاعل التركيب الضوئي — Light](public/screenshots/photosynthesis-light.png) | ![مفاعل التركيب الضوئي — Dark](public/screenshots/photosynthesis-dark.png) |
+![لقطة توضيحية للصفحة الرئيسية](public/home-screenshot.png)
 
 > جميع المحاكيات تتكيف تلقائياً مع السمة عبر CSS variables و `useTheme` hook — SVG, Recharts, والنصوص كلها متجاوبة مع Dark Mode.
 
@@ -150,8 +146,8 @@ NDVI والدرونز، الرؤية الحاسوبية، ميكانيكا ال�
 
 ```bash
 # استنساخ المستودع
-git clone https://github.com/<your-username>/agribooks.git
-cd agribooks
+git clone https://github.com/halmousama/agri-book.git
+cd agri-book
 
 # تثبيت الاعتماديات
 pnpm install
@@ -177,14 +173,14 @@ pnpm lint
 
 ### الطريقة 1: GitHub Actions (موصى بها)
 
-أنشئ ملف `.github/workflows/deploy.yml`:
+الملف `.github/workflows/deploy.yml` موجود في المستودع، وهذا محتواه الفعلي:
 
 ```yaml
 name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: ["main"]
 
 permissions:
   contents: read
@@ -203,22 +199,31 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+
       - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: pnpm
-      - run: pnpm install
+
+      - run: pnpm install --frozen-lockfile
+
       - run: pnpm build
+
       - uses: actions/configure-pages@v4
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
       - id: deployment
         uses: actions/deploy-pages@v4
 ```
 
-### الطريقة 2: gh-pags package
+### الطريقة 2: gh-pages package
 
 ```bash
 # تثبيت gh-pages
@@ -237,7 +242,7 @@ pnpm deploy
 - ✅ **HashRouter** — مستخدم بالفعل في `src/main.tsx`، يضمن عمل التوجيه دون 404
 - ✅ **`base: './'`** — مضبوط في `vite.config.ts` للمسارات النسبية
 - ✅ **Build script** — `tsc -b && vite build` جاهز
-- ℹ️ **ملفات public/** — سيتم نسخها تلقائياً إلى جذر الموقع (favicon, screenshots)
+- ℹ️ **ملفات public/** — سيتم نسخها تلقائياً إلى جذر الموقع (مثل `logo.svg` و`home-screenshot.png`)
 
 ---
 
@@ -245,8 +250,8 @@ pnpm deploy
 
 ```
 src/
-├── App.tsx                        # نقطة الدخول مع التوجيه (HashRouter)
-├── main.tsx                       # نقطة الدخول للتطبيق
+├── App.tsx                        # الصفحة الرئيسية للمكتبات الثلاث
+├── main.tsx                       # نقطة الدخول (HashRouter + ThemeProvider + ProgressProvider)
 ├── index.css                      # أنماط Tailwind v4 + الوضع الليلي
 │
 ├── books/                         # صفحات تعريف المكتبات (Intro pages)
@@ -267,14 +272,15 @@ src/
 │   ├── contexts/
 │   │   ├── ProgressContext.tsx     # حفظ تقدم المستخدم
 │   │   └── ThemeContext.tsx        # إدارة الثيم مع localStorage
-│   ├── simulators/                # 55+ محاكياً تفاعلياً
+│   ├── simulators/                # 68 محاكياً تفاعلياً
 │   ├── types/
 │   │   ├── book.ts
 │   │   └── progress.ts
 │   └── utils/cn.ts                # دمج الفئات (clsx + twMerge)
 │
-├── content/                       # محتوى Markdown للفصول
-│   └── markdown-*                 #   ملفات .md للمحتوى الطويل
+├── content/                       # النصوص المرجعية Markdown
+│   ├── SmartFarm.md               #   النص المرجعي للمزرعة الحية
+│   └── Sea.md                     #   النص المرجعي لدليل الريّاس
 │
 ├── handbook/
 │   ├── book-01-nature-logic/      # 12 فصلاً
@@ -296,7 +302,7 @@ src/
 - **الـ HashRouter**: يُستخدم لضمان التوافق مع GitHub Pages (لا حاجة لـ 404.html)
 - **الـ Single File Bundle**: `vite-plugin-singlefile` يحزم كل شيء في HTML واحد (مثالي للتوزيع عبر USB)
 - **حفظ التقدم**: يُخزن في `localStorage` تحت المفتاح `agribooks_progress`
-- **السمة**: `@custom-variant dark` مع localStorage — الوضع الافتراضي داكن
+- **السمة**: `@custom-variant dark` مع localStorage — الوضع الافتراضي فاتح (`light`) ويُحفظ اختيار المستخدم تحت المفتاح `agribooks-theme`
 - **الألوان الديناميكية**: خريطة `COLOR_CLASSES` ثابتة (تجنباً لمشكلة JIT مع القوالب)
 - **RTL**: المحتوى بالعربية مع `dir="rtl"`، مع حفاظ أشرطة التمرير على سلوك LTR
 - **محتوى Markdown**: الفصول الطويلة تُكتب بصيغة Markdown وتُعرض عبر `react-markdown` مع `remark-gfm`
