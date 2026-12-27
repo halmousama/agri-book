@@ -4,32 +4,33 @@ import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
+import { VPD } from "../science/constants.ts";
+import { classifyVpd, vpdKpa } from "../science/models.ts";
 
 export const VPDSimulator = () => {
   const [temperature, setTemperature] = useState(28);
   const [humidity, setHumidity] = useState(50);
 
   // === الفيزياء الحقيقية لـ VPD ===
-  const es = 0.6108 * Math.exp((17.27 * temperature) / (temperature + 237.3));
-  const ea = es * (humidity / 100);
-  const vpd = Math.max(0, es - ea);
+  const vpd = vpdKpa(temperature, humidity);
+  const vpdClass = classifyVpd(vpd);
 
-  const isVeryLow = vpd < 0.4;
-  const isLow = vpd < 0.8;
-  const isOptimal = vpd >= 0.8 && vpd <= 1.2;
-  const isWarning = vpd > 1.2 && vpd <= 2.0;
-  const isCritical = vpd > 2.0;
+  const isVeryLow = vpdClass === "veryLow";
+  const isLow = vpd < VPD.low;
+  const isOptimal = vpdClass === "optimal";
+  const isWarning = vpdClass === "warning";
+  const isCritical = vpdClass === "critical";
 
   // مؤشر نسبي تقديري: ينخفض تدريجياً عند VPD المنخفض أو المرتفع جداً
   let photosynthesisEff = 100;
-  if (vpd < 0.8) {
-    photosynthesisEff = 60 + (vpd / 0.8) * 40;
-  } else if (vpd > 1.2) {
-    photosynthesisEff = Math.max(20, 100 - (vpd - 1.2) * 25);
+  if (vpd < VPD.optimalMin) {
+    photosynthesisEff = 60 + (vpd / VPD.optimalMin) * 40;
+  } else if (vpd > VPD.optimalMax) {
+    photosynthesisEff = Math.max(20, 100 - (vpd - VPD.optimalMax) * 25);
   }
 
   const stomataClosed = isCritical;
-  const gaugePercent = Math.min(100, Math.max(0, (vpd / 3) * 100));
+  const gaugePercent = Math.min(100, Math.max(0, (vpd / VPD.scaleMax) * 100));
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-cyan-200 dark:border-cyan-700/30 my-10 font-cairo relative">
@@ -188,8 +189,8 @@ export const VPDSimulator = () => {
                   className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-5 bg-white rounded-full border-2 border-slate-400 shadow-md transition-[left] duration-300 ease-out"
                   style={{ left: `${gaugePercent}%` }}
                 />
-                <div className="absolute top-0 bottom-0 border-l-2 border-dashed border-white" style={{ left: `${(0.8 / 3) * 100}%` }} />
-                <div className="absolute top-0 bottom-0 border-r-2 border-dashed border-white" style={{ left: `${(1.2 / 3) * 100}%` }} />
+                <div className="absolute top-0 bottom-0 border-l-2 border-dashed border-white" style={{ left: `${(VPD.optimalMin / VPD.scaleMax) * 100}%` }} />
+                <div className="absolute top-0 bottom-0 border-r-2 border-dashed border-white" style={{ left: `${(VPD.optimalMax / VPD.scaleMax) * 100}%` }} />
               </div>
               <div className="flex justify-between text-[10px] text-slate-400 mt-1" dir="ltr">
                 <span>0 kPa</span>

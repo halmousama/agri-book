@@ -11,6 +11,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
+import { COLD_CHAIN } from "../science/constants.ts";
+import { q10Factor } from "../science/models.ts";
 
 export const ColdChainSim = () => {
   const [temperature, setTemperature] = useState(2);
@@ -38,7 +40,7 @@ export const ColdChainSim = () => {
         // نموذج Q10 تقريبي: قاعدة ~180 يوماً عند 1°C في الهواء العادي
         // Q10 ≈ 2.5 لكل 10°C؛ CA يبطئ التدهور، وارتفاع الإيثيلين/انخفاض الرطوبة يسرعانه
         const baseRate = 100 / 180;
-        let decay = baseRate * Math.pow(2.5, (temperature - 1) / 10);
+        let decay = baseRate * q10Factor(temperature - COLD_CHAIN.targetC);
         if (caOn) decay *= 0.55;
         if (humidity < 90) decay *= 1 + (90 - humidity) * 0.02;
         if (nextEthylene > 30) decay *= 1 + (nextEthylene - 30) / 100;

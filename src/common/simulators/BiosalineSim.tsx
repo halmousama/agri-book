@@ -4,35 +4,33 @@ import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
+import { FAO29, type SalinityCropKey } from "../science/constants.ts";
+import {
+  leachingFraction,
+  relativeYieldFAO29,
+  steadyStateECe,
+} from "../science/models.ts";
 
-type PlantType = "tomato" | "quinoa" | "salicornia";
+type PlantType = SalinityCropKey;
 
 // FAO-29 style linear yield response: Yr = 100 - slope × (ECe - threshold)
-const CROPS: Record<PlantType, { label: string; short: string; threshold: number; slope: number; note: string }> = {
+const CROPS: Record<PlantType, { label: string; short: string; note: string }> = {
   tomato: {
     label: "🍅 طماطم (متوسطة التحمل)",
     short: "طماطم",
-    threshold: 2.5,
-    slope: 9.9,
     note: "عتبة 2.5 dS/m وخسارة نحو 10% لكل dS/m فوقها؛ نصف الغلة عند ~7.5 وغير مجدية فوق ~10–12. لا تموت عند 5 dS/m.",
   },
   quinoa: {
     label: "🌾 كينوا (متحملة)",
     short: "كينوا",
-    threshold: 8,
-    slope: 5.2,
     note: "عتبة ~8 dS/m (FAO-29)؛ تتحمل الملوحة أعلى لكن الغلة تنخفض تدريجياً حتى الصفر.",
   },
   salicornia: {
     label: "🌿 ساليكورنيا (ملحية)",
     short: "ساليكورنيا",
-    threshold: 25,
-    slope: 1.5,
     note: "نبات ملحي يتحمل ملوحة تقارب ماء البحر (~50–55 dS/m)؛ العتبات هنا تقريبية تعليمية.",
   },
 };
-
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export const BiosalineSim = () => {
   const [plantType, setPlantType] = useState<PlantType>("tomato");
@@ -42,20 +40,20 @@ export const BiosalineSim = () => {
   const [isRunning, setIsRunning] = useState(false);
   const elapsedRef = useRef(0);
 
-  const crop = CROPS[plantType];
+  const crop = { ...CROPS[plantType], ...FAO29[plantType] };
   const appliedLF = leaching ? 15 : 2; // % of applied water (2% = minimal drainage)
 
   // FAO-29: LF = ECw / (5·ECe − ECw)  →  steady-state ECe = ECw·(1/LF + 1)/5
-  const steadyECe = Math.min(80, waterSalinity * (1 / (appliedLF / 100) + 1) / 5);
+  const steadyECe = Math.min(80, steadyStateECe(waterSalinity, appliedLF / 100));
   const currentECe = Math.min(80, waterSalinity + (steadyECe - waterSalinity) * (1 - Math.exp(-timeElapsed / 4)));
 
-  const relativeYield = clamp(0, 100, 100 - crop.slope * Math.max(0, currentECe - crop.threshold));
+  const relativeYield = relativeYieldFAO29(currentECe, plantType);
   const plantHealth = relativeYield;
   const isDead = plantHealth <= 5;
 
   // LF required just to keep root-zone ECe at the crop threshold
-  const lfDenominator = 5 * crop.threshold - waterSalinity;
-  const requiredLF = lfDenominator > 0 ? (waterSalinity / lfDenominator) * 100 : null;
+  const lfFraction = leachingFraction(waterSalinity, crop.threshold);
+  const requiredLF = Number.isNaN(lfFraction) ? null : lfFraction * 100;
   const leachingSufficient = requiredLF !== null && appliedLF >= requiredLF;
 
   const needsLeaching = !leaching && currentECe > crop.threshold && timeElapsed >= 2;

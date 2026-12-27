@@ -4,19 +4,8 @@ import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
-
-type CropKey = "leafy" | "tomato" | "wheat" | "olive";
-
-const CROPS: Record<CropKey, { label: string; kc: number }> = {
-  leafy: { label: "خضروات ورقية", kc: 0.95 },
-  tomato: { label: "طماطم مثمرة", kc: 1.15 },
-  wheat: { label: "قمح", kc: 1.05 },
-  olive: { label: "زيتون", kc: 0.65 },
-};
-
-// قيم توضيحية لميزانية المياه: 1 مم على هكتار = 10 م³ = 10,000 لتر
-const TAW_MM = 100; // إجمالي الماء المتاح في منطقة الجذور (مم)
-const MAD_PERCENT = 50; // نسبة الاستنفاد المسموحة من الماء المتاح
+import { CROPS_KC, WATER, type CropKey } from "../science/constants.ts";
+import { etcMm, mmToLitersPerHa } from "../science/models.ts";
 
 export const EtcWeatherSim = () => {
   const [temperature, setTemperature] = useState(28);
@@ -25,7 +14,7 @@ export const EtcWeatherSim = () => {
   const [sunIntensity, setSunIntensity] = useState(70);
   const [rainfall, setRainfall] = useState(0);
   const [crop, setCrop] = useState<CropKey>("tomato");
-  const [soilWater, setSoilWater] = useState(TAW_MM);
+  const [soilWater, setSoilWater] = useState<number>(WATER.tawMm);
   const [day, setDay] = useState(0);
   const [irrigatedToday, setIrrigatedToday] = useState(false);
   const [lastIrrigation, setLastIrrigation] = useState(0);
@@ -41,17 +30,16 @@ export const EtcWeatherSim = () => {
         (1 + ((100 - humidity) / 100) * 0.8) *
         10,
     ) / 10;
-  const kc = CROPS[crop].kc;
-  const etc = Math.round(eto * kc * 10) / 10;
+  const kc = CROPS_KC[crop].kc;
+  const etc = Math.round(etcMm(eto, kc) * 10) / 10;
 
-  // 1 مم على هكتار = 10,000 لتر
-  const waterDemand = Math.round(etc * 10000);
+  const waterDemand = Math.round(mmToLitersPerHa(etc));
   const rainEffective = Math.round(Math.min(rainfall, 60) * 0.8 * 10) / 10;
 
-  const soilMoisturePct = Math.round((soilWater / TAW_MM) * 100);
-  const thresholdMm = (TAW_MM * MAD_PERCENT) / 100;
+  const soilMoisturePct = Math.round((soilWater / WATER.tawMm) * 100);
+  const thresholdMm = (WATER.tawMm * WATER.madPercent) / 100;
   const needsWater = soilWater <= thresholdMm;
-  const isDry = soilWater < TAW_MM * 0.3;
+  const isDry = soilWater < WATER.tawMm * 0.3;
   const isFull = soilMoisturePct >= 95;
 
   const soilColor = isDry ? "#d6d3d1" : isFull ? "#1e3a5f" : "#78350f";
@@ -60,9 +48,9 @@ export const EtcWeatherSim = () => {
     // ميزانية الماء اليومية: مخزون + مطر فعّال − ETc، مع صرف ما يزيد على السعة الحقلية
     let next = soilWater + rainEffective - etc;
     let drainage = 0;
-    if (next > TAW_MM) {
-      drainage = next - TAW_MM;
-      next = TAW_MM;
+    if (next > WATER.tawMm) {
+      drainage = next - WATER.tawMm;
+      next = WATER.tawMm;
     }
     next = Math.max(0, next);
 
@@ -76,15 +64,15 @@ export const EtcWeatherSim = () => {
   const irrigate = () => {
     // المتحكم يفتح المحبس عند بلوغ MAD ويعيد الملء إلى السعة الحقلية
     if (!needsWater) return;
-    const amount = TAW_MM - soilWater;
-    setSoilWater(TAW_MM);
+    const amount = WATER.tawMm - soilWater;
+    setSoilWater(WATER.tawMm);
     setIrrigatedToday(true);
     setLastIrrigation(Math.round(amount * 10) / 10);
     setLastDrainage(0);
   };
 
   const reset = () => {
-    setSoilWater(TAW_MM);
+    setSoilWater(WATER.tawMm);
     setDay(0);
     setIrrigatedToday(false);
     setLastIrrigation(0);
@@ -301,7 +289,7 @@ export const EtcWeatherSim = () => {
                 المحصول (Kc)
               </div>
               <div className="grid grid-cols-4 gap-1.5">
-                {(Object.keys(CROPS) as CropKey[]).map((c) => (
+                {(Object.keys(CROPS_KC) as CropKey[]).map((c) => (
                   <button
                     key={c}
                     onClick={() => setCrop(c)}
@@ -312,7 +300,7 @@ export const EtcWeatherSim = () => {
                         : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700",
                     )}
                   >
-                    {CROPS[c].label} ({CROPS[c].kc})
+                    {CROPS_KC[c].label} ({CROPS_KC[c].kc})
                   </button>
                 ))}
               </div>
@@ -343,7 +331,7 @@ export const EtcWeatherSim = () => {
             )}>
               <div className="flex items-center justify-between mb-1">
                 <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400 flex items-center gap-1">
-                  <Droplets size={12} /> ماء التربة المتاح ({soilWater} / {TAW_MM} مم)
+                  <Droplets size={12} /> ماء التربة المتاح ({soilWater} / {WATER.tawMm} مم)
                 </div>
                 <div className={cn("text-sm font-black font-mono", isDry ? "text-red-600" : "text-emerald-600")}>
                   {soilMoisturePct}%
@@ -355,11 +343,11 @@ export const EtcWeatherSim = () => {
                   animate={{ width: `${soilMoisturePct}%` }}
                   transition={{ type: "spring", stiffness: 40 }}
                 />
-                <div className="absolute top-0 bottom-0 border-r border-dashed border-slate-500" style={{ left: `${MAD_PERCENT}%` }} />
+                <div className="absolute top-0 bottom-0 border-r border-dashed border-slate-500" style={{ left: `${WATER.madPercent}%` }} />
               </div>
               <div className="flex justify-between text-[9px] text-slate-500 mt-1">
                 <span>0 (ذبول)</span>
-                <span>MAD {MAD_PERCENT}% (عتبة الري)</span>
+                <span>MAD {WATER.madPercent}% (عتبة الري)</span>
                 <span>سعة حقلية</span>
               </div>
             </div>
@@ -398,7 +386,7 @@ export const EtcWeatherSim = () => {
             >
               {irrigatedToday ? (
                 <Alert type="info" title={`💧 المحبس فُتح تلقائياً — اليوم ${day}`}>
-                  وصل مخزون التربة إلى عتبة الاستنفاد المسموح (MAD = {MAD_PERCENT}% من الماء المتاح)،
+                  وصل مخزون التربة إلى عتبة الاستنفاد المسموح (MAD = {WATER.madPercent}% من الماء المتاح)،
                   فأُضيف {lastIrrigation} مم ({Math.round(lastIrrigation * 10000).toLocaleString()} لتر/هكتار)
                   لإعادة الملء نحو السعة الحقلية. ETc اليوم {etc} مم = {waterDemand.toLocaleString()} لتر/هكتار
                   {rainEffective > 0 ? `، مع مطر فعّال ${rainEffective} مم` : ""}
@@ -411,14 +399,14 @@ export const EtcWeatherSim = () => {
                 </Alert>
               ) : needsWater ? (
                 <Alert type="warning" title="⚠ المخزون عند/تحت عتبة الري (MAD)">
-                  رطوبة التربة {soilMoisturePct}% من الماء المتاح — أقل من عتبة {MAD_PERCENT}%.
+                  رطوبة التربة {soilMoisturePct}% من الماء المتاح — أقل من عتبة {WATER.madPercent}%.
                   ETc اليوم {etc} مم ({waterDemand.toLocaleString()} لتر/هكتار). اضغط «أضف يوماً» ليرى النظام فتح المحبس وإعادة الملء.
                   تذكّر أن صافي ماء الري = ETc − المطر الفعال مع كسر الغسيل، وتقسيمه على كفاءة الري.
                 </Alert>
               ) : (
                 <Alert type="success" title="✅ المخزون المائي كافٍ">
                   {day === 0 ? "التربة عند السعة الحقلية." : `بعد ${day} يوم، مخزون التربة ${soilMoisturePct}% من الماء المتاح.`}
-                  {" "}ETo = {eto} مم و ETc = {etc} مم/يوم (Kc = {kc} لمحصول {CROPS[crop].label}) = {waterDemand.toLocaleString()} لتر/هكتار/يوم.
+                  {" "}ETo = {eto} مم و ETc = {etc} مم/يوم (Kc = {kc} لمحصول {CROPS_KC[crop].label}) = {waterDemand.toLocaleString()} لتر/هكتار/يوم.
                   {rainEffective > 0 ? ` المطر الفعال ${rainEffective} مم يغطي جزءاً من الطلب.` : ""}
                 </Alert>
               )}

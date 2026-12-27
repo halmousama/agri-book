@@ -10,6 +10,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
+import { GDD_APPLE_MOTH } from "../science/constants.ts";
+import { dailyGdd as calcDailyGdd } from "../science/models.ts";
+
+const THRESHOLD = GDD_APPLE_MOTH.firstSprayDD; // عتبة أول رشة إرشادية؛ قد تُبكر إلى ~160 DD عند ضغط مرتفع
 
 export const GDDPestRadar = () => {
   const [tmax, setTmax] = useState(28);
@@ -20,13 +24,7 @@ export const GDDPestRadar = () => {
   const [hatched, setHatched] = useState(false);
 
   // نموذج دودة ثمار التفاح (UC IPM): قاعدة 50°F (10°C) وحد أعلى 88°F (31°C)، biofix عند بدء الرصد
-  const BASE_TEMP = 10;
-  const UPPER_TEMP = 31;
-  const THRESHOLD = 250; // عتبة أول رشة إرشادية؛ قد تُبكر إلى ~160 DD عند ضغط مرتفع
-
-  const tmaxClipped = Math.min(Math.max(tmax, BASE_TEMP), UPPER_TEMP);
-  const tminClipped = Math.min(Math.max(tmin, BASE_TEMP), UPPER_TEMP);
-  const dailyGdd = Math.max(0, (tmaxClipped + tminClipped) / 2 - BASE_TEMP);
+  const dailyGdd = calcDailyGdd(tmax, tmin);
 
   const addDay = useCallback(() => {
     if (!isActive) return;
@@ -71,14 +69,14 @@ export const GDDPestRadar = () => {
                 "px-3 py-1.5 rounded-xl text-xs font-bold border-2",
                 hatched
                   ? "bg-red-50 border-red-300 text-red-700"
-                  : progress > 80
+                  : progress > GDD_APPLE_MOTH.warnRatio * 100
                     ? "bg-amber-50 border-amber-300 text-amber-700"
                     : "bg-emerald-50 border-emerald-300 text-emerald-700"
               )}
               animate={hatched ? { scale: [1, 1.03, 1] } : {}}
               transition={{ duration: 1.5, repeat: Infinity }}
             >
-              {hatched ? "🚨 فقس!" : progress > 80 ? "⚠ اقتربت من العتبة" : progress > 50 ? "⚠ اقتراب الخطر" : "✅ آمن"}
+              {hatched ? "🚨 فقس!" : progress > GDD_APPLE_MOTH.warnRatio * 100 ? "⚠ اقتربت من العتبة" : progress > 50 ? "⚠ اقتراب الخطر" : "✅ آمن"}
             </motion.div>
           </div>
         </div>
@@ -193,7 +191,7 @@ export const GDDPestRadar = () => {
                   <rect x="0" y="0" width="180" height="16" rx="8" fill="#e2e8f0" />
                   <motion.rect
                     x="0" y="0" width="180" height="16" rx="8"
-                    fill={hatched ? "#ef4444" : progress > 80 ? "#f59e0b" : "#22c55e"}
+                    fill={hatched ? "#ef4444" : progress > GDD_APPLE_MOTH.warnRatio * 100 ? "#f59e0b" : "#22c55e"}
                     style={{ originX: "0px", originY: "0px" }}
                     initial={false}
                     animate={{ scaleX: Math.min(Math.max(gdd / THRESHOLD, 0), 1) }}
@@ -204,8 +202,8 @@ export const GDDPestRadar = () => {
                 </g>
 
                 {/* Status label */}
-                <text x="100" y="18" textAnchor="middle" fontSize="10" fontWeight="bold" fill={hatched ? "#dc2626" : progress > 80 ? "#d97706" : "#16a34a"}>
-                  {hatched ? "🚨 هجوم اليرقات!" : progress > 80 ? "⚠ اقتربت من العتبة" : progress > 50 ? "⚠ اقتراب الخطر" : "✅ آمن"}
+                <text x="100" y="18" textAnchor="middle" fontSize="10" fontWeight="bold" fill={hatched ? "#dc2626" : progress > GDD_APPLE_MOTH.warnRatio * 100 ? "#d97706" : "#16a34a"}>
+                  {hatched ? "🚨 هجوم اليرقات!" : progress > GDD_APPLE_MOTH.warnRatio * 100 ? "⚠ اقتربت من العتبة" : progress > 50 ? "⚠ اقتراب الخطر" : "✅ آمن"}
                 </text>
               </svg>
             </div>
@@ -307,9 +305,9 @@ export const GDDPestRadar = () => {
                 <Alert type="danger" title="🚨 بلغت عتبة الفقس/المكافحة!">
                   بعد {day} يوماً من تراكم الحرارة، وصل إجمالي GDD إلى {gdd.toFixed(0)} — عند/متجاوزاً العتبة الإرشادية {THRESHOLD} DD.
                   الفقس يحدث على دفعات وقد بدأت اليرقات حديثة الفقس بالضرورة؛ ناقش المكافحة الآن بمبيد مسجل
-                  مع مراعاة فترة ما قبل الحصاد وحماية النحل. عند الضغط المرتفع قد تكون هناك حاجة للتخطيط بدءاً من نحو 160 DD.
+                  مع مراعاة فترة ما قبل الحصاد وحماية النحل. عند الضغط المرتفع قد تكون هناك حاجة للتخطيط بدءاً من نحو {GDD_APPLE_MOTH.earlySprayDD} DD.
                 </Alert>
-              ) : progress > 80 ? (
+              ) : progress > GDD_APPLE_MOTH.warnRatio * 100 ? (
                 <Alert type="warning" title={`⚠ اقتربت من عتبة المكافحة (${Math.round(progress)}%)`}>
                   بعد {day} يوماً، لدينا {gdd.toFixed(0)} DD من أصل {THRESHOLD}. {dailyGdd === 0 ? "التراكم متوقف حالياً لأن الحرارة اليومية لا تتجاوز القاعدة." : `باقٍ نحو ${daysToHatch} أيام حسب الحرارة الحالية.`}
                   جهّز برنامج المكافحة حسب عتبة IPM المحلية ومرحلة اليرقات الحساسة؛ لا تعتمد فقط على الرش «عند 80%».
