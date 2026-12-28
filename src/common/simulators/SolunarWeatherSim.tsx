@@ -5,7 +5,7 @@ import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 
-// نطاقات حرارية تقريبية للأنواع الشائعة في المتوسط التونسي (للتوضيح لا للتنبؤ الدقيق)
+// نطاقات حرارية تقريبية لأنواع شائعة في المتوسط (للتوضيح لا للتنبؤ الدقيق)
 const speciesOptions = [
   { id: "bass", label: "قاروص", min: 18, max: 24 },
   { id: "amberjack", label: "كنعد", min: 24, max: 30 },
