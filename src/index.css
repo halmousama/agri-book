@@ -4,8 +4,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: 'Cairo', ui-sans-serif, system-ui, sans-serif;
-  --font-cairo: 'Cairo', sans-serif;
+  --font-sans: 'Cairo Variable', 'Cairo', ui-sans-serif, system-ui, sans-serif;
+  --font-cairo: 'Cairo Variable', 'Cairo', sans-serif;
 
   --color-primary-50: #f0fdf4;
   --color-primary-100: #dcfce7;
@@ -119,4 +119,26 @@
 .page-exit-active {
   opacity: 0;
   transition: opacity 300ms ease-in;
+}
+
+/* Visible keyboard focus indicator */
+:focus-visible {
+  outline: 3px solid #059669;
+  outline-offset: 2px;
+}
+
+.dark :focus-visible {
+  outline-color: #34d399;
+}
+
+/* Respect users who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

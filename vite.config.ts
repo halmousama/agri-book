@@ -8,8 +8,8 @@ export default defineConfig({
   // Relative base for GitHub Pages deployment
   base: './',
   server: {
-    host: true,
-    allowedHosts: ['localhost', '127.0.0.1', '0.0.0.0', 'localhost:5173', '.ngrok-free.app'],
+    host: '127.0.0.1',
+    allowedHosts: ['localhost', '127.0.0.1'],
   },
   plugins: [react(), tailwindcss(), viteSingleFile()],
 })
