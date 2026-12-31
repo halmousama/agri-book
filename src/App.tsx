@@ -174,7 +174,7 @@ function App() {
           className="text-center mt-28 pt-8 border-t border-white/[0.04] text-slate-400 text-xs space-y-1"
         >
           <p className="text-slate-400 text-sm">سلسلة المهندس الفلاحي · AgriBooks &mdash; حيث تلتقي الهندسة بالأرض والبحر</p>
-          <p>Powered by OpenCode · بني بالعلم والإيمان</p>
+          <p>صُنع بواسطة Ousama Halmous · بُني بالعلم والإيمان</p>
         </motion.footer>
       </main>
     </div>
