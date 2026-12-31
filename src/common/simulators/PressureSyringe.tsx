@@ -4,8 +4,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
+import { useTheme } from "../contexts/ThemeContext";
 
 export const PressureSyringe = () => {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   // plunger = نسبة امتلاء المكبس (0 = مدفوع بالكامل/فارغ، 100 = مسحوب بالكامل/ممتلئ)
   const [plunger, setPlunger] = useState(50);
   const [action, setAction] = useState<"idle" | "push" | "pull">("idle");
@@ -68,10 +71,10 @@ export const PressureSyringe = () => {
             className={cn(
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2",
               action === "push"
-                ? "bg-red-100 text-red-700 border-red-300"
+                ? "bg-red-100 text-red-700 border-red-300 dark:bg-red-900/40 dark:text-red-300 dark:border-red-700"
                 : action === "pull"
-                  ? "bg-blue-100 text-blue-700 border-blue-300"
-                  : "bg-slate-100 text-slate-600 border-slate-200"
+                  ? "bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-700"
+                  : "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"
             )}
             animate={
               isHighPressure ? { scale: [1, 1.03, 1] } : {}
@@ -89,7 +92,7 @@ export const PressureSyringe = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== SVG Panel ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-72 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center relative">
-            <svg viewBox="0 0 280 180" className="w-full h-full">
+            <svg viewBox="0 0 280 180" className="w-full h-full" role="img" aria-label="رسم يوضح المكبس وحجم السائل والضغط الناتج أثناء الدفع أو السحب">
               <defs>
                 <linearGradient id="liquidGrad" x1="0" y1="0" x2="1" y2="0">
                   <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.6" />
@@ -119,7 +122,7 @@ export const PressureSyringe = () => {
                 y="0"
                 width="280"
                 height="180"
-                fill="#f8fafc"
+                fill={isDark ? "#0f172a" : "#f8fafc"}
                 rx="8"
               />
 
@@ -205,7 +208,7 @@ export const PressureSyringe = () => {
                   width="70"
                   height="16"
                   rx="2"
-                  fill="#cbd5e1"
+                  fill={isDark ? "#475569" : "#cbd5e1"}
                 />
                 {/* Handle */}
                 <rect
@@ -271,16 +274,16 @@ export const PressureSyringe = () => {
                   width="270"
                   height="16"
                   rx="4"
-                  fill="white"
+                  fill={isDark ? "#1e293b" : "white"}
                   opacity="0.85"
-                  stroke="#e2e8f0"
+                  stroke={isDark ? "#334155" : "#e2e8f0"}
                   strokeWidth="1"
                 />
                 <text
                   x="5"
                   y="11"
                   fontSize="6"
-                  fill="#64748b"
+                  fill={isDark ? "#94a3b8" : "#64748b"}
                   fontWeight="bold"
                 >
                   الضغط
@@ -291,7 +294,7 @@ export const PressureSyringe = () => {
                   width="180"
                   height="10"
                   rx="3"
-                  fill="#e2e8f0"
+                  fill={isDark ? "#334155" : "#e2e8f0"}
                 />
                 {/* Center mark */}
                 <line
@@ -302,7 +305,9 @@ export const PressureSyringe = () => {
                   stroke="#94a3b8"
                   strokeWidth="1"
                 />
-                <motion.rect
+                <rect
+                  x={gaugeX}
+                  width={gaugeWidth}
                   y="3"
                   height="10"
                   rx="3"
@@ -313,15 +318,13 @@ export const PressureSyringe = () => {
                         ? "#3b82f6"
                         : "#94a3b8"
                   }
-                  animate={{ x: gaugeX, width: gaugeWidth }}
-                  transition={{ type: "spring", stiffness: 60 }}
                 />
                 <text
                   x="225"
                   y="11"
                   fontSize="7"
                   fontFamily="monospace"
-                  fill="#1e293b"
+                  fill={isDark ? "#e2e8f0" : "#1e293b"}
                   fontWeight="bold"
                 >
                   {pressureValue.toFixed(0)}%
@@ -348,15 +351,15 @@ export const PressureSyringe = () => {
                 className={cn(
                   "rounded-xl border p-3",
                   action === "push"
-                    ? "bg-red-50 border-red-200"
-                    : "bg-slate-50 border-slate-200"
+                    ? "bg-red-50 border-red-200 dark:bg-red-900/30 dark:border-red-800"
+                    : "bg-slate-50 border-slate-200 dark:bg-slate-800/60 dark:border-slate-700"
                 )}
               >
-                <div className="text-[9px] font-bold text-slate-600 flex items-center gap-1">
-                  <ArrowUp size={12} className="text-red-500" />
+                <div className="text-[9px] font-bold text-slate-600 flex items-center gap-1 dark:text-slate-300">
+                  <ArrowUp size={12} className="text-red-700 dark:text-red-300" />
                   ضغط إيجابي
                 </div>
-                <div className="text-lg font-black font-mono text-red-600">
+                <div className="text-lg font-black font-mono text-red-700 dark:text-red-300">
                   {action === "push" ? pressureValue.toFixed(0) : 0}%
                 </div>
               </div>
@@ -364,15 +367,15 @@ export const PressureSyringe = () => {
                 className={cn(
                   "rounded-xl border p-3",
                   action === "pull"
-                    ? "bg-blue-50 border-blue-200"
-                    : "bg-slate-50 border-slate-200"
+                    ? "bg-blue-50 border-blue-200 dark:bg-blue-900/30 dark:border-blue-800"
+                    : "bg-slate-50 border-slate-200 dark:bg-slate-800/60 dark:border-slate-700"
                 )}
               >
-                <div className="text-[9px] font-bold text-slate-600 flex items-center gap-1">
-                  <ArrowDown size={12} className="text-blue-500" />
+                <div className="text-[9px] font-bold text-slate-600 flex items-center gap-1 dark:text-slate-300">
+                  <ArrowDown size={12} className="text-blue-700 dark:text-blue-300" />
                   ضغط سلبي (شفط)
                 </div>
-                <div className="text-lg font-black font-mono text-blue-600">
+                <div className="text-lg font-black font-mono text-blue-700 dark:text-blue-300">
                   {action === "pull" ? pressureValue.toFixed(0) : 0}%
                 </div>
               </div>
@@ -402,7 +405,7 @@ export const PressureSyringe = () => {
                 >
                   سحب المكبس يزيد الحجم فينخفض الضغط تحت الضغط الجوي، فيندفع الماء إلى
                   الداخل — كما في المصاصة. أوراق الشجر تنتح فتخلق شداً (ضغطاً سالباً)
-                  في عمود الماء المتصل قد يبلغ عدة ميجاباسكال (حتى نحو −2 MPa)، وهذا
+                  في عمود الماء المتصل قد يبلغ الشد نحو −2 MPa أو أكثر شدةً في الجفاف، وهذا
                   المحرك الأساسي لصعود الماء في الشجرة مع مساهمة ضغط الجذور.
                 </Alert>
               ) : (
@@ -415,7 +418,7 @@ export const PressureSyringe = () => {
             </motion.div>
 
             {isHighPressure && action !== "idle" && (
-              <div className="bg-gradient-to-r from-cyan-50 to-blue-50 border border-cyan-200 rounded-xl p-2 text-center text-xs text-cyan-700 font-bold">
+              <div className="bg-gradient-to-r from-cyan-50 to-blue-50 border border-cyan-200 rounded-xl p-2 text-center text-xs text-cyan-700 font-bold dark:from-cyan-900/30 dark:to-blue-900/30 dark:border-cyan-800 dark:text-cyan-300">
                 💡 ضغط {action === "push" ? "إيجابي" : "سلبي"} عالي —
                 هذا هو المبدأ الذي يحرك الماء في النباتات والأشجار.
               </div>

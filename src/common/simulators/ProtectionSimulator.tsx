@@ -9,6 +9,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Alert } from "../components/ui/Alert";
+import { useTheme } from "../contexts/ThemeContext";
 
 type InfectionType = "healthy" | "fungus" | "bacteria" | "insect";
 
@@ -18,39 +19,41 @@ const INFECTION_META: Record<
 > = {
   healthy: {
     label: "سليم",
-    colorClass: "bg-emerald-100 text-emerald-700 border-emerald-300",
-    textColor: "text-emerald-700",
+    colorClass: "bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-700",
+    textColor: "text-emerald-700 dark:text-emerald-300",
     btnClass:
-      "border-green-500 bg-green-50 text-green-700",
+      "border-green-500 bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300",
     icon: "🛡",
   },
   fungus: {
     label: "إصابة فطرية",
-    colorClass: "bg-purple-100 text-purple-700 border-purple-300",
-    textColor: "text-purple-700",
+    colorClass: "bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-900/40 dark:text-purple-300 dark:border-purple-700",
+    textColor: "text-purple-700 dark:text-purple-300",
     btnClass:
-      "border-purple-500 bg-purple-50 text-purple-700",
+      "border-purple-500 bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300",
     icon: "🍄",
   },
   bacteria: {
     label: "إصابة بكتيرية",
-    colorClass: "bg-amber-100 text-amber-800 border-amber-300",
-    textColor: "text-amber-800",
+    colorClass: "bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-700",
+    textColor: "text-amber-800 dark:text-amber-200",
     btnClass:
-      "border-amber-500 bg-amber-50 text-amber-700",
+      "border-amber-500 bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300",
     icon: "🦠",
   },
   insect: {
     label: "إصابة حشرية",
-    colorClass: "bg-red-100 text-red-700 border-red-300",
-    textColor: "text-red-700",
+    colorClass: "bg-red-100 text-red-700 border-red-300 dark:bg-red-900/40 dark:text-red-300 dark:border-red-700",
+    textColor: "text-red-700 dark:text-red-300",
     btnClass:
-      "border-red-500 bg-red-50 text-red-700",
+      "border-red-500 bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300",
     icon: "🐛",
   },
 };
 
 export const ProtectionSimulator = () => {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [infection, setInfection] = useState<InfectionType>("healthy");
 
   const meta = INFECTION_META[infection];
@@ -92,7 +95,7 @@ export const ProtectionSimulator = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== SVG Panel ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-80 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center relative">
-            <svg viewBox="0 0 200 200" className="w-full h-full">
+            <svg viewBox="0 0 200 200" className="w-full h-full" role="img" aria-label="رسم مجهري يوضح أعراض الإصابة الفطرية والبكتيرية والحشرية على الورقة">
               <defs>
                 <filter id="blurProt">
                   <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" />
@@ -125,8 +128,8 @@ export const ProtectionSimulator = () => {
                 cx="100"
                 cy="100"
                 r="95"
-                fill="#f8fafc"
-                stroke="#e2e8f0"
+                fill={isDark ? "#0f172a" : "#f8fafc"}
+                stroke={isDark ? "#334155" : "#e2e8f0"}
                 strokeWidth="6"
               />
               <circle
@@ -134,7 +137,7 @@ export const ProtectionSimulator = () => {
                 cy="100"
                 r="88"
                 fill="none"
-                stroke="#cbd5e1"
+                stroke={isDark ? "#475569" : "#cbd5e1"}
                 strokeWidth="1"
                 opacity="0.5"
               />
@@ -199,15 +202,7 @@ export const ProtectionSimulator = () => {
                     />
 
                     {/* Dry ring spots */}
-                    <motion.circle
-                      cx="80"
-                      cy="135"
-                      r="10"
-                      fill="#713f12"
-                      opacity="0.7"
-                      animate={{ r: [10, 11, 10] }}
-                      transition={{ duration: 2, repeat: Infinity }}
-                    />
+                    <circle cx="80" cy="135" r="10" fill="#713f12" opacity="0.7" />
                     <circle
                       cx="80"
                       cy="135"
@@ -230,7 +225,7 @@ export const ProtectionSimulator = () => {
                       strokeWidth="1"
                       fill="none"
                       opacity="0.8"
-                      animate={{ d: ["M60,80 Q55,70 50,75", "M60,80 Q58,68 52,72"] }}
+                      animate={{ opacity: [0.5, 0.9, 0.5] }}
                       transition={{ duration: 1.5, repeat: Infinity }}
                     />
                     <motion.path
@@ -239,7 +234,7 @@ export const ProtectionSimulator = () => {
                       strokeWidth="1"
                       fill="none"
                       opacity="0.8"
-                      animate={{ d: ["M130,110 Q135,100 128,95", "M130,110 Q132,98 126,92"] }}
+                      animate={{ opacity: [0.5, 0.9, 0.5] }}
                       transition={{ duration: 2, repeat: Infinity }}
                     />
                   </motion.g>
@@ -295,7 +290,7 @@ export const ProtectionSimulator = () => {
                       fill="none"
                       strokeLinecap="round"
                       opacity="0.6"
-                      animate={{ d: ["M70,105 Q70,115 68,120", "M70,105 Q70,118 70,125"] }}
+                      animate={{ opacity: [0.4, 0.8, 0.4] }}
                       transition={{ duration: 2, repeat: Infinity }}
                     />
 
@@ -305,7 +300,7 @@ export const ProtectionSimulator = () => {
                       y="175"
                       textAnchor="middle"
                       fontSize="8"
-                      fill="#78350f"
+                      fill={isDark ? "#fcd34d" : "#78350f"}
                       fontWeight="bold"
                     >
                       بقع مائية وإفرازات
@@ -328,13 +323,13 @@ export const ProtectionSimulator = () => {
                       cx="45"
                       cy="90"
                       r="7"
-                      fill="#f8fafc"
+                      fill={isDark ? "#0f172a" : "#f8fafc"}
                       stroke="#16a34a"
                       strokeWidth="1.5"
                     />
                     <path
                       d="M150,95 Q140,105 150,115"
-                      fill="#f8fafc"
+                      fill={isDark ? "#0f172a" : "#f8fafc"}
                       stroke="#16a34a"
                       strokeWidth="1.5"
                     />
@@ -342,7 +337,7 @@ export const ProtectionSimulator = () => {
                       cx="120"
                       cy="150"
                       r="5"
-                      fill="#f8fafc"
+                      fill={isDark ? "#0f172a" : "#f8fafc"}
                       stroke="#16a34a"
                       strokeWidth="1.5"
                     />
@@ -415,8 +410,8 @@ export const ProtectionSimulator = () => {
                 className={cn(
                   "p-3 rounded-xl border-2 transition-all flex items-center gap-2 justify-center text-xs font-bold",
                   infection === "healthy"
-                    ? "border-green-500 bg-green-50 text-green-700"
-                    : "border-slate-100 text-slate-500 hover:bg-slate-50"
+                    ? "border-green-500 bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300"
+                    : "border-slate-100 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400"
                 )}
               >
                 <Shield size={16} />
@@ -427,8 +422,8 @@ export const ProtectionSimulator = () => {
                 className={cn(
                   "p-3 rounded-xl border-2 transition-all flex items-center gap-2 justify-center text-xs font-bold",
                   infection === "fungus"
-                    ? "border-purple-500 bg-purple-50 text-purple-700"
-                    : "border-slate-100 text-slate-500 hover:bg-slate-50"
+                    ? "border-purple-500 bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300"
+                    : "border-slate-100 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400"
                 )}
               >
                 <Droplets size={16} />
@@ -439,8 +434,8 @@ export const ProtectionSimulator = () => {
                 className={cn(
                   "p-3 rounded-xl border-2 transition-all flex items-center gap-2 justify-center text-xs font-bold",
                   infection === "bacteria"
-                    ? "border-amber-500 bg-amber-50 text-amber-700"
-                    : "border-slate-100 text-slate-500 hover:bg-slate-50"
+                    ? "border-amber-500 bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
+                    : "border-slate-100 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400"
                 )}
               >
                 <Skull size={16} />
@@ -451,8 +446,8 @@ export const ProtectionSimulator = () => {
                 className={cn(
                   "p-3 rounded-xl border-2 transition-all flex items-center gap-2 justify-center text-xs font-bold",
                   infection === "insect"
-                    ? "border-red-500 bg-red-50 text-red-700"
-                    : "border-slate-100 text-slate-500 hover:bg-slate-50"
+                    ? "border-red-500 bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300"
+                    : "border-slate-100 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400"
                 )}
               >
                 <Bug size={16} />
@@ -461,8 +456,8 @@ export const ProtectionSimulator = () => {
             </div>
 
             {/* Quick reference */}
-            <div className="bg-white rounded-xl border border-slate-200 p-2">
-              <div className="grid grid-cols-4 gap-1 text-center text-[9px] font-bold text-slate-500">
+            <div className="bg-white rounded-xl border border-slate-200 p-2 dark:bg-slate-800 dark:border-slate-700">
+              <div className="grid grid-cols-4 gap-1 text-center text-[9px] font-bold text-slate-500 dark:text-slate-400">
                 <span>🛡 سليم</span>
                 <span>🍄 فطر</span>
                 <span>🦠 بكتيريا</span>
@@ -507,7 +502,7 @@ export const ProtectionSimulator = () => {
             </motion.div>
 
             {infection !== "healthy" && (
-              <div className="bg-gradient-to-r from-rose-50 to-pink-50 border border-rose-200 rounded-xl p-2 text-center text-xs text-rose-700 font-bold">
+              <div className="bg-gradient-to-r from-rose-50 to-pink-50 border border-rose-200 rounded-xl p-2 text-center text-xs text-rose-700 font-bold dark:from-rose-900/30 dark:to-pink-900/30 dark:border-rose-800 dark:text-rose-300">
                 💡 التشخيص المبكر يمنع انتشار المرض. افحص نباتاتك أسبوعياً
                 بحثاً عن أي أعراض غير طبيعية.
               </div>

@@ -83,7 +83,7 @@ const PlantLayersSim = () => {
       <div className="px-5 py-3 border-b border-amber-500/10 bg-gradient-to-r from-amber-900/30 to-emerald-900/30">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-          <span className="text-xs font-bold text-amber-400/80 tracking-wider uppercase">
+          <span className="text-xs font-bold text-amber-300 tracking-wider uppercase">
             Plant Layers Simulator
           </span>
         </div>
@@ -94,25 +94,26 @@ const PlantLayersSim = () => {
 
       {/* SVG Visualization */}
       <div className="relative w-full h-[240px] bg-gradient-to-b from-amber-900/30 via-slate-900 to-slate-950 overflow-hidden">
-        <svg viewBox="0 0 500 240" className="w-full h-full">
+        <svg viewBox="0 0 500 240" className="w-full h-full" role="img" aria-label="رسم توضيحي لطبقات النبات الأربع: الأشجار والسيول والطبقة السفلى والطبقة المائية والنباتات الخادمة والجذور في التربة">
+          <title>طبقات النظام النباتي في الحديقة المتكاملة</title>
           {/* Sun */}
           <defs>
-            <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+            <radialGradient id="plSunGlow" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="#fbbf24" stopOpacity="0.6" />
               <stop offset="100%" stopColor="#fbbf24" stopOpacity="0" />
             </radialGradient>
-            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id="plSkyGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#1a1a2e" />
               <stop offset="100%" stopColor="#2d2d44" />
             </linearGradient>
           </defs>
 
           {/* Sky */}
-          <rect x="0" y="0" width="500" height="200" fill="url(#skyGrad)" />
+          <rect x="0" y="0" width="500" height="200" fill="url(#plSkyGrad)" />
 
           {/* Sun */}
           <circle cx="420" cy="35" r="22" fill="#fbbf24" opacity="0.9" />
-          <circle cx="420" cy="35" r="40" fill="url(#sunGlow)" />
+          <circle cx="420" cy="35" r="40" fill="url(#plSunGlow)" />
 
           {/* Sun rays */}
           {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((angle) => {
@@ -213,6 +214,8 @@ const PlantLayersSim = () => {
           return (
             <motion.button
               key={layer.id}
+              type="button"
+              aria-pressed={isActive}
               onClick={() => handleLayerSelect(layer.id)}
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
@@ -299,52 +302,60 @@ const PlantLayersSim = () => {
 
       {/* Diagnosis Panel */}
       <div className="px-4 pb-4">
-        <button
-          onClick={() => setShowDiagnosis(!showDiagnosis)}
-          className="w-full rounded-xl border border-cyan-500/20 bg-gradient-to-br from-cyan-900/20 to-slate-800/40 p-3 hover:from-cyan-900/30 transition-all duration-300"
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-cyan-400/80 uppercase tracking-wider">📊 لوحة التشخيص</span>
-              <span className="text-[10px] text-slate-500">— تقييم الطبقة الحالية</span>
+        <div className="rounded-xl border border-cyan-500/20 bg-gradient-to-br from-cyan-900/20 to-slate-800/40 transition-all duration-300">
+          <button
+            type="button"
+            onClick={() => setShowDiagnosis(!showDiagnosis)}
+            aria-expanded={showDiagnosis}
+            aria-controls="plant-layers-diagnosis"
+            className="w-full rounded-xl p-3 text-right hover:from-cyan-900/30 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-cyan-300 uppercase tracking-wider">📊 لوحة التشخيص</span>
+                <span className="text-[10px] text-slate-400">— تقييم الطبقة الحالية</span>
+              </div>
+              <span className="text-cyan-300 text-xs" aria-hidden="true">{showDiagnosis ? "▲" : "▼"}</span>
             </div>
-            <span className="text-cyan-400 text-xs">{showDiagnosis ? "▲" : "▼"}</span>
-          </div>
+          </button>
           <AnimatePresence>
             {showDiagnosis && (
               <motion.div
+                id="plant-layers-diagnosis"
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
                 transition={{ duration: 0.2 }}
                 className="overflow-hidden"
               >
-                <div className="grid grid-cols-3 gap-3 mt-3 pt-3 border-t border-cyan-500/10">
-                  <div className="p-2 rounded-lg bg-slate-900/50 border border-slate-700/30 text-center">
-                    <div className="text-[10px] text-slate-400" title="مؤشر تعليمي توضيحي من 0 إلى 1، ليس مقياسًا ميدانيًا">مؤشر التنوع (توضيحي)</div>
-                    <div className="text-sm font-bold text-emerald-400">{diversityIndex}</div>
+                <div className="px-3 pb-3">
+                  <div className="grid grid-cols-3 gap-3 pt-3 border-t border-cyan-500/10">
+                    <div className="p-2 rounded-lg bg-slate-900/50 border border-slate-700/30 text-center">
+                      <div className="text-[10px] text-slate-400" title="مؤشر تعليمي توضيحي من 0 إلى 1، ليس مقياسًا ميدانيًا">مؤشر التنوع (توضيحي)</div>
+                      <div className="text-sm font-bold text-emerald-400">{diversityIndex}</div>
+                    </div>
+                    <div className="p-2 rounded-lg bg-slate-900/50 border border-slate-700/30 text-center">
+                      <div className="text-[10px] text-slate-400">تغطية الظلة</div>
+                      <div className="text-sm font-bold text-amber-400">{canopyCoverage}</div>
+                    </div>
+                    <div className="p-2 rounded-lg bg-slate-900/50 border border-slate-700/30 text-center">
+                      <div className="text-[10px] text-slate-400">عمق الجذور</div>
+                      <div className="text-sm font-bold text-cyan-400">{rootDepth}</div>
+                    </div>
                   </div>
-                  <div className="p-2 rounded-lg bg-slate-900/50 border border-slate-700/30 text-center">
-                    <div className="text-[10px] text-slate-400">تغطية الظلة</div>
-                    <div className="text-sm font-bold text-amber-400">{canopyCoverage}</div>
+                  <div className="mt-2 p-2 rounded-lg bg-amber-900/20 border border-amber-500/20 text-center">
+                    <p className="text-[10px] text-amber-200">
+                      {activeLayer === "tree" && "🌳 غطاء شجري جيد — أضف نباتات خادمة لزيادة التنوع"}
+                      {activeLayer === "ground" && "🌿 تنوع جيد — استمر بالدورة الزراعية وزرع الحبوب في الشمس"}
+                      {activeLayer === "aquatic" && "💧 طبقة مائية نشطة — راقب الأكسجين ليلًا ولا تخلطها بمحاصيل التربة"}
+                      {activeLayer === "service" && "🌸 نباتات خادمة قوية — زرعها حول كل حوض لحماية المحاصيل"}
+                    </p>
                   </div>
-                  <div className="p-2 rounded-lg bg-slate-900/50 border border-slate-700/30 text-center">
-                    <div className="text-[10px] text-slate-400">عمق الجذور</div>
-                    <div className="text-sm font-bold text-cyan-400">{rootDepth}</div>
-                  </div>
-                </div>
-                <div className="mt-2 p-2 rounded-lg bg-amber-900/20 border border-amber-500/20 text-center">
-                  <p className="text-[10px] text-amber-300">
-                    {activeLayer === "tree" && "🌳 غطاء شجري جيد — أضف نباتات خادمة لزيادة التنوع"}
-                    {activeLayer === "ground" && "🌿 تنوع جيد — استمر بالدورة الزراعية وزرع الحبوب في الشمس"}
-                    {activeLayer === "aquatic" && "💧 طبقة مائية نشطة — راقب الأكسجين ليلًا ولا تخلطها بمحاصيل التربة"}
-                    {activeLayer === "service" && "🌸 نباتات خادمة قوية — زرعها حول كل حوض لحماية المحاصيل"}
-                  </p>
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
-        </button>
+        </div>
       </div>
     </div>
   );

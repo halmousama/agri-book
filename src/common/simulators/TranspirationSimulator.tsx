@@ -4,21 +4,26 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
+import { useTheme } from "../contexts/ThemeContext";
+import { clamp, vpdKpa } from "../science/models";
 
 export const TranspirationSimulator = () => {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [temperature, setTemperature] = useState(30);
   const [humidity, setHumidity] = useState(40);
 
   // === المنطق الفيزيائي: VPD من معادلة تيتنس (بافتراض حرارة ورقة ≈ حرارة الهواء) ===
-  const es = 0.6108 * Math.exp((17.27 * temperature) / (temperature + 237.3)); // kPa
-  const ea = es * (humidity / 100);
-  const vpd = Math.max(0, es - ea); // kPa
+  const vpd = vpdKpa(temperature, humidity); // kPa
   const isSaturated = humidity >= 99;
 
   const isHeatStress = temperature > 45;
+  // إغلاق جزئي متدرج عند الحرارة العالية بدل القطع المفاجئ إلى الصفر
+  const heatClosure = temperature > 40 ? Math.max(0.15, 1 - (temperature - 40) * 0.06) : 1;
   // مؤشر نسبي لتسهيل الرسم (0-100) لا وحدة فيزيائية
-  const evaporationRate =
-    isHeatStress || isSaturated ? 0 : Math.min(100, (vpd / 4) * 100);
+  const evaporationRate = isSaturated
+    ? 0
+    : clamp((vpd / 4) * 100 * heatClosure, 0, 100);
 
   const animDuration =
     evaporationRate > 0
@@ -50,26 +55,30 @@ export const TranspirationSimulator = () => {
             className={cn(
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2",
               isHeatStress
-                ? "bg-red-50 border-red-300 text-red-700"
+                ? "bg-red-50 border-red-300 text-red-700 dark:bg-red-900/30 dark:border-red-700 dark:text-red-300"
                 : evaporationRate === 0
-                  ? "bg-amber-50 border-amber-300 text-amber-700"
-                  : "bg-emerald-50 border-emerald-300 text-emerald-700"
+                  ? "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-900/30 dark:border-amber-700 dark:text-amber-300"
+                  : "bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-900/30 dark:border-emerald-700 dark:text-emerald-300"
             )}
             animate={isHeatStress ? { scale: [1, 1.03, 1] } : {}}
             transition={{ duration: 1.5, repeat: Infinity }}
           >
-            {isHeatStress ? "♨ مغلقة (حماية)" : evaporationRate > 0 ? "💨 مفتوحة (سحب)" : "🌫 مغلقة (تشبع)"}
+            {isHeatStress
+              ? "♨ حرارة عالية — إغلاق جزئي"
+              : evaporationRate > 0
+                ? "💨 مفتوحة (سحب)"
+                : "🌫 مغلقة (تشبع)"}
           </motion.div>
         </div>
 
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== المشهد البصري ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center [&_svg]:w-full [&_svg]:h-full relative">
-            <svg viewBox="0 0 200 300" className="w-full h-full">
+            <svg viewBox="0 0 200 300" className="w-full h-full" role="img" aria-label="رسم يوضح النتح من أوراق النبات وسريان الماء عبر الساق">
               <defs>
                 <linearGradient id="skyTransp" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#e0f2fe" />
-                  <stop offset="100%" stopColor="#f0fdf4" />
+                  <stop offset="0%" stopColor={isDark ? "#0c4a6e" : "#e0f2fe"} />
+                  <stop offset="100%" stopColor={isDark ? "#052e16" : "#f0fdf4"} />
                 </linearGradient>
                 <filter id="stomataGlow">
                   <feGaussianBlur stdDeviation="1.5" />
@@ -79,7 +88,7 @@ export const TranspirationSimulator = () => {
               <rect width="200" height="300" fill="url(#skyTransp)" rx="8" />
 
               {/* ضباب الرطوبة */}
-              <rect width="200" height="300" fill="white" opacity={skyOpacity * 0.5} />
+              <rect width="200" height="300" fill={isDark ? "#1e293b" : "white"} opacity={skyOpacity * 0.5} />
 
               {/* الشمس */}
               <g transform="translate(170, 40)">
@@ -102,7 +111,7 @@ export const TranspirationSimulator = () => {
               <path d="M90,260 L95,150 Q95,120 70,100 M95,150 Q105,120 130,100 M110,260 L105,150" fill="#78350f" stroke="#78350f" strokeWidth="15" strokeLinecap="round" />
 
               {/* قناة الخشب (الأنبوب الأزرق) */}
-              <path d="M100,260 L100,130" stroke="#bae6fd" strokeWidth="6" strokeLinecap="round" />
+              <path d="M100,260 L100,130" stroke={isDark ? "#075985" : "#bae6fd"} strokeWidth="6" strokeLinecap="round" />
 
               {/* الأوراق - Canopy */}
               <g>
@@ -142,12 +151,11 @@ export const TranspirationSimulator = () => {
 
               {/* مؤشر النتح */}
               <g transform="translate(10, 280)">
-                <rect x="0" y="0" width="180" height="6" rx="3" fill="#e2e8f0" />
-                <motion.rect
+                <rect x="0" y="0" width="180" height="6" rx="3" fill={isDark ? "#334155" : "#e2e8f0"} />
+                <rect
                   x="0" y="0" height="6" rx="3"
+                  width={clamp((evaporationRate / 100) * 180, 0, 180)}
                   fill={isHeatStress ? "#ef4444" : evaporationRate === 0 ? "#f59e0b" : "#22c55e"}
-                  animate={{ width: `${Math.min((evaporationRate / 100) * 100, 100)}%` }}
-                  transition={{ type: "spring", stiffness: 60 }}
                 />
               </g>
             </svg>
@@ -182,10 +190,12 @@ export const TranspirationSimulator = () => {
               animate={{ opacity: 1, y: 0 }}
             >
               {isHeatStress ? (
-                <Alert type="danger" title="♨ حرارة عالية! الثغور أغلقت!">
-                  درجة الحرارة {temperature}°C. أغلقت الثغور (Stomata) بإحكام لحماية النبات من فقدان الماء.
-                  النتح توقف تماماً. التمثيل الضوئي متوقف أيضاً. النبتة في حالة صدمة حرارية.
-                  الحل: وفر الظل والرش بالماء البارد.
+                <Alert type="danger" title="♨ حرارة عالية — إغلاق جزئي للثغور">
+                  درجة الحرارة {temperature}°C. تميل الثغور (Stomata) إلى التضيق أو الإغلاق الجزئي
+                  لحماية النبات من فقدان الماء؛ التوقف ليس تاماً دائماً. مؤشر النتح النسبي الآن{" "}
+                  {evaporationRate.toFixed(0)}% (VPD ≈ {vpd.toFixed(2)} kPa). قد يرتفع خطر
+                  الإجهاد الحراري وتتأثر كفاءة التمثيل الضوئي دون توقف مؤكد.
+                  الحل: وفر الظل والرش بالماء البارد وحسّن التهوية.
                 </Alert>
               ) : isSaturated ? (
                 <Alert type="warning" title="🌫 رطوبة قرب التشبع — توقف التبخر">

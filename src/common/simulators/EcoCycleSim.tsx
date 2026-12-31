@@ -86,7 +86,7 @@ const EcoCycleSim = () => {
       <div className="px-5 py-3 border-b border-amber-500/10 bg-gradient-to-r from-amber-900/30 to-orange-900/30">
         <div className="flex items-center gap-2">
           <span className={`w-2 h-2 rounded-full ${isPlaying ? 'bg-amber-400 animate-pulse' : 'bg-slate-500'}`} />
-          <span className="text-xs font-bold text-amber-400/80 tracking-wider uppercase">
+          <span className="text-xs font-bold text-amber-300 tracking-wider uppercase">
             EcoCycle Simulator
           </span>
         </div>
@@ -97,7 +97,8 @@ const EcoCycleSim = () => {
 
       {/* SVG Canvas */}
       <div className="relative w-full h-[480px] bg-gradient-to-b from-slate-900 to-slate-950">
-        <svg viewBox="0 0 440 440" className="w-full h-full">
+        <svg viewBox="0 0 440 440" className="w-full h-full" role="img" aria-label="مخطط دائري لدورة المزرعة الحية في 14 خطوة من الشمس والألواح الشمسية إلى الأسماك والنباتات والبيوچار والعودة">
+          <title>دورة المزرعة الحية شبه المغلقة — 14 خطوة</title>
           <defs>
             <filter id="ecoGlow">
               <feGaussianBlur stdDeviation="3" result="blur" />
@@ -222,8 +223,8 @@ const EcoCycleSim = () => {
                     fill="none"
                     stroke="#f59e0b"
                     strokeWidth="2"
-                    opacity="0.6"
-                    animate={{ r: [INNER_R + 6, INNER_R + 12, INNER_R + 6] }}
+                    initial={{ opacity: 0.3 }}
+                    animate={{ opacity: [0.3, 0.75, 0.3] }}
                     transition={{ duration: 1.5, repeat: Infinity }}
                   />
                 )}
@@ -250,7 +251,7 @@ const EcoCycleSim = () => {
                   x={pos.x}
                   y={pos.y + INNER_R + 12}
                   textAnchor="middle"
-                  fill={isActiveNode ? "#fbbf24" : "#64748b"}
+                  fill={isActiveNode ? "#fbbf24" : "#94a3b8"}
                   fontSize="7"
                   fontFamily="monospace"
                 >
@@ -282,7 +283,7 @@ const EcoCycleSim = () => {
 
       {/* Progress bar */}
       <div className="px-5 pt-3 bg-slate-900/50">
-        <div className="flex justify-between text-[10px] text-slate-500 mb-1">
+        <div className="flex justify-between text-[10px] text-slate-400 mb-1">
           <span>التقدم في الدورة</span>
           <span>الخطوة {activeStep ?? '-'} من {totalSteps}</span>
         </div>
@@ -299,23 +300,25 @@ const EcoCycleSim = () => {
       <div className="px-5 py-4 border-t border-amber-500/10 bg-slate-900/50">
         <div className="flex items-center gap-3 flex-wrap">
           <button
+            type="button"
             onClick={startCycle}
             disabled={isPlaying}
             className={`px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all ${
               isPlaying
-                ? "bg-slate-800 text-slate-500 cursor-not-allowed"
-                : "bg-amber-600 hover:bg-amber-700 text-white shadow-lg shadow-amber-900/30"
+                ? "bg-slate-800 text-slate-400 cursor-not-allowed"
+                : "bg-amber-700 hover:bg-amber-700 text-white shadow-lg shadow-amber-900/30"
             }`}
           >
             {isPlaying ? "🌀 جاري التشغيل..." : "▶️ تشغيل الدورة"}
           </button>
           <button
+            type="button"
             onClick={reset}
             className="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 transition-all"
           >
             🔄 إعادة
           </button>
-          <div className="text-xs text-slate-500 mr-auto">
+          <div className="text-xs text-slate-400 mr-auto" role="status" aria-live="polite">
             {isPlaying
               ? `⏳ جاري... الخطوة ${activeStep}`
               : progressPercent >= 100
@@ -327,7 +330,7 @@ const EcoCycleSim = () => {
 
       {/* Diagnosis Panel */}
       <div className="px-5 py-4 border-t border-amber-500/10 bg-slate-900/80">
-        <h4 className="text-xs font-bold text-amber-400/80 mb-3 tracking-wider uppercase">
+        <h4 className="text-xs font-bold text-amber-300 mb-3 tracking-wider uppercase">
           📋 حالة الدورة
         </h4>
         <AnimatePresence mode="wait">
@@ -346,7 +349,7 @@ const EcoCycleSim = () => {
                   <div className="text-sm font-bold text-amber-300">
                     الخطوة {activeStep}: {STEP_DATA[activeStep - 1].label}
                   </div>
-                  <div className="text-[10px] text-amber-400/60 font-mono">
+                  <div className="text-[10px] text-amber-300/90 font-mono">
                     {activeStep}/{totalSteps}
                   </div>
                 </div>

@@ -11,17 +11,67 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
+import { useTheme } from "../contexts/ThemeContext";
 
 type FruitType = "tomato" | "grape";
 
+const NumberField = ({
+  id,
+  label,
+  value,
+  onChange,
+  min,
+  step,
+  integer,
+  className,
+}: {
+  id: string;
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  min: number;
+  step?: number;
+  integer?: boolean;
+  className: string;
+}) => {
+  const [draft, setDraft] = useState(String(value));
+  return (
+    <div>
+      <label htmlFor={id} className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 block mb-1">
+        {label}
+      </label>
+      <input
+        id={id}
+        type="number"
+        value={draft}
+        min={min}
+        step={step}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          let n = Number(e.target.value);
+          if (integer) n = Math.round(n);
+          if (e.target.value !== "" && Number.isFinite(n) && n >= min) onChange(n);
+        }}
+        onBlur={(e) => {
+          const raw = e.currentTarget.value;
+          let n = Number(raw);
+          if (integer) n = Math.round(n);
+          if (raw === "" || !Number.isFinite(n) || n < min) setDraft(String(value));
+        }}
+        className={className}
+      />
+    </div>
+  );
+};
+
 export const HarvestSimulator = () => {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [fruitType, setFruitType] = useState<FruitType>("tomato");
   const [maturity, setMaturity] = useState(50);
   const [trees, setTrees] = useState(100);
   const [yieldPerTree, setYieldPerTree] = useState(50);
   const [price, setPrice] = useState(2);
-
-  const totalRevenue = trees * yieldPerTree * price;
 
   const getTomatoStatus = (val: number) => {
     if (val < 20)
@@ -104,12 +154,17 @@ export const HarvestSimulator = () => {
       ? getTomatoStatus(maturity)
       : getGrapeStatus(maturity);
 
+  const effectivePrice = price * (status.status === "export" ? 1.2 : 1);
+  const totalRevenue = trees * yieldPerTree * effectivePrice;
+
   const harvestReadiness =
-    status.status === "perfect" || status.status === "local" || status.status === "overripe"
+    status.status === "perfect" || status.status === "local"
       ? 100
-      : status.status === "export"
-        ? 65
-        : 15;
+      : status.status === "overripe"
+        ? 75
+        : status.status === "export"
+          ? 65
+          : 15;
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-orange-200 dark:border-orange-700/30 my-10 font-cairo relative">
@@ -132,12 +187,12 @@ export const HarvestSimulator = () => {
             className={cn(
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2 flex items-center gap-1.5",
               status.status === "bad"
-                ? "bg-red-100 text-red-700 border-red-300"
+                ? "bg-red-100 text-red-700 border-red-300 dark:bg-red-900/40 dark:text-red-300 dark:border-red-700"
                 : status.status === "overripe"
-                  ? "bg-amber-100 text-amber-700 border-amber-300"
+                  ? "bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700"
                   : status.status === "export"
-                    ? "bg-blue-100 text-blue-700 border-blue-300"
-                    : "bg-emerald-100 text-emerald-700 border-emerald-300"
+                    ? "bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-700"
+                    : "bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-700"
             )}
           >
             {status.status === "bad" ? (
@@ -169,8 +224,8 @@ export const HarvestSimulator = () => {
             className={cn(
               "flex-1 py-2.5 rounded-xl font-bold text-sm border-2 transition-all",
               fruitType === "tomato"
-                ? "bg-red-50 border-red-400 text-red-700 shadow-sm"
-                : "bg-white border-slate-200 text-slate-500 hover:border-slate-300"
+                ? "bg-red-50 border-red-400 text-red-700 shadow-sm dark:bg-red-900/30 dark:text-red-300"
+                : "bg-white border-slate-200 text-slate-500 hover:border-slate-300 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400"
             )}
           >
             🍅 طماطم (تكمل نضجها)
@@ -183,8 +238,8 @@ export const HarvestSimulator = () => {
             className={cn(
               "flex-1 py-2.5 rounded-xl font-bold text-sm border-2 transition-all",
               fruitType === "grape"
-                ? "bg-purple-50 border-purple-400 text-purple-700 shadow-sm"
-                : "bg-white border-slate-200 text-slate-500 hover:border-slate-300"
+                ? "bg-purple-50 border-purple-400 text-purple-700 shadow-sm dark:bg-purple-900/30 dark:text-purple-300"
+                : "bg-white border-slate-200 text-slate-500 hover:border-slate-300 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400"
             )}
           >
             🍇 عنب (لا يكمل نضجه)
@@ -194,11 +249,11 @@ export const HarvestSimulator = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== المشهد البصري ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center [&_svg]:w-full [&_svg]:h-full relative">
-            <svg viewBox="0 0 260 320" className="w-full h-full">
+            <svg viewBox="0 0 260 320" className="w-full h-full" role="img" aria-label="رسم يوضح مرحلة نضج ثمرة الطماطم أو عنقود العنب وجودة الحصاد">
               <defs>
                 <linearGradient id="harvestBg" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#fefce8" />
-                  <stop offset="100%" stopColor="#fffbeb" />
+                  <stop offset="0%" stopColor={isDark ? "#1e293b" : "#fefce8"} />
+                  <stop offset="100%" stopColor={isDark ? "#1e293b" : "#fffbeb"} />
                 </linearGradient>
                 <radialGradient id="tomatoGrad" cx="40%" cy="35%" r="60%">
                   <stop offset="0%" stopColor={status.color} stopOpacity="0.8" />
@@ -250,7 +305,7 @@ export const HarvestSimulator = () => {
                     <g transform="translate(195, 230)">
                       <circle cx="0" cy="0" r="20" fill={status.color} opacity="0.7" />
                       <circle cx="0" cy="0" r="10" fill="#dc2626" opacity="0.5" />
-                      <text x="0" y="-25" textAnchor="middle" fontSize="5" fill="#6b7280">
+                      <text x="0" y="-25" textAnchor="middle" fontSize="5" fill={isDark ? "#94a3b8" : "#6b7280"}>
                         مقطع عرضي
                       </text>
                     </g>
@@ -258,7 +313,7 @@ export const HarvestSimulator = () => {
                   {/* Label */}
                   <text
                     x="130" y="235" textAnchor="middle" fontSize="10"
-                    fill={status.darkColor} fontWeight="bold"
+                    fill={isDark ? status.color : status.darkColor} fontWeight="bold"
                   >
                     {status.status === "overripe"
                       ? "🍅 نضج مفرط — سارع بالبيع"
@@ -336,7 +391,7 @@ export const HarvestSimulator = () => {
                   </g>
                   <text
                     x="130" y="200" textAnchor="middle" fontSize="10"
-                    fill={status.darkColor} fontWeight="bold"
+                    fill={isDark ? status.color : status.darkColor} fontWeight="bold"
                   >
                     {status.status === "overripe"
                       ? "🍇 نضج مفرط — اقطف فوراً"
@@ -351,40 +406,38 @@ export const HarvestSimulator = () => {
 
               {/* شريط تقدم النضج */}
               <g transform="translate(10, 250)">
-                <rect x="0" y="0" width="240" height="55" rx="8" fill="white" opacity="0.85" stroke="#e2e8f0" strokeWidth="1" />
+                <rect x="0" y="0" width="240" height="55" rx="8" fill={isDark ? "#1e293b" : "white"} opacity="0.85" stroke={isDark ? "#334155" : "#e2e8f0"} strokeWidth="1" />
 
-                <text x="10" y="14" fontSize="6" fill="#64748b">
+                <text x="10" y="14" fontSize="6" fill={isDark ? "#94a3b8" : "#64748b"}>
                   نضج الثمرة
                 </text>
-                <rect x="10" y="18" width="140" height="6" rx="3" fill="#e2e8f0" />
-                <motion.rect
+                <rect x="10" y="18" width="140" height="6" rx="3" fill={isDark ? "#334155" : "#e2e8f0"} />
+                <rect
                   x="10" y="18" height="6" rx="3"
+                  width={(maturity / 100) * 140}
                   fill={status.quality > 80 ? "#22c55e" : status.quality > 50 ? "#f59e0b" : "#ef4444"}
-                  animate={{ width: `${(maturity / 100) * 140}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
                 />
-                <text x="155" y="22" fontSize="6" fontFamily="monospace" fill="#1e293b">
+                <text x="155" y="22" fontSize="6" fontFamily="monospace" fill={isDark ? "#e2e8f0" : "#1e293b"}>
                   {maturity}%
                 </text>
 
-                <text x="10" y="40" fontSize="6" fill="#64748b">
+                <text x="10" y="40" fontSize="6" fill={isDark ? "#94a3b8" : "#64748b"}>
                   جاهزية الحصاد
                 </text>
-                <rect x="10" y="44" width="100" height="6" rx="3" fill="#e2e8f0" />
-                <motion.rect
+                <rect x="10" y="44" width="100" height="6" rx="3" fill={isDark ? "#334155" : "#e2e8f0"} />
+                <rect
                   x="10" y="44" height="6" rx="3"
+                  width={(harvestReadiness / 100) * 100}
                   fill={harvestReadiness > 80 ? "#22c55e" : harvestReadiness > 50 ? "#f59e0b" : "#ef4444"}
-                  animate={{ width: `${(harvestReadiness / 100) * 100}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
                 />
-                <text x="115" y="49" fontSize="6" fontFamily="monospace" fill="#1e293b">
+                <text x="115" y="49" fontSize="6" fontFamily="monospace" fill={isDark ? "#e2e8f0" : "#1e293b"}>
                   {harvestReadiness}%
                 </text>
 
-                <text x="170" y="40" fontSize="6" fill="#64748b">
+                <text x="170" y="40" fontSize="6" fill={isDark ? "#94a3b8" : "#64748b"}>
                   الجودة
                 </text>
-                <text x="220" y="49" fontSize="8" fontFamily="monospace" fill="#1e293b" fontWeight="bold">
+                <text x="220" y="49" fontSize="8" fontFamily="monospace" fill={isDark ? "#e2e8f0" : "#1e293b"} fontWeight="bold">
                   {status.quality}%
                 </text>
               </g>
@@ -423,59 +476,45 @@ export const HarvestSimulator = () => {
               onChange={(e) => setMaturity(Number(e.target.value))}
             />
 
-            <div className="bg-emerald-50 rounded-2xl p-4 border border-emerald-100">
-              <h4 className="font-bold text-emerald-800 flex items-center gap-2 mb-3">
+            <div className="bg-emerald-50 rounded-2xl p-4 border border-emerald-100 dark:bg-emerald-900/30 dark:border-emerald-800">
+              <h4 className="font-bold text-emerald-800 flex items-center gap-2 mb-3 dark:text-emerald-200">
                 <Calculator size={18} />
                 حاسبة الغلة والإيرادات
               </h4>
               <div className="grid grid-cols-3 gap-2 mb-3">
-                <div>
-                  <label className="text-[10px] font-bold text-emerald-700 block mb-1">
-                    عدد الأشجار
-                  </label>
-                  <input
-                    type="number"
-                    value={trees}
-                    min={1}
-                    onChange={(e) => setTrees(Math.max(1, Number(e.target.value)))}
-                    className="w-full p-2 rounded-lg border border-emerald-200 bg-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold text-emerald-700 block mb-1">
-                    إنتاج (كغ/شجرة)
-                  </label>
-                  <input
-                    type="number"
-                    value={yieldPerTree}
-                    min={1}
-                    onChange={(e) =>
-                      setYieldPerTree(Math.max(1, Number(e.target.value)))
-                    }
-                    className="w-full p-2 rounded-lg border border-emerald-200 bg-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold text-emerald-700 block mb-1">
-                    السعر (د.ت/كغ)
-                  </label>
-                  <input
-                    type="number"
-                    value={price}
-                    min={0.1}
-                    step={0.1}
-                    onChange={(e) =>
-                      setPrice(Math.max(0.1, Number(e.target.value)))
-                    }
-                    className="w-full p-2 rounded-lg border border-emerald-200 bg-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-400"
-                  />
-                </div>
+                <NumberField
+                  id="harvest-trees"
+                  label="عدد الأشجار"
+                  value={trees}
+                  min={1}
+                  integer
+                  onChange={setTrees}
+                  className="w-full p-2 rounded-lg border border-emerald-200 bg-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-400 dark:border-emerald-800 dark:bg-slate-800"
+                />
+                <NumberField
+                  id="harvest-yield"
+                  label="إنتاج (كغ/شجرة)"
+                  value={yieldPerTree}
+                  min={1}
+                  integer
+                  onChange={setYieldPerTree}
+                  className="w-full p-2 rounded-lg border border-emerald-200 bg-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-400 dark:border-emerald-800 dark:bg-slate-800"
+                />
+                <NumberField
+                  id="harvest-price"
+                  label="السعر (د.ت/كغ)"
+                  value={price}
+                  min={0.1}
+                  step={0.1}
+                  onChange={setPrice}
+                  className="w-full p-2 rounded-lg border border-emerald-200 bg-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-400 dark:border-emerald-800 dark:bg-slate-800"
+                />
               </div>
-              <div className="flex justify-between items-center bg-white p-3 rounded-xl shadow-sm border border-emerald-100">
-                <span className="text-sm font-bold text-slate-600">
-                  الإيراد الإجمالي (قبل الفاقد والمصاريف):
+              <div className="flex justify-between items-center bg-white p-3 rounded-xl shadow-sm border border-emerald-100 dark:bg-slate-800 dark:border-emerald-800">
+                <span className="text-sm font-bold text-slate-600 dark:text-slate-300">
+                  الإيراد الإجمالي المتوقع (السعر {effectivePrice.toFixed(2)} د.ت/كغ):
                 </span>
-                <span className="text-xl font-black text-emerald-600 font-mono">
+                <span className="text-xl font-black text-emerald-700 font-mono dark:text-emerald-300">
                   {totalRevenue.toLocaleString()}{" "}
                   <span className="text-xs">د.ت</span>
                 </span>
@@ -503,9 +542,7 @@ export const HarvestSimulator = () => {
               ) : status.status === "export" ? (
                 <Alert type="warning" title="🚛 مناسبة للتصدير والشحن">
                   {fruitType === "tomato"
-                    ? `الطماطم عند ${maturity}% — في مرحلة النضج الفسيولوجي/بداية التلون (Mature Green/Breaker). مناسبة للتصدير لأنها ستكمل نضجها في الطريق. جودة ${status.quality}%. السعر المتوقع: ${(
-                        price * 1.2
-                      ).toFixed(1)} د.ت للتصدير.`
+                    ? `الطماطم عند ${maturity}% — في مرحلة النضج الفسيولوجي/بداية التلون (Mature Green/Breaker). مناسبة للتصدير لأنها ستكمل نضجها في الطريق. جودة ${status.quality}%. سعر التصدير المستخدم: ${effectivePrice.toFixed(1)} د.ت/كغ، والإيراد الإجمالي ${totalRevenue.toLocaleString()} د.ت.`
                     : `العنب عند ${maturity}% — يقترب من الحلاوة. انتظر قليلاً للوصول إلى الجودة المثالية (80-95%).`}
                 </Alert>
               ) : (
@@ -519,13 +556,13 @@ export const HarvestSimulator = () => {
 
             {/* نصيحة */}
             {fruitType === "grape" && maturity >= 80 && maturity < 95 && (
-              <div className="bg-gradient-to-r from-purple-50 to-violet-50 border border-purple-200 rounded-xl p-2 text-center text-xs text-purple-700 font-bold">
+              <div className="bg-gradient-to-r from-purple-50 to-violet-50 border border-purple-200 rounded-xl p-2 text-center text-xs text-purple-700 font-bold dark:from-purple-900/30 dark:to-violet-900/30 dark:border-purple-800 dark:text-purple-300">
                 💡 العنب لا يكمل نضجه بعد القطف؛ ما تقطفه اليوم هو ما ستأكله.
                 تأكد من الحلاوة والنضج قبل القطف!
               </div>
             )}
             {fruitType === "tomato" && maturity >= 45 && maturity < 70 && (
-              <div className="bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-xl p-2 text-center text-xs text-blue-700 font-bold">
+              <div className="bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-xl p-2 text-center text-xs text-blue-700 font-bold dark:from-blue-900/30 dark:to-cyan-900/30 dark:border-blue-800 dark:text-blue-300">
                 💡 الطماطم من الثمار ذات الذروة التنفسية (Climacteric) — تكمل
                 نضجها بعد القطف! يمكن شحنها في مرحلة النضج الفسيولوجي/بداية التلوين
                 وتنضج في الطريق.

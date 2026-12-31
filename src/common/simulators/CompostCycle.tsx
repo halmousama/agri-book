@@ -4,23 +4,33 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
+import { useTheme } from "../contexts/ThemeContext";
 
 export const CompostCycle = () => {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [browns, setBrowns] = useState(50);
   const [greens, setGreens] = useState(50);
 
-  // نسبة المواد البنية : الخضراء (حجماً/كتلة) — المثالي نحو 2–3 : 1
+  // نسبة المواد البنية : الخضراء (كتلة تقديرية) — المثالي 2–3 : 1 (كما في الفصل)
+  const COMPOST_TARGET_RATIO = { min: 2, max: 3 } as const;
+  // تقدير C:N للخليط: البني (~45:1 مثل أوراق جافة/تبن) والأخضر (~15:1 حشائش/بقايا خضار).
+  // مع هذين المعاملين: 2:1 ≈ 27:1 و3:1 ≈ 30:1 (داخل النطاق المستهدف 25–30:1).
+  const BROWN_CN = 45;
+  const GREEN_CN = 15;
   const ratio = browns / (greens === 0 ? 1 : greens);
+  const cToN = (browns + greens) / (browns / BROWN_CN + greens / GREEN_CN);
 
-  // تقدير C:N للخليط: البني (~50:1 مثل أوراق جافة/تبن) والأخضر (~15:1 حشائش/بقايا خضار).
-  // عند 2:1 تقريباً نحصل على C:N ≈ 28:1 (النطاق المستهدف 25–30:1).
-  const cToN = (browns + greens) / (browns / 50 + greens / 15);
-
-  const isPerfect = ratio >= 1.5 && ratio <= 2.5;
-  const isTooGreen = ratio < 1.5;
-  const isTooBrown = ratio > 2.5;
+  const isPerfect = ratio >= COMPOST_TARGET_RATIO.min && ratio <= COMPOST_TARGET_RATIO.max;
+  const isTooGreen = ratio < COMPOST_TARGET_RATIO.min;
+  const isTooBrown = ratio > COMPOST_TARGET_RATIO.max;
 
   // 60°م قيمة تمثيلية ضمن النطاق الحراري المحب للحرارة (55–65°م، وقد تبلغ القمة ~70°م)
+  const pilePath = isPerfect
+    ? "M20,180 Q100,30 180,180 Z"
+    : isTooGreen
+      ? "M35,180 Q100,60 165,180 Z"
+      : "M40,180 Q100,80 160,180 Z";
   const temp = isPerfect ? 60 : isTooGreen ? 30 : 20;
   const moisture = isPerfect ? 55 : isTooGreen ? 80 : 30;
 
@@ -41,10 +51,10 @@ export const CompostCycle = () => {
             className={cn(
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2",
               isPerfect
-                ? "bg-emerald-50 border-emerald-300 text-emerald-700"
+                ? "bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-900/30 dark:border-emerald-700 dark:text-emerald-300"
                 : isTooGreen
-                  ? "bg-red-50 border-red-300 text-red-700"
-                  : "bg-amber-50 border-amber-300 text-amber-700"
+                  ? "bg-red-50 border-red-300 text-red-700 dark:bg-red-900/30 dark:border-red-700 dark:text-red-300"
+                  : "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-900/30 dark:border-amber-700 dark:text-amber-300"
             )}
           >
             {isPerfect ? "✅ مفاعل مثالي" : isTooGreen ? "⚠ نيتروجين زائد" : "⚠ كربون زائد"}
@@ -56,23 +66,23 @@ export const CompostCycle = () => {
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center relative">
             <div className="absolute inset-3 rounded-2xl overflow-hidden border-4 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
               {/* Temperature badge */}
-              <div className="absolute top-3 right-3 flex items-center gap-1.5 bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm border font-bold z-10">
+              <div className="absolute top-3 right-3 flex items-center gap-1.5 bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm border font-bold z-10 dark:bg-slate-800/90">
                 <ThermometerSun
                   size={14}
-                  className={isPerfect ? "text-red-500" : "text-blue-500"}
+                  className={isPerfect ? "text-red-700 dark:text-red-300" : "text-blue-700 dark:text-blue-300"}
                 />
-                <span className={cn("text-xs", isPerfect ? "text-red-600" : "text-slate-600")}>
+                <span className={cn("text-xs", isPerfect ? "text-red-700 dark:text-red-300" : "text-slate-600 dark:text-slate-300")}>
                   {temp}°C
                 </span>
               </div>
 
               {/* Moisture badge */}
-              <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm border font-bold z-10">
-                <Droplets size={14} className="text-blue-500" />
-                <span className="text-xs text-blue-600">{moisture}%</span>
+              <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm border font-bold z-10 dark:bg-slate-800/90">
+                <Droplets size={14} className="text-blue-700 dark:text-blue-300" />
+                <span className="text-xs text-blue-700 dark:text-blue-300">{moisture}%</span>
               </div>
 
-              <svg viewBox="0 0 200 200" className="w-full h-full absolute bottom-0">
+              <svg viewBox="0 0 200 200" className="w-full h-full absolute bottom-0" role="img" aria-label="رسم يوضح كومة الكمبوست وحرارتها وأثر نسبة البني والأخضر">
                 <defs>
                   <filter id="heatGlow">
                     <feGaussianBlur stdDeviation="3" result="blur" />
@@ -87,17 +97,7 @@ export const CompostCycle = () => {
                   </radialGradient>
                 </defs>
 
-                <motion.path
-                  d="M30,180 Q100,40 170,180 Z"
-                  fill="url(#pileGrad)"
-                  animate={{ d: isPerfect
-                    ? "M20,180 Q100,30 180,180 Z"
-                    : isTooGreen
-                      ? "M35,180 Q100,60 165,180 Z"
-                      : "M40,180 Q100,80 160,180 Z"
-                  }}
-                  transition={{ type: "spring", stiffness: 30 }}
-                />
+                <path d={pilePath} fill="url(#pileGrad)" />
 
                 <motion.path
                   d="M60,180 Q100,60 140,180 Z"
@@ -139,7 +139,7 @@ export const CompostCycle = () => {
                         strokeLinecap="round"
                         className="animate-pulse"
                       />
-                      <text x="100" y="15" textAnchor="middle" fontSize="10" fill="#dc2626" fontWeight="bold">
+                      <text x="100" y="15" textAnchor="middle" fontSize="10" fill={isDark ? "#f87171" : "#dc2626"} fontWeight="bold">
                         ♨ نشاط ميكروبي!
                       </text>
                     </motion.g>
@@ -162,11 +162,11 @@ export const CompostCycle = () => {
                           r="4"
                           fill="#84cc16"
                           opacity="0.4"
-                          animate={{ cy: [80, 50, 80], opacity: [0.4, 0, 0.4] }}
+                          animate={{ y: [0, -30, 0], opacity: [0.4, 0, 0.4] }}
                           transition={{ duration: 2, repeat: Infinity, delay: i * 0.3 }}
                         />
                       ))}
-                      <text x="100" y="50" textAnchor="middle" fontSize="10" fill="#14532d" fontWeight="bold">
+                      <text x="100" y="50" textAnchor="middle" fontSize="10" fill={isDark ? "#86efac" : "#14532d"} fontWeight="bold">
                         عفن ورائحة!
                       </text>
                     </motion.g>
@@ -180,7 +180,7 @@ export const CompostCycle = () => {
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                     >
-                      <text x="100" y="100" textAnchor="middle" fontSize="10" fill="#92400e" fontWeight="bold">
+                      <text x="100" y="100" textAnchor="middle" fontSize="10" fill={isDark ? "#fbbf24" : "#92400e"} fontWeight="bold">
                         🍂 جافة وخاملة
                       </text>
                       <path d="M60,90 L80,70 M140,90 L120,70" stroke="#92400e" strokeWidth="1.5" opacity="0.4" />
@@ -189,12 +189,11 @@ export const CompostCycle = () => {
                 </AnimatePresence>
 
                 <g transform="translate(10, 185)">
-                  <rect x="0" y="0" width="180" height="12" rx="6" fill="#e2e8f0" />
-                  <motion.rect
+                  <rect x="0" y="0" width="180" height="12" rx="6" fill={isDark ? "#334155" : "#e2e8f0"} />
+                  <rect
                     x="0" y="0" height="12" rx="6"
+                    width={isPerfect ? 55 : isTooGreen ? 30 : 20}
                     fill={isPerfect ? "#22c55e" : isTooGreen ? "#3b82f6" : "#d97706"}
-                    animate={{ width: `${isPerfect ? 55 : isTooGreen ? 30 : 20}px` }}
-                    transition={{ type: "spring", stiffness: 30 }}
                   />
                 </g>
               </svg>
@@ -225,8 +224,8 @@ export const CompostCycle = () => {
 
             <div className="grid grid-cols-2 gap-2">
               <div className="bg-slate-100 dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold">نسبة البني : الأخضر (حجماً)</div>
-                <div className={cn("text-lg font-black font-mono text-slate-800 dark:text-white", isPerfect ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400")}>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold">نسبة البني : الأخضر (كتلة تقديرية)</div>
+                <div className={cn("text-lg font-black font-mono text-slate-800 dark:text-white", isPerfect ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400")}>
                   {ratio.toFixed(1)} : 1
                 </div>
                 <div className="text-[9px] font-bold text-slate-500 dark:text-slate-400 mt-0.5">
@@ -235,29 +234,29 @@ export const CompostCycle = () => {
               </div>
               <div className={cn(
                 "p-3 rounded-xl border",
-                isPerfect ? "bg-emerald-50 border-emerald-200" : "bg-slate-50 border-slate-200"
+                isPerfect ? "bg-emerald-50 border-emerald-200 dark:bg-emerald-900/30 dark:border-emerald-800" : "bg-slate-50 border-slate-200 dark:bg-slate-800/60 dark:border-slate-700"
               )}>
                 <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400">الحرارة (النطاق المثالي 55–65°C)</div>
-                <div className={cn("text-lg font-black font-mono", isPerfect ? "text-red-600" : "text-slate-600")}>
+                <div className={cn("text-lg font-black font-mono", isPerfect ? "text-red-700 dark:text-red-300" : "text-slate-600 dark:text-slate-300")}>
                   {temp}°C
                 </div>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <div className="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 dark:bg-slate-800/60 dark:border-slate-700">
                 <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400 dark:text-slate-400 flex items-center gap-1">
                   <Flame size={12} /> النشاط الميكروبي
                 </div>
-                <div className={cn("text-lg font-black font-mono", isPerfect ? "text-emerald-600" : "text-slate-400")}>
+                <div className={cn("text-lg font-black font-mono", isPerfect ? "text-emerald-700 dark:text-emerald-300" : "text-slate-400 dark:text-slate-400")}>
                   {isPerfect ? "🔥 نشط جداً" : isTooGreen ? "💨 لاهوائي" : "💤 خامل"}
                 </div>
               </div>
-              <div className="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 dark:bg-slate-800/60 dark:border-slate-700">
                 <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400 dark:text-slate-400 flex items-center gap-1">
                   <Wind size={12} /> الرائحة
                 </div>
-                <div className={cn("text-lg font-black font-mono", isPerfect ? "text-emerald-600" : isTooGreen ? "text-red-600" : "text-slate-400")}>
+                <div className={cn("text-lg font-black font-mono", isPerfect ? "text-emerald-700 dark:text-emerald-300" : isTooGreen ? "text-red-700 dark:text-red-300" : "text-slate-400 dark:text-slate-400")}>
                   {isPerfect ? "🌱 ترابي" : isTooGreen ? "💨 أمونيا/كبريت" : "🚫 لا شيء"}
                 </div>
               </div>
@@ -270,7 +269,7 @@ export const CompostCycle = () => {
             >
               {isPerfect && (
                 <Alert type="success" title="✅ مفاعل مثالي!">
-                  التوازن صحيح: البني : الأخضر {ratio.toFixed(1)} : 1 حجماً، أي C:N تقديري نحو {cToN.toFixed(0)} : 1 (الهدف 25–30 : 1). الحرارة {temp}°م داخل النطاق المحب للحرارة (55–65°م، وقد تبلغ القمة نحو 70°م) فتقضي على معظم بذور الأعشاب والممرضات. الرطوبة {moisture}% مثالية. سيصبح سماداً أسود ممتازاً خلال 4–6 أسابيع — اقلب الكومة مرة أسبوعياً للتهوية وأعد ترطيبها عند الجفاف.
+                  التوازن صحيح: البني : الأخضر {ratio.toFixed(1)} : 1 كتلةً تقديرية، أي C:N تقديري نحو {cToN.toFixed(0)} : 1 (الهدف 25–30 : 1). الحرارة {temp}°م داخل النطاق المحب للحرارة (55–65°م، وقد تبلغ القمة نحو 70°م) فتقضي على معظم بذور الأعشاب والممرضات. الرطوبة {moisture}% مثالية. سيصبح سماداً أسود ممتازاً خلال 4–6 أسابيع — اقلب الكومة مرة أسبوعياً للتهوية وأعد ترطيبها عند الجفاف.
                 </Alert>
               )}
               {isTooGreen && (

@@ -1,27 +1,44 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import {
   Droplets,
   SprayCan as Spray,
   DollarSign,
+  RotateCcw,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
+import { useTheme } from "../contexts/ThemeContext";
+
+// عتبات متوافقة مع الفصل 06: ظروف مناسبة غالباً تحت 30-32°م ورطوبة > 60%، وغير مناسبة > 35°م.
+const SUITABLE_MAX_TEMP = 32;
+const MIN_HUMIDITY = 60;
 
 export const FoliarStomata = () => {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [temperature, setTemperature] = useState(28);
   const [humidity, setHumidity] = useState(50);
   const [sprayState, setSprayState] = useState<"idle" | "success" | "waste">("idle");
   const [sprayCount, setSprayCount] = useState(0);
   const [wasteCount, setWasteCount] = useState(0);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // يفترض المحاكي وجود ضوء نهاري؛ الفتح يعتمد أساساً على الضوء وCO₂ الداخلي وتوازن الماء
-  // والعتبة هنا تقريبية: رطوبة >60% وحرارة أقل من 35°C (تغلق غالباً في الحر الشديد/الجفاف)
-  const isStomaOpen = humidity > 60 && temperature < 35;
+  // يفترض المحاكي وجود ضوء نهاري؛ الفتح يعتمد أساساً على الضوء وCO₂ الداخلي وتوازن الماء،
+  // والرطوبة وحدها لا تفتح الثغور. هذا مؤشر مبسط لملاءمة الرش وليس حالة ثغور قطعية.
+  const isStomaOpen = humidity > MIN_HUMIDITY && temperature < SUITABLE_MAX_TEMP;
   const isStomaClosed = !isStomaOpen;
 
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    [],
+  );
+
   const spray = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
     if (isStomaOpen) {
       setSprayState("success");
     } else {
@@ -29,8 +46,21 @@ export const FoliarStomata = () => {
       setWasteCount((c) => c + 1);
     }
     setSprayCount((c) => c + 1);
-    setTimeout(() => setSprayState("idle"), 2000);
+    timerRef.current = setTimeout(() => {
+      setSprayState("idle");
+      timerRef.current = null;
+    }, 2000);
   }, [isStomaOpen]);
+
+  const reset = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = null;
+    setTemperature(28);
+    setHumidity(50);
+    setSprayState("idle");
+    setSprayCount(0);
+    setWasteCount(0);
+  }, []);
 
   const wasteCost = wasteCount * 0.5;
   const wastePercentage = sprayCount > 0
@@ -47,33 +77,42 @@ export const FoliarStomata = () => {
             </div>
             <div>
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 leading-tight">التسميد الورقي (الكيوتيكل والثغور)</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">فهم الامتصاص عبر الكيوتيكل والمسامات والثغور (بضوء نهاري)</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400">فهم الامتصاص عبر الكيوتيكل والمسامات والثغور (بضوء نهاري)</p>
             </div>
           </div>
           <motion.div
             className={cn(
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2",
               isStomaOpen
-                ? "bg-emerald-50 border-emerald-300 text-emerald-700"
-                : "bg-red-50 border-red-300 text-red-700"
+                ? "bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-900/40 dark:border-emerald-700/60 dark:text-emerald-300"
+                : "bg-red-50 border-red-300 text-red-700 dark:bg-red-900/40 dark:border-red-700/60 dark:text-red-300"
             )}
             animate={isStomaClosed ? { scale: [1, 1.02, 1] } : {}}
-            transition={{ duration: 2, repeat: Infinity }}
+            transition={isStomaClosed ? { duration: 2, repeat: Infinity } : undefined}
           >
-            {isStomaOpen ? "🌿 ثغور مفتوحة نسبياً" : "🚫 ثغور مغلقة/شبه مغلقة"}
+            {isStomaOpen ? "🌿 ظروف مناسبة للرش" : "🚫 ظروف غير مناسبة"}
           </motion.div>
         </div>
 
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== المشهد المجهري ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center relative">
-            <div className="absolute inset-3 rounded-2xl overflow-hidden border-4 border-slate-200 dark:border-slate-700 shadow-inner bg-gradient-to-b from-emerald-50 to-emerald-100">
+            <div className="absolute inset-3 rounded-2xl overflow-hidden border-4 border-slate-200 dark:border-slate-700 shadow-inner bg-gradient-to-b from-emerald-50 to-emerald-100 dark:from-emerald-950/60 dark:to-slate-900">
               <div
                 className="absolute inset-0 opacity-[0.03]"
-                style={{ backgroundImage: "radial-gradient(circle, #166534 1px, transparent 1px)", backgroundSize: "8px 8px" }}
+                style={{
+                  backgroundImage: `radial-gradient(circle, ${isDark ? "#86efac" : "#166534"} 1px, transparent 1px)`,
+                  backgroundSize: "8px 8px",
+                }}
               />
 
-              <svg viewBox="0 0 200 280" className="absolute bottom-0 w-full h-full">
+              <svg
+                viewBox="0 0 200 280"
+                className="absolute bottom-0 w-full h-full"
+                role="img"
+                aria-label={isStomaOpen ? "رسم توضيحي لثغر ورقي مفتوح وقطرات سماد تُرَش على الورقة" : "رسم توضيحي لثغر ورقي شبه مغلق وقطرات تتبدد"}
+              >
+                <title>سطح ورقة وثغر يتغير فتحه حسب ملاءمة ظروف الرش</title>
                 <defs>
                   <filter id="stomaGlow">
                     <feGaussianBlur stdDeviation="1.5" result="blur" />
@@ -91,23 +130,19 @@ export const FoliarStomata = () => {
 
                 {/* Stoma (main visual) */}
                 <g transform="translate(100, 140)">
-                  <motion.path
+                  <path
                     d={isStomaOpen
                       ? "M-25,0 C-25,-25 0,-30 0,-30 C0,-30 25,-25 25,0 C25,25 0,30 0,30 C0,30 -25,25 -25,0"
                       : "M-20,0 C-20,-15 0,-20 0,-20 C0,-20 20,-15 20,0 C20,15 0,20 0,20 C0,20 -20,15 -20,0"
                     }
                     fill="#22d3ee"
                     opacity="0.8"
-                    animate={isStomaOpen ? { d: "M-25,0 C-25,-25 0,-30 0,-30 C0,-30 25,-25 25,0 C25,25 0,30 0,30 C0,30 -25,25 -25,0" } : { d: "M-20,0 C-20,-15 0,-20 0,-20 C0,-20 20,-15 20,0 C20,15 0,20 0,20 C0,20 -20,15 -20,0" }}
-                    transition={{ duration: 0.5, ease: "easeInOut" }}
                     filter="url(#stomaGlow)"
                   />
 
-                  <motion.path
+                  <path
                     d={isStomaOpen ? "M-3,-20 Q0,-22 3,-20 L3,20 Q0,22 -3,20 Z" : "M-1,-18 L1,-18 L1,18 L-1,18 Z"}
                     fill="#0f766e"
-                    animate={isStomaOpen ? { d: "M-3,-20 Q0,-22 3,-20 L3,20 Q0,22 -3,20 Z" } : { d: "M-1,-18 L1,-18 L1,18 L-1,18 Z" }}
-                    transition={{ duration: 0.5, ease: "easeInOut" }}
                   />
 
                   <circle cx="-18" cy="0" r="4" fill="#0e7490" opacity="0.6" />
@@ -133,7 +168,7 @@ export const FoliarStomata = () => {
                           filter="url(#stomaGlow)"
                         />
                       ))}
-                      <text x="100" y="220" textAnchor="middle" fontSize="11" fill="#16a34a" fontWeight="bold">✅ امتصاص ناجح!</text>
+                      <text x="100" y="220" textAnchor="middle" fontSize="11" fill={isDark ? "#86efac" : "#15803d"} fontWeight="bold">✅ امتصاص ناجح!</text>
                     </motion.g>
                   )}
                   {sprayState === "waste" && (
@@ -152,15 +187,17 @@ export const FoliarStomata = () => {
                           transition={{ duration: 0.8, delay: i * 0.05, ease: "easeOut" }}
                         />
                       ))}
-                      <text x="100" y="220" textAnchor="middle" fontSize="11" fill="#dc2626" fontWeight="bold">❌ تناثر وهدر!</text>
+                      <text x="100" y="220" textAnchor="middle" fontSize="11" fill={isDark ? "#fca5a5" : "#dc2626"} fontWeight="bold">❌ تناثر وهدر!</text>
                     </motion.g>
                   )}
                 </AnimatePresence>
               </svg>
 
               <div className="absolute top-2 left-2 right-2 text-center z-10">
-                <span className="text-[9px] font-bold text-slate-500 bg-white/80 backdrop-blur-sm px-2 py-0.5 rounded-full">
-                  {isStomaOpen ? "🌿 رطوبة جيدة + حرارة معتدلة = ثغور مفتوحة نسبياً (بضوء نهاري)" : "🚫 حرارة عالية/رطوبة منخفضة = ثغور مغلقة"}
+                <span className="text-[10px] font-bold text-slate-700 dark:text-slate-100 bg-white/85 dark:bg-slate-800/90 backdrop-blur-sm px-2 py-0.5 rounded-full">
+                  {isStomaOpen
+                    ? `🌿 حرارة < ${SUITABLE_MAX_TEMP}°م + رطوبة > ${MIN_HUMIDITY}% = ظروف مناسبة (بضوء نهاري)`
+                    : `🚫 حرارة ≥ ${SUITABLE_MAX_TEMP}°م أو رطوبة ≤ ${MIN_HUMIDITY}% = ظروف غير مناسبة`}
                 </span>
               </div>
             </div>
@@ -174,8 +211,11 @@ export const FoliarStomata = () => {
               min={15}
               max={45}
               unit="°C"
-              color={temperature > 35 ? "rose" : temperature >= 30 ? "amber" : "emerald"}
-              onChange={(e) => setTemperature(Number(e.target.value))}
+              color={temperature >= SUITABLE_MAX_TEMP ? "rose" : temperature >= 30 ? "amber" : "emerald"}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setTemperature(Number.isFinite(v) ? Math.min(45, Math.max(15, v)) : 28);
+              }}
             />
 
             <Slider
@@ -184,8 +224,11 @@ export const FoliarStomata = () => {
               min={10}
               max={100}
               unit="%"
-              color={humidity <= 40 ? "rose" : humidity <= 60 ? "amber" : "emerald"}
-              onChange={(e) => setHumidity(Number(e.target.value))}
+              color={humidity <= 40 ? "rose" : humidity <= MIN_HUMIDITY ? "amber" : "emerald"}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setHumidity(Number.isFinite(v) ? Math.min(100, Math.max(10, v)) : 50);
+              }}
             />
 
             <button
@@ -193,30 +236,43 @@ export const FoliarStomata = () => {
               className={cn(
                 "w-full py-2.5 rounded-xl font-bold text-sm transition-all active:scale-[0.97] shadow-md flex items-center justify-center gap-2",
                 isStomaOpen
-                  ? "bg-emerald-600 hover:bg-emerald-500 text-white"
-                  : "bg-slate-400 text-slate-200 cursor-not-allowed"
+                  ? "bg-emerald-700 hover:bg-emerald-800 text-white"
+                  : "bg-amber-700 hover:bg-amber-800 text-white"
               )}
             >
               <Spray size={18} />
-              رش السماد الورقي
+              رش السماد الورقي {isStomaOpen ? "" : "(ظروف غير مناسبة)"}
+            </button>
+
+            <button
+              onClick={reset}
+              className="w-full py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-white rounded-xl font-bold text-xs transition-all active:scale-[0.97] flex items-center justify-center gap-1.5"
+            >
+              <RotateCcw size={14} /> إعادة الضبط
             </button>
 
             <div className="grid grid-cols-2 gap-2">
-              <div className="bg-emerald-50 rounded-xl p-3 border border-emerald-200">
-                <div className="text-[10px] font-bold text-emerald-800 flex items-center gap-1">
-                  <Droplets size={12} /> حالة الثغور
+              <div className="bg-emerald-50 dark:bg-emerald-950/40 rounded-xl p-3 border border-emerald-200 dark:border-emerald-800/60">
+                <div className="text-[10px] font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-1">
+                  <Droplets size={12} /> ملاءمة الظروف
                 </div>
-                <div className={cn("text-lg font-black", isStomaOpen ? "text-emerald-600" : "text-red-600")}>
-                  {isStomaOpen ? "مفتوحة نسبياً ✓" : "مغلقة ✗"}
+                <div className={cn("text-lg font-black", isStomaOpen ? "text-emerald-700 dark:text-emerald-300" : "text-red-700 dark:text-red-300")}>
+                  {isStomaOpen ? "مناسبة ✓" : "غير مناسبة ✗"}
                 </div>
               </div>
               <div className="bg-slate-100 dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold flex items-center gap-1">
+                <div className="text-[10px] text-slate-600 dark:text-slate-400 font-bold flex items-center gap-1">
                   <DollarSign size={12} /> الخسارة المالية
                 </div>
-                <div className="text-lg font-black font-mono text-red-600 dark:text-red-400">${wasteCost.toFixed(2)}</div>
+                <div className="text-lg font-black font-mono text-red-700 dark:text-red-400">${wasteCost.toFixed(2)}</div>
               </div>
             </div>
+
+            <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
+              ملاحظة نموذجية: المحاكي يفترض ضوءاً نهارياً؛ الفتح يعتمد أساساً على الضوء وCO₂ الداخلي وتوازن الماء،
+              والرطوبة العالية وحدها لا تفتح الثغور. العتبة المبسطة للملاءمة هنا: حرارة أقل من {SUITABLE_MAX_TEMP}°م
+              ورطوبة أعلى من {MIN_HUMIDITY}% (غير مناسبة غالباً فوق 35°م أو تحت 40% رطوبة).
+            </p>
 
             <motion.div
               key={`${sprayState}-${sprayCount}`}
@@ -225,24 +281,24 @@ export const FoliarStomata = () => {
             >
               {sprayState === "success" ? (
                 <Alert type="success" title="✅ ظروف مناسبة للامتصاص!">
-                  عند {temperature}°C ورطوبة {humidity}% (بضوء نهاري)، الثغور مفتوحة نسبياً والسماد يعبر
+                  عند {temperature}°C ورطوبة {humidity}% (بضوء نهاري)، الظروف ملائمة والثغور مفتوحة نسبياً والسماد يعبر
                   الكيوتيكل والمسامات المائية وبعض الثغور إلى النسيج. كفاءة الامتصاص الفعلية عادة أقل بكثير من 100%
                   (نطاق تقديري واسع ~20-40% حسب المركب والتركيز والظروف والعنصر). هذا توقيت جيد للرش (غالباً الصباح الباكر أو المساء).
                 </Alert>
               ) : sprayState === "waste" ? (
                 <Alert type="danger" title={`❌ هدر مالي! خسارة $${wasteCost.toFixed(2)}`}>
-                  عند {temperature}°C ورطوبة {humidity}%، الثغور مغلقة أو شبه مغلقة والقطرات قد تجف/تتبخر قبل الامتصاص.
-                  {wastePercentage}% من رشاتك السابقة ضاعت ({wasteCount} من {sprayCount}). انتظر حرارة أقل من 35°C
-                  ورطوبة أعلى من 60% (وضوء مناسب) قبل الرش.
+                  عند {temperature}°C ورطوبة {humidity}%، الظروف غير مناسبة والثغور غالباً ضيقة أو مغلقة والقطرات قد تجف/تتبخر قبل الامتصاص.
+                  {wastePercentage}% من رشاتك السابقة ضاعت ({wasteCount} من {sprayCount}). انتظر حرارة أقل من {SUITABLE_MAX_TEMP}°C
+                  ورطوبة أعلى من {MIN_HUMIDITY}% (وضوء مناسب) قبل الرش.
                 </Alert>
               ) : isStomaOpen ? (
-                <Alert type="info" title="🌿 الثغور مفتوحة — جاهز للرش">
-                  الظروف الجوية مناسبة ({temperature}°C, {humidity}% RH). اضغط الزر للرش — السماد يعبر
+                <Alert type="info" title="🌿 الظروف مناسبة — جاهز للرش">
+                  الظروف الجوية مناسبة ({temperature}°C, {humidity}% RH، بضوء نهاري مفترض). اضغط الزر للرش — السماد يعبر
                   الكيوتيكل والثغور المفتوحة نسبياً. الكفاءة أعلى من المتوسط لكنها ليست 100%.
                 </Alert>
               ) : (
-                <Alert type="warning" title="🚫 الثغور مغلقة/شبه مغلقة — احتمال هدر">
-                  إما الحرارة مرتفعة جداً ({temperature}°C) أو الرطوبة منخفضة ({humidity}%). في هذه الظروف
+                <Alert type="warning" title="🚫 ظروف غير مناسبة — احتمال هدر">
+                  إما الحرارة مرتفعة ({temperature}°C ≥ {SUITABLE_MAX_TEMP}°م) أو الرطوبة منخفضة ({humidity}% ≤ {MIN_HUMIDITY}%). في هذه الظروف
                   يكون التبخر سريعاً وامتصاص الثغور محدوداً. انتظر حرارة أقل ورطوبة أعلى (وضوء مناسب إن أمكن)؛ الرش الآن غالباً أقل كفاءة.
                 </Alert>
               )}

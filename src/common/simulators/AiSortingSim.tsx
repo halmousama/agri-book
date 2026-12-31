@@ -46,30 +46,30 @@ type SortingAction = { type: "add"; fruit: Fruit } | { type: "reset" };
 
 function sortingReducer(state: SortingState, action: SortingAction): SortingState {
   if (action.type === "reset") return initialSortingState;
-  const fruits = [...state.fruits, action.fruit];
-  if (fruits.length <= MAX_FRUITS) return { ...state, fruits };
-  const removed = fruits.slice(0, fruits.length - MAX_FRUITS);
-  let accepted = state.accepted;
-  let rejected = state.rejected;
-  let totalSorted = state.totalSorted;
-  let acceptedGood = state.acceptedGood;
-  let acceptedUnripe = state.acceptedUnripe;
-  let acceptedBad = state.acceptedBad;
-  let rejectedGood = state.rejectedGood;
-  for (const f of removed) {
-    totalSorted += 1;
-    if (f.rejected) {
-      rejected += 1;
-      if (f.status === "good") rejectedGood += 1;
-    } else {
-      accepted += 1;
-      if (f.status === "good") acceptedGood += 1;
-      else if (f.status === "unripe") acceptedUnripe += 1;
-      else acceptedBad += 1;
-    }
+  const f = action.fruit;
+  // Count each fruit as soon as it is classified; keep only the last 10 on the belt for rendering.
+  const fruits = [...state.fruits, f].slice(-MAX_FRUITS);
+  let {
+    accepted,
+    rejected,
+    totalSorted,
+    acceptedGood,
+    acceptedUnripe,
+    acceptedBad,
+    rejectedGood,
+  } = state;
+  totalSorted += 1;
+  if (f.rejected) {
+    rejected += 1;
+    if (f.status === "good") rejectedGood += 1;
+  } else {
+    accepted += 1;
+    if (f.status === "good") acceptedGood += 1;
+    else if (f.status === "unripe") acceptedUnripe += 1;
+    else acceptedBad += 1;
   }
   return {
-    fruits: fruits.slice(-MAX_FRUITS),
+    fruits,
     accepted,
     rejected,
     totalSorted,
@@ -89,7 +89,9 @@ export const AiSortingSim = () => {
 
   // "Waste" = good fruit wrongly rejected; "quality" = share of good fruit among accepted.
   const wastePct = totalSorted > 0 ? Math.round((state.rejectedGood / totalSorted) * 100) : 0;
-  const qualityScore = accepted > 0 ? Math.round((state.acceptedGood / accepted) * 100) : 100;
+  const qualityScore =
+    accepted > 0 ? Math.round((state.acceptedGood / accepted) * 100) : null;
+  const qualityText = qualityScore === null ? "—" : `${qualityScore}%`;
   const profitEstimate = Math.round(
     (state.acceptedGood * 3 +
       state.acceptedUnripe * 1 -
@@ -121,9 +123,10 @@ export const AiSortingSim = () => {
 
     let rejected = false;
     if (status === "bad") {
-      rejected = strictness >= 20 || Math.random() < strictness / 100;
+      // Rejection ramps from 0% at strictness 0 to 100% at 50%; below 50 some rotten fruit leaks (matches advice).
+      rejected = Math.random() < Math.min(1, strictness / 50);
     } else if (status === "unripe") {
-      rejected = strictness >= 80;
+      rejected = Math.random() < Math.min(1, Math.max(0, (strictness - 60) / 30));
     } else {
       rejected = strictness >= 90 && Math.random() < (strictness - 90) / 10;
     }
@@ -154,24 +157,27 @@ export const AiSortingSim = () => {
             </div>
             <div>
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 leading-tight">الفرز الذكي بالرؤية الحاسوبية (AI Sorting)</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">جهاز فرز آلي يعمل بالذكاء الاصطناعي</p>
+              <p className="text-xs text-slate-600 dark:text-slate-300">جهاز فرز آلي يعمل بالذكاء الاصطناعي</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <button
+              type="button"
+              aria-pressed={isRunning}
               onClick={() => setIsRunning((r) => !r)}
               className={cn(
                 "px-4 py-1.5 rounded-xl text-xs font-bold border-2 transition-all",
                 isRunning
-                  ? "bg-emerald-50 border-emerald-300 text-emerald-700"
-                  : "bg-amber-50 border-amber-300 text-amber-700"
+                  ? "bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-950/40 dark:border-emerald-700 dark:text-emerald-300"
+                  : "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-950/40 dark:border-amber-700 dark:text-amber-300"
               )}
             >
               {isRunning ? "🟢 تشغيل" : "⏸ إيقاف"}
             </button>
             <button
+              type="button"
               onClick={reset}
-              className="px-4 py-1.5 rounded-xl text-xs font-bold border-2 border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all"
+              className="px-4 py-1.5 rounded-xl text-xs font-bold border-2 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all"
             >
               إعادة تعيين
             </button>
@@ -181,7 +187,8 @@ export const AiSortingSim = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== Visual Lab ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center [&_svg]:w-full [&_svg]:h-full relative">
-            <svg viewBox="0 0 200 280" className="w-full h-full">
+            <svg viewBox="0 0 200 280" className="w-full h-full" role="img" aria-label={`خط فرز: تم فرز ${totalSorted} ثمرة، مقبول ${accepted}، مرفوض ${rejected}`}>
+              <title>رسم خط فرز آلي يعرض الثمار على السير وثنائي المقبول والمرفوض</title>
               <defs>
                 <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#1e293b" />
@@ -211,12 +218,13 @@ export const AiSortingSim = () => {
 
               {/* === AI Vision Station === */}
               <g transform="translate(110, 80)">
-                <rect x="-8" y="-5" width="16" height="55" rx="3" fill="none" stroke="#a855f7" strokeWidth="2" opacity="0.7" />
-                <motion.line x1="-8" y1="45" x2="8" y2="45" stroke="#a855f7" strokeWidth="2" opacity="0.8"
+                <rect x="-8" y="-5" width="16" height="55" rx="3" fill="none" stroke="#c084fc" strokeWidth="2" opacity="0.7" />
+                <motion.line x1="-8" y1="45" x2="8" y2="45" stroke="#c084fc" strokeWidth="2" opacity="0.8"
+                  initial={{ opacity: 0.3 }}
                   animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 0.3, repeat: Infinity }} />
                 <rect x="-6" y="-8" width="12" height="8" rx="2" fill="#a855f7" />
                 <circle cx="0" cy="-4" r="2" fill="#e9d5ff" />
-                <text x="0" y="-12" textAnchor="middle" fontSize="6" fill="#a855f7" fontWeight="bold">AI</text>
+                <text x="0" y="-12" textAnchor="middle" fontSize="6" fill="#e9d5ff" fontWeight="bold">AI</text>
               </g>
 
               {/* === Fruits === */}
@@ -255,30 +263,32 @@ export const AiSortingSim = () => {
               <g transform="translate(15, 145)">
                 <rect x="0" y="0" width="35" height="30" rx="2" fill="#065f46" opacity="0.8" />
                 <rect x="2" y="2" width="31" height="26" rx="1" fill="none" stroke="#10b981" strokeWidth="1" />
-                <text x="17" y="20" textAnchor="middle" fontSize="7" fill="#10b981" fontWeight="bold">مقبول</text>
+                <text x="17" y="20" textAnchor="middle" fontSize="7" fill="#6ee7b7" fontWeight="bold">مقبول</text>
               </g>
               <g transform="translate(150, 145)">
                 <rect x="0" y="0" width="35" height="30" rx="2" fill="#7f1d1d" opacity="0.8" />
                 <rect x="2" y="2" width="31" height="26" rx="1" fill="none" stroke="#ef4444" strokeWidth="1" />
-                <text x="17" y="20" textAnchor="middle" fontSize="7" fill="#ef4444" fontWeight="bold">مرفوض</text>
+                <text x="17" y="20" textAnchor="middle" fontSize="7" fill="#fca5a5" fontWeight="bold">مرفوض</text>
               </g>
 
               <motion.path d="M40,130 L30,145" stroke="#10b981" strokeWidth="1.5" fill="none" markerEnd="url(#arrowGreen)"
+                initial={{ opacity: 0.5 }}
                 animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 1, repeat: Infinity }} />
               <motion.path d="M160,130 L170,145" stroke="#ef4444" strokeWidth="1.5" fill="none" markerEnd="url(#arrowRed)"
+                initial={{ opacity: 0.5 }}
                 animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 1, repeat: Infinity }} />
 
               {/* === Live count === */}
-              <text x="100" y="200" textAnchor="middle" fontSize="8" fill="#94a3b8" fontWeight="bold">تم الفرز: {totalSorted}</text>
+              <text x="100" y="200" textAnchor="middle" fontSize="8" fill="#cbd5e1" fontWeight="bold">تم الفرز: {totalSorted}</text>
 
               {/* === Legend === */}
               <g transform="translate(30, 215)">
                 <circle cx="0" cy="0" r="4" fill="#ef4444" />
-                <text x="10" y="3" fontSize="7" fill="#94a3b8">سليم</text>
+                <text x="10" y="3" fontSize="7" fill="#cbd5e1">سليم</text>
                 <circle cx="60" cy="0" r="4" fill="#450a0a" />
-                <text x="70" y="3" fontSize="7" fill="#94a3b8">فاسد</text>
+                <text x="70" y="3" fontSize="7" fill="#cbd5e1">فاسد</text>
                 <circle cx="120" cy="0" r="4" fill="#22c55e" />
-                <text x="130" y="3" fontSize="7" fill="#94a3b8">غير ناضج</text>
+                <text x="130" y="3" fontSize="7" fill="#cbd5e1">غير ناضج</text>
               </g>
             </svg>
           </div>
@@ -287,6 +297,7 @@ export const AiSortingSim = () => {
           <div className="flex-1 space-y-3">
             <Slider
               label="مستوى الصرامة"
+              aria-label="مستوى صرامة الفرز"
               value={strictness}
               min={0}
               max={100}
@@ -295,42 +306,42 @@ export const AiSortingSim = () => {
               onChange={(e) => setStrictness(Number(e.target.value))}
             />
 
-            <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 font-medium -mt-2">
+            <div className="flex justify-between text-[11px] text-slate-600 dark:text-slate-300 font-medium -mt-2">
               <span>⬅ سماح (هدر قليل)</span>
-              <span className="text-purple-500">⬅ مثالي ({optimalStrictness}%)</span>
+              <span className="text-purple-700 dark:text-purple-300">⬅ مثالي ({optimalStrictness}%)</span>
               <span>⬅ صرامة (هدر عال) ➡</span>
             </div>
-            <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300">{strictnessAdvice}</div>
+            <div className="text-[11px] font-bold text-slate-700 dark:text-slate-200">{strictnessAdvice}</div>
 
             {/* Metrics Grid */}
             <div className="grid grid-cols-3 gap-3">
-              <div className="bg-purple-50 rounded-xl p-3 border border-purple-200">
-                <div className="text-[10px] font-bold text-purple-700 mb-1">تم الفرز</div>
-                <div className="text-xl font-black font-mono text-purple-600">{totalSorted}</div>
+              <div className="bg-purple-50 dark:bg-purple-950/40 rounded-xl p-3 border border-purple-200 dark:border-purple-800/60">
+                <div className="text-[10px] font-bold text-purple-700 dark:text-purple-300 mb-1">تم الفرز</div>
+                <div className="text-xl font-black font-mono text-purple-700 dark:text-purple-300">{totalSorted}</div>
               </div>
-              <div className="bg-emerald-50 rounded-xl p-3 border border-emerald-200">
-                <div className="text-[10px] font-bold text-emerald-700 mb-1">مقبول</div>
-                <div className="text-xl font-black font-mono text-emerald-600">{accepted}</div>
+              <div className="bg-emerald-50 dark:bg-emerald-950/40 rounded-xl p-3 border border-emerald-200 dark:border-emerald-800/60">
+                <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 mb-1">مقبول</div>
+                <div className="text-xl font-black font-mono text-emerald-700 dark:text-emerald-300">{accepted}</div>
               </div>
-              <div className="bg-rose-50 rounded-xl p-3 border border-rose-200">
-                <div className="text-[10px] font-bold text-rose-700 mb-1">مرفوض</div>
-                <div className="text-xl font-black font-mono text-rose-600">{rejected}</div>
+              <div className="bg-rose-50 dark:bg-rose-950/40 rounded-xl p-3 border border-rose-200 dark:border-rose-800/60">
+                <div className="text-[10px] font-bold text-rose-700 dark:text-rose-300 mb-1">مرفوض</div>
+                <div className="text-xl font-black font-mono text-rose-700 dark:text-rose-300">{rejected}</div>
               </div>
             </div>
 
             {/* Advanced Metrics */}
             <div className="grid grid-cols-3 gap-3">
-              <div className={cn("rounded-xl p-3 border", wastePct > 20 ? "bg-red-50 border-red-200" : wastePct > 10 ? "bg-amber-50 border-amber-200" : "bg-emerald-50 border-emerald-200")}>
-                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400">هدر السليم %</div>
-                <div className={cn("text-lg font-black", wastePct > 20 ? "text-red-600" : wastePct > 10 ? "text-amber-600" : "text-emerald-600")}>{wastePct}%</div>
+              <div className={cn("rounded-xl p-3 border", wastePct > 20 ? "bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800/60" : wastePct > 10 ? "bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800/60" : "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800/60")}>
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300">هدر السليم %</div>
+                <div className={cn("text-lg font-black", wastePct > 20 ? "text-red-700 dark:text-red-400" : wastePct > 10 ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400")}>{wastePct}%</div>
               </div>
-              <div className={cn("rounded-xl p-3 border", qualityScore > 80 ? "bg-emerald-50 border-emerald-200" : qualityScore > 60 ? "bg-amber-50 border-amber-200" : "bg-red-50 border-red-200")}>
-                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400 dark:text-slate-400">الجودة</div>
-                <div className={cn("text-lg font-black", qualityScore > 80 ? "text-emerald-600" : qualityScore > 60 ? "text-amber-600" : "text-red-600")}>{qualityScore}%</div>
+              <div className={cn("rounded-xl p-3 border", qualityScore === null ? "bg-slate-100 border-slate-200 dark:bg-slate-800 dark:border-slate-700" : qualityScore > 80 ? "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800/60" : qualityScore > 60 ? "bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800/60" : "bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800/60")}>
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300">الجودة</div>
+                <div className={cn("text-lg font-black", qualityScore === null ? "text-slate-600 dark:text-slate-300" : qualityScore > 80 ? "text-emerald-700 dark:text-emerald-400" : qualityScore > 60 ? "text-amber-700 dark:text-amber-400" : "text-red-700 dark:text-red-400")}>{qualityText}</div>
               </div>
               <div className="bg-slate-100 dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
-                <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400">الربح المتوقع</div>
-                <div className="text-lg font-black text-amber-600 dark:text-amber-400">{profitEstimate}$</div>
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300">الربح المتوقع</div>
+                <div className="text-lg font-black text-amber-700 dark:text-amber-400">{profitEstimate}$</div>
               </div>
             </div>
 
@@ -339,16 +350,17 @@ export const AiSortingSim = () => {
               key={`diag-${strictness}-${totalSorted}`}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
+              aria-live="polite"
             >
               {(strictness < 50 && totalSorted > 5) || (strictness > 90 && totalSorted > 5) ? (
                 <Alert type="warning" title={strictness < 50 ? "⚠ جودة منخفضة — فواكه فاسدة تتسرب" : "⚠ هدر عالي — خسارة في الفواكه السليمة"}>
                   {strictness < 50
-                    ? `بصرامة ${strictness}%، الفواكه الفاسدة تمر عبر جهاز الفرز. الجودة عند ${qualityScore}%. الهدر قليل (${wastePct}%) لكن السمعة تخسر. ارفع الصرامة إلى 70-80%.`
+                    ? `بصرامة ${strictness}%، بعض الفواكه الفاسدة تمر عبر جهاز الفرز. الجودة عند ${qualityText}. الهدر قليل (${wastePct}%) لكن السمعة تخسر. ارفع الصرامة إلى 70-80%.`
                     : `بصرامة ${strictness}%، حتى الفواكه السليمة تُرفض! الهدر ${wastePct}% والربح ${profitEstimate}$. اخفض الصرامة إلى 70-80% لتقليل الخسارة.`}
                 </Alert>
               ) : strictness >= 60 && strictness <= 90 && totalSorted > 5 ? (
                 <Alert type="success" title="✅ توازن مثالي بين الجودة والهدر">
-                  صرامة {strictness}% تحقق جودة {qualityScore}% مع هدر {wastePct}% فقط. الربح المتوقع {profitEstimate}$.{" "}
+                  صرامة {strictness}% تحقق جودة {qualityText} مع هدر {wastePct}% فقط. الربح المتوقع {profitEstimate}$.{" "}
                   {Math.abs(strictness - optimalStrictness) <= 15
                     ? "هذه هي النقطة المثلى! استمر."
                     : strictness < optimalStrictness

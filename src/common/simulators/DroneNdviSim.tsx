@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Satellite, Eye, SprayCan, RotateCcw } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
@@ -17,7 +17,6 @@ export const DroneNdviSim = () => {
   const [sprayRadius, setSprayRadius] = useState(1);
   const [spraySeverity, setSpraySeverity] = useState<TreeStatus>("warning");
   const [scanProgress, setScanProgress] = useState(0);
-  const containerRef = useRef<HTMLDivElement>(null);
 
   const rows = 5;
   const cols = 6;
@@ -46,20 +45,22 @@ export const DroneNdviSim = () => {
         : 0.78;
 
   const getStatusLabel = () => {
-    if (recovering) return { text: `يتعافى (يوم ${daysSinceSpray})`, color: "text-sky-600" };
-    if (hasSpread) return { text: "خطر — منتشر", color: "text-red-600" };
-    if (hasEarlyWarning) return { text: "إنذار مبكر", color: "text-amber-600" };
-    return { text: "صحي", color: "text-emerald-600" };
+    if (recovering) return { text: `يتعافى (يوم ${daysSinceSpray})`, color: "text-sky-700 dark:text-sky-400" };
+    if (hasSpread) return { text: "خطر — منتشر", color: "text-red-700 dark:text-red-400" };
+    if (hasEarlyWarning) return { text: "إنذار مبكر", color: "text-amber-700 dark:text-amber-400" };
+    return { text: "صحي", color: "text-emerald-700 dark:text-emerald-400" };
   };
 
   const status = getStatusLabel();
 
   useEffect(() => {
+    // Scan line is only shown/needed in NDVI mode.
+    if (viewMode !== "ndvi") return;
     const timer = setInterval(() => {
       setScanProgress((prev) => (prev >= 100 ? 0 : prev + 1));
     }, Math.max(20, 100 - scanSpeed));
     return () => clearInterval(timer);
-  }, [scanSpeed]);
+  }, [scanSpeed, viewMode]);
 
   useEffect(() => {
     if (!isSprayed || daysSinceSpray >= 7) return;
@@ -72,8 +73,8 @@ export const DroneNdviSim = () => {
   const getTreeStatus = (index: number): TreeStatus => {
     if (recovering) {
       const wasAffected = distFromInfection(index) <= sprayRadius;
-      if (!wasAffected || daysSinceSpray >= 5) return "healthy";
-      if (daysSinceSpray >= 3) return "warning";
+      if (!wasAffected || daysSinceSpray >= 7) return "healthy";
+      if (daysSinceSpray >= 2) return "warning";
       return spraySeverity;
     }
     if (hasSpread) {
@@ -141,15 +142,15 @@ export const DroneNdviSim = () => {
             </div>
             <div>
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 leading-tight">المسح الجوي بالدرون (NDVI)</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">كشف الآفات والأمراض مبكراً بتقنية التصوير الطيفي</p>
+              <p className="text-xs text-slate-600 dark:text-slate-300">كشف الآفات والأمراض مبكراً بتقنية التصوير الطيفي</p>
             </div>
           </div>
           <motion.div
             className={cn(
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2",
               viewMode === "ndvi"
-                ? "bg-purple-50 border-purple-300 text-purple-700"
-                : "bg-emerald-50 border-emerald-300 text-emerald-700"
+                ? "bg-purple-50 border-purple-300 text-purple-700 dark:bg-purple-950/40 dark:border-purple-700 dark:text-purple-300"
+                : "bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-950/40 dark:border-emerald-700 dark:text-emerald-300"
             )}
           >
             {viewMode === "rgb" ? "👁 رؤية مرئية" : "🛰 تصوير متعدد الأطياف NDVI"}
@@ -160,7 +161,6 @@ export const DroneNdviSim = () => {
           {/* ===== المشهد البصري ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center relative">
             <div
-              ref={containerRef}
               className="absolute inset-3 rounded-2xl overflow-hidden border-4 border-slate-200 dark:border-slate-700 shadow-inner bg-gradient-to-b from-slate-900 to-slate-800"
             >
               <div
@@ -171,7 +171,8 @@ export const DroneNdviSim = () => {
                 }}
               />
 
-              <svg viewBox="0 0 200 280" className="absolute bottom-0 w-full h-full">
+              <svg viewBox="0 0 200 280" className="absolute bottom-0 w-full h-full" role="img" aria-label={`حقل ${totalTrees} شجرة: NDVI ${ndviValue.toFixed(2)}، ${affectedTrees} شجرة متأثرة، ${viewMode === "ndvi" ? "وضع NDVI" : "وضع RGB"}`}>
+                <title>خريطة الحقل من الدرون: أشجار صحية أو مصابة حسب NDVI</title>
                 <defs>
                   <linearGradient id="ndviGradient" x1="0" y1="0" x2="1" y2="0">
                     <stop offset="0%" stopColor="#dc2626" />
@@ -283,22 +284,24 @@ export const DroneNdviSim = () => {
 
           {/* ===== لوحة التحكم ===== */}
           <div className="flex-1 space-y-3">
-            <div className="bg-purple-50 rounded-xl p-3 border border-purple-200">
+            <div className="bg-purple-50 dark:bg-purple-950/40 rounded-xl p-3 border border-purple-200 dark:border-purple-800/60">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-purple-800 flex items-center gap-1.5">
+                <span className="text-xs font-bold text-purple-800 dark:text-purple-200 flex items-center gap-1.5">
                   <Eye size={14} /> وضع المسح
                 </span>
-                <span className="text-xs font-bold text-purple-600">
+                <span className="text-xs font-bold text-purple-700 dark:text-purple-300">
                   {viewMode === "rgb" ? "RGB" : "NDVI"}
                 </span>
               </div>
               <button
+                type="button"
+                aria-pressed={viewMode === "ndvi"}
                 onClick={() => setViewMode((v) => (v === "rgb" ? "ndvi" : "rgb"))}
                 className={cn(
                   "w-full py-2 rounded-xl font-bold text-sm transition-all active:scale-[0.97]",
                   viewMode === "ndvi"
-                    ? "bg-purple-600 text-white shadow-lg shadow-purple-200"
-                    : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-50"
+                    ? "bg-purple-700 text-white shadow-lg shadow-purple-200"
+                    : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600 dark:hover:bg-slate-700"
                 )}
               >
                 {viewMode === "rgb" ? "🔄 تحويل إلى NDVI" : "🔄 تحويل إلى RGB"}
@@ -307,6 +310,7 @@ export const DroneNdviSim = () => {
 
             <Slider
               label="سرعة المسح"
+              aria-label="سرعة مسح الدرون"
               value={scanSpeed}
               min={5}
               max={100}
@@ -317,6 +321,7 @@ export const DroneNdviSim = () => {
 
             <Slider
               label="مدة الإهمال (أيام)"
+              aria-label="مدة إهمال الحقل بالأيام"
               value={neglectDays}
               min={0}
               max={10}
@@ -332,10 +337,10 @@ export const DroneNdviSim = () => {
                 className={cn(
                   "py-2.5 rounded-xl font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 text-sm shadow-md",
                   recovering
-                    ? "bg-slate-200 text-slate-400 cursor-not-allowed"
+                    ? "bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-300 cursor-not-allowed"
                     : hasEarlyWarning || hasSpread
-                      ? "bg-emerald-600 hover:bg-emerald-500 text-white"
-                      : "bg-slate-100 text-slate-400 cursor-not-allowed"
+                      ? "bg-emerald-700 hover:bg-emerald-800 text-white"
+                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-600 cursor-not-allowed"
                 )}
               >
                 <SprayCan size={16} />
@@ -343,19 +348,20 @@ export const DroneNdviSim = () => {
               </button>
               <button
                 onClick={resetSim}
-                className="py-2.5 bg-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:text-white rounded-xl font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 text-sm"
+                className="py-2.5 bg-slate-700 hover:bg-slate-600 text-white dark:bg-slate-700 dark:text-white dark:hover:bg-slate-600 rounded-xl font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 text-sm"
               >
                 <RotateCcw size={16} /> إعادة
               </button>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <div className="bg-purple-50 rounded-xl p-3 border border-purple-200">
-                <div className="text-[10px] font-bold text-purple-700">NDVI</div>
-                <div className="text-xl font-black font-mono text-purple-600">{ndviValue.toFixed(2)}</div>
-                <div className="w-full h-1.5 bg-purple-200 rounded-full mt-1 overflow-hidden">
+              <div className="bg-purple-50 dark:bg-purple-950/40 rounded-xl p-3 border border-purple-200 dark:border-purple-800/60">
+                <div className="text-[10px] font-bold text-purple-700 dark:text-purple-300">NDVI</div>
+                <div className="text-xl font-black font-mono text-purple-700 dark:text-purple-300">{ndviValue.toFixed(2)}</div>
+                <div className="w-full h-1.5 bg-purple-200 dark:bg-purple-900 rounded-full mt-1 overflow-hidden">
                   <motion.div
                     className="h-full rounded-full bg-purple-600"
+                    initial={{ width: `${Math.min(Math.max(ndviValue, 0), 1) * 100}%` }}
                     animate={{ width: `${Math.min(Math.max(ndviValue, 0), 1) * 100}%` }}
                     transition={{ duration: 0.3, ease: "easeOut" }}
                   />
@@ -363,9 +369,13 @@ export const DroneNdviSim = () => {
               </div>
               <div className={cn(
                 "rounded-xl p-3 border",
-                hasSpread ? "bg-red-50 border-red-200" : hasEarlyWarning ? "bg-amber-50 border-amber-200" : "bg-emerald-50 border-emerald-200"
+                hasSpread
+                  ? "bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800/60"
+                  : hasEarlyWarning
+                    ? "bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800/60"
+                    : "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800/60"
               )}>
-                <div className="text-[10px] font-bold text-slate-600">الحالة</div>
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300">الحالة</div>
                 <div className={cn("text-lg font-black", status.color)}>{status.text}</div>
               </div>
             </div>
@@ -374,6 +384,7 @@ export const DroneNdviSim = () => {
               key={`${viewMode}-${ndviValue.toFixed(2)}-${isSprayed}-${daysSinceSpray}-${affectedTrees}`}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
+              aria-live="polite"
             >
               {recovering ? (
                 <Alert type={daysSinceSpray < 3 ? "warning" : "info"} title="💧 الرش بدأ — التعافي تدريجي">

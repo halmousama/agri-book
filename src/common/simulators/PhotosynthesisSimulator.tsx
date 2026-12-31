@@ -44,11 +44,11 @@ export const PhotosynthesisSimulator = () => {
 
   let limitingFactor = { name: "", value: 0, color: "", display: "" };
   if (productionRate === light)
-    limitingFactor = { name: "الضوء", value: light, color: "text-yellow-500", display: `${light}%` };
+    limitingFactor = { name: "الضوء", value: light, color: "text-yellow-700 dark:text-yellow-300", display: `${light}%` };
   else if (productionRate === water)
-    limitingFactor = { name: "الماء", value: water, color: "text-blue-500", display: `${water}%` };
+    limitingFactor = { name: "الماء", value: water, color: "text-blue-700 dark:text-blue-300", display: `${water}%` };
   else
-    limitingFactor = { name: "غاز CO₂", value: co2Availability, color: "text-slate-500", display: `${co2} ppm` };
+    limitingFactor = { name: "غاز CO₂", value: co2Availability, color: "text-slate-500 dark:text-slate-400", display: `${co2} ppm` };
 
   const wastedLight = light - productionRate;
   const wastedWater = water - productionRate;
@@ -109,7 +109,7 @@ export const PhotosynthesisSimulator = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== SVG Panel ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center relative">
-            <svg viewBox="0 0 280 300" className="w-full h-full">
+            <svg viewBox="0 0 280 300" className="w-full h-full" role="img" aria-label="رسم يوضح مدخلات الضوء والماء وثاني أكسيد الكربون وإنتاج السكر والأكسجين">
               <defs>
                 <linearGradient
                   id="leafGrad"
@@ -411,14 +411,7 @@ export const PhotosynthesisSimulator = () => {
                   ضوء {light.toFixed(0)}%
                 </text>
                 <rect x="25" y="2" width="40" height="4" rx="2" fill={C.grid} />
-                <motion.rect
-                  x="25"
-                  y="2"
-                  height="4"
-                  rx="2"
-                  fill={C.sun}
-                  animate={{ width: `${(light / 100) * 40}px` }}
-                />
+                <rect x="25" y="2" height="4" rx="2" fill={C.sun} width={(light / 100) * 40} />
                 {wastedLight > 0 && (
                   <text x="68" y="8" fontSize="5" fill={C.alertRed}>
                     هدر {wastedLight.toFixed(0)}%
@@ -430,14 +423,7 @@ export const PhotosynthesisSimulator = () => {
                   ماء {water.toFixed(0)}%
                 </text>
                 <rect x="25" y="2" width="40" height="4" rx="2" fill={C.grid} />
-                <motion.rect
-                  x="25"
-                  y="2"
-                  height="4"
-                  rx="2"
-                  fill={C.water}
-                  animate={{ width: `${(water / 100) * 40}px` }}
-                />
+                <rect x="25" y="2" height="4" rx="2" fill={C.water} width={(water / 100) * 40} />
                 {wastedWater > 0 && (
                   <text x="68" y="8" fontSize="5" fill={C.alertRed}>
                     هدر {wastedWater.toFixed(0)}%
@@ -449,14 +435,7 @@ export const PhotosynthesisSimulator = () => {
                   CO₂ {co2.toFixed(0)} ppm
                 </text>
                 <rect x="28" y="2" width="40" height="4" rx="2" fill={C.grid} />
-                <motion.rect
-                  x="28"
-                  y="2"
-                  height="4"
-                  rx="2"
-                  fill={C.co2}
-                  animate={{ width: `${(co2Availability / 100) * 40}px` }}
-                />
+                <rect x="28" y="2" height="4" rx="2" fill={C.co2} width={(co2Availability / 100) * 40} />
                 {wastedCo2 > 0 && (
                   <text x="72" y="8" fontSize="5" fill={C.alertRed}>
                     هدر {wastedCo2.toFixed(0)}%
@@ -516,10 +495,10 @@ export const PhotosynthesisSimulator = () => {
                   className={cn(
                     "text-lg font-black font-mono",
                     isCritical
-                      ? "text-red-600"
+                      ? "text-red-700 dark:text-red-300"
                       : isWarning
-                        ? "text-amber-600"
-                        : "text-emerald-600"
+                        ? "text-amber-700 dark:text-amber-300"
+                        : "text-emerald-700 dark:text-emerald-300"
                   )}
                 >
                   {Math.round(productionRate)}%
@@ -544,10 +523,7 @@ export const PhotosynthesisSimulator = () => {
                   العامل المحدد
                 </div>
                 <div
-                  className={cn(
-                    "text-sm font-black",
-                    limitingFactor.color.replace("text", "")
-                  )}
+                  className={cn("text-sm font-black", limitingFactor.color)}
                 >
                   {limitingFactor.name} ({limitingFactor.display})
                 </div>
@@ -572,7 +548,7 @@ export const PhotosynthesisSimulator = () => {
                   {wastedWater > 0 &&
                     `هدر ماء ${wastedWater.toFixed(0)}% — أنت تدفع ثمناً لماء لا تستخدمه النبتة. `}
                   {wastedLight > 0 &&
-                    `هدر ضوء ${wastedLight.toFixed(0)}% — إجهاد حراري يخفض الكفاءة.`}
+                    `هدر ضوء ${wastedLight.toFixed(0)}% — ضوء لا يستخدمه النبات لأن ${limitingFactor.name} هو العامل المحدد.`}
                 </Alert>
               ) : isWarning ? (
                 <Alert

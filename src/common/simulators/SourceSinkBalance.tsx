@@ -4,6 +4,7 @@ import {
   Apple,
   Leaf,
   Scale,
+  RotateCcw,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
@@ -69,6 +70,11 @@ export const SourceSinkBalance = () => {
     setFruitCount((prev) => Math.max(1, prev - 2));
   };
 
+  const reset = () => {
+    setLeafCount(450);
+    setFruitCount(10);
+  };
+
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-emerald-200 dark:border-emerald-700/30 my-10 font-cairo relative">
       <div className="relative z-10">
@@ -80,20 +86,20 @@ export const SourceSinkBalance = () => {
             </div>
             <div>
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 leading-tight">ميزانية الكربون (Source-Sink)</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">قاعدة التفاح: 40-50 ورقة لكل ثمرة</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400">قاعدة التفاح: 40-50 ورقة لكل ثمرة</p>
             </div>
           </div>
           <motion.div
             className={cn(
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2",
               isDeficit
-                ? "bg-red-50 border-red-300 text-red-700"
+                ? "bg-red-50 border-red-300 text-red-700 dark:bg-red-900/40 dark:border-red-700/60 dark:text-red-300"
                 : isExcess
-                  ? "bg-amber-50 border-amber-300 text-amber-700"
-                  : "bg-emerald-50 border-emerald-300 text-emerald-700"
+                  ? "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-900/40 dark:border-amber-700/60 dark:text-amber-300"
+                  : "bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-900/40 dark:border-emerald-700/60 dark:text-emerald-300"
             )}
             animate={isDeficit ? { scale: [1, 1.03, 1] } : {}}
-            transition={{ duration: 1.5, repeat: Infinity }}
+            transition={isDeficit ? { duration: 1.5, repeat: Infinity } : undefined}
           >
             {isDeficit ? "⚠ عجز كربوني" : isExcess ? "🍃 فائض أوراق" : "✅ توازن"}
           </motion.div>
@@ -102,7 +108,13 @@ export const SourceSinkBalance = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== المشهد البصري ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center [&_svg]:w-full [&_svg]:h-full relative">
-            <svg viewBox="0 0 200 280" className="w-full h-full">
+            <svg
+              viewBox="0 0 200 280"
+              className="w-full h-full"
+              role="img"
+              aria-label={`رسم توضيحي لميزان الكربون: ${leafCount} ورقة و${fruitCount} ثمرة، بمعدل ${leavesPerFruit.toFixed(1)} ورقة لكل ثمرة`}
+            >
+              <title>ميزان بين مصدر الأوراق ومصرف الثمار</title>
               <defs>
                 <radialGradient id="skyGradSrc" cx="50%" cy="30%" r="70%">
                   <stop offset="0%" stopColor="#f0fdf4" />
@@ -210,7 +222,10 @@ export const SourceSinkBalance = () => {
                 step={10}
                 unit="ورقة"
                 color="emerald"
-                onChange={(e) => setLeafCount(Number(e.target.value))}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setLeafCount(Number.isFinite(v) ? Math.min(600, Math.max(50, v)) : 450);
+                }}
               />
               <Slider
                 label="عدد الثمار (المصرف)"
@@ -219,15 +234,18 @@ export const SourceSinkBalance = () => {
                 max={25}
                 unit="ثمرة"
                 color="rose"
-                onChange={(e) => setFruitCount(Number(e.target.value))}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setFruitCount(Number.isFinite(v) ? Math.min(25, Math.max(1, Math.round(v))) : 10);
+                }}
               />
             </div>
 
             {/* الميزانية الرقمية */}
             <div className="bg-slate-100 dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
               <div className="flex items-center justify-between mb-3">
-                <span className="text-sm text-slate-500 dark:text-slate-400 font-bold">أوراق لكل ثمرة</span>
-                <span className={cn("font-mono font-black text-2xl", isDeficit ? "text-red-500" : isExcess ? "text-amber-500" : "text-emerald-500")}>
+                <span className="text-sm text-slate-600 dark:text-slate-400 font-bold">أوراق لكل ثمرة</span>
+                <span className={cn("font-mono font-black text-2xl", isDeficit ? "text-red-600 dark:text-red-400" : isExcess ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400")}>
                   {leavesPerFruit.toFixed(1)}
                 </span>
               </div>
@@ -239,17 +257,17 @@ export const SourceSinkBalance = () => {
                 />
                 <div className="absolute top-0 bottom-0 border-l border-dashed border-slate-700/50" style={{ left: `${(MIN_LEAVES_PER_FRUIT / MAX_LEAVES_PER_FRUIT) * 100}%` }} />
               </div>
-              <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+              <div className="flex justify-between text-[10px] text-slate-600 dark:text-slate-400 mt-1">
                 <span>0</span>
                 <span>القاعدة: {MIN_LEAVES_PER_FRUIT}-{MAX_LEAVES_PER_FRUIT} ورقة/ثمرة</span>
                 <span>{MAX_LEAVES_PER_FRUIT}+</span>
               </div>
-              <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400 mt-2">
+              <div className="flex justify-between text-xs text-slate-600 dark:text-slate-400 mt-2">
                 <span>محتاج (حد أدنى): {requiredSugar}</span>
                 <span>متاح: {totalSugar}</span>
                 <span>{isDeficit ? `عجز: ${-surplus}` : `فائض: ${surplus}`}</span>
               </div>
-              <div className="text-[10px] text-slate-400 mt-1">
+              <div className="text-[10px] text-slate-600 dark:text-slate-400 mt-1">
                 سكر متاح/ثمرة: {sugarPerFruit.toFixed(0)} وحدة نسبية (مؤشر تعليمي، وليس قياس Brix مباشراً)
               </div>
             </div>
@@ -257,9 +275,15 @@ export const SourceSinkBalance = () => {
             {/* زر الخف السريع */}
             <button
               onClick={thinFruits}
-              className="w-full py-3 bg-amber-600 hover:bg-amber-500 text-white rounded-xl font-bold transition-all active:scale-[0.97] shadow-lg flex items-center justify-center gap-2"
+              className="w-full py-3 bg-amber-700 hover:bg-amber-800 text-white rounded-xl font-bold transition-all active:scale-[0.97] shadow-lg flex items-center justify-center gap-2"
             >
               <Scissors size={18} /> خف الثمار (أزل 2)
+            </button>
+            <button
+              onClick={reset}
+              className="w-full py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-white rounded-xl font-bold text-xs transition-all active:scale-[0.97] flex items-center justify-center gap-1.5"
+            >
+              <RotateCcw size={14} /> إعادة الضبط
             </button>
 
             {/* التشخيص */}

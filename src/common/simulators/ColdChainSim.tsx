@@ -12,9 +12,12 @@ import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 import { COLD_CHAIN } from "../science/constants.ts";
-import { q10Factor } from "../science/models.ts";
+import { clamp, q10Factor } from "../science/models.ts";
+import { useTheme } from "../contexts/ThemeContext";
 
 export const ColdChainSim = () => {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [temperature, setTemperature] = useState(2);
   const [humidity, setHumidity] = useState(90);
   const [caOn, setCaOn] = useState(false);
@@ -91,24 +94,24 @@ export const ColdChainSim = () => {
             </div>
             <div>
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 leading-tight">غرفة التبريد (Cold Chain)</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">حفظ التفاح في سلسلة التبريد — الحرارة والإيثيلين والرطوبة و CA</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400">حفظ التفاح في سلسلة التبريد — الحرارة والإيثيلين والرطوبة و CA</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <motion.div className="px-3 py-1.5 rounded-xl text-xs font-bold border-2 bg-slate-100 border-slate-200 text-slate-600 flex items-center gap-1.5">
+            <motion.div className="px-3 py-1.5 rounded-xl text-xs font-bold border-2 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
               <Apple size={14} /> اليوم {days}
             </motion.div>
             <motion.div
               className={cn(
                 "px-3 py-1.5 rounded-xl text-xs font-bold border-2",
                 isRotten
-                  ? "bg-red-50 border-red-300 text-red-700"
+                  ? "bg-red-50 border-red-300 text-red-700 dark:bg-red-900/40 dark:border-red-700/60 dark:text-red-300"
                   : isWarning
-                    ? "bg-amber-50 border-amber-300 text-amber-700"
-                    : "bg-emerald-50 border-emerald-300 text-emerald-700"
+                    ? "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-900/40 dark:border-amber-700/60 dark:text-amber-300"
+                    : "bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-900/40 dark:border-emerald-700/60 dark:text-emerald-300"
               )}
               animate={isRotten ? { scale: [1, 1.03, 1] } : {}}
-              transition={{ duration: 1.5, repeat: Infinity }}
+              transition={isRotten ? { duration: 1.5, repeat: Infinity } : undefined}
             >
               {isRotten ? "🍎 تالف!" : isWarning ? "⚠ تحذير" : "🥬 طازج"}
             </motion.div>
@@ -122,8 +125,13 @@ export const ColdChainSim = () => {
               <motion.div
                 className="absolute inset-0"
                 animate={{
-                  background:
-                    temperature <= 2
+                  background: isDark
+                    ? temperature <= 2
+                      ? "linear-gradient(180deg, #0f172a 0%, #1e293b 100%)"
+                      : temperature <= 6
+                        ? "linear-gradient(180deg, #0f172a 0%, #172554 100%)"
+                        : "linear-gradient(180deg, #1f1315 0%, #3b1d1d 100%)"
+                    : temperature <= 2
                       ? "linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%)"
                       : temperature <= 6
                         ? "linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%)"
@@ -131,7 +139,13 @@ export const ColdChainSim = () => {
                 }}
               />
 
-              <svg viewBox="0 0 200 280" className="absolute bottom-0 w-full h-full">
+              <svg
+                viewBox="0 0 200 280"
+                className="absolute bottom-0 w-full h-full"
+                role="img"
+                aria-label={`رسم توضيحي لغرفة تبريد: ${Math.round(appleQuality)}% جودة و${spoiledCount} تفاحة تالفة بعد ${days} يوم`}
+              >
+                <title>مخزون تفاح في غرفة التبريد يتدهور بمرور الأيام حسب الحرارة والإيثيلين</title>
                 <defs>
                   <filter id="coldGlow">
                     <feGaussianBlur stdDeviation="1.5" result="blur" />
@@ -160,7 +174,7 @@ export const ColdChainSim = () => {
                           cx={x} cy={y} r="12"
                           fill={rotten ? "#78350f" : "#ef4444"}
                           animate={{ scale: rotten ? 0.85 : 1 }}
-                          filter={rotten ? undefined : "url(#coldGlow)"}
+                          filter="url(#coldGlow)"
                         />
                         {!rotten && (
                           <>
@@ -196,14 +210,12 @@ export const ColdChainSim = () => {
                 </AnimatePresence>
 
                 <g transform="translate(10, 235)">
-                  <rect x="0" y="0" width="180" height="16" rx="8" fill="#e2e8f0" />
-                  <motion.rect
+                  <rect x="0" y="0" width="180" height="16" rx="8" fill={isDark ? "#334155" : "#e2e8f0"} />
+                  <rect
                     x="0" y="0" width={Math.max(0, Math.min(180, appleQuality * 1.8))} height="16" rx="8"
                     fill={appleQuality > 80 ? "#22c55e" : appleQuality > 50 ? "#f59e0b" : "#ef4444"}
-                    animate={{ width: Math.max(0, Math.min(180, appleQuality * 1.8)) }}
-                    transition={{ duration: 0.3, ease: "easeOut" }}
                   />
-                  <text x="90" y="28" textAnchor="middle" fontSize="9" fill="#64748b" fontWeight="bold">
+                  <text x="90" y="28" textAnchor="middle" fontSize="10" fill={isDark ? "#cbd5e1" : "#475569"} fontWeight="bold">
                     الجودة: {Math.round(appleQuality)}%
                   </text>
                 </g>
@@ -221,7 +233,10 @@ export const ColdChainSim = () => {
               step={0.5}
               unit="°C"
               color={temperature > 6 ? "rose" : temperature > 2 ? "amber" : "blue"}
-              onChange={(e) => setTemperature(Number(e.target.value))}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setTemperature(Number.isFinite(v) ? clamp(v, 0, 15) : 2);
+              }}
             />
 
             <Slider
@@ -232,58 +247,63 @@ export const ColdChainSim = () => {
               step={1}
               unit="%"
               color={humidity < 88 ? "amber" : "blue"}
-              onChange={(e) => setHumidity(Number(e.target.value))}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setHumidity(Number.isFinite(v) ? clamp(v, 80, 100) : 90);
+              }}
             />
 
             <div className="grid grid-cols-2 gap-2">
-              <div className="bg-amber-50 rounded-xl p-3 border border-amber-200">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-amber-800 flex items-center gap-1.5">
+              <div className="bg-amber-50 dark:bg-amber-950/40 rounded-xl p-3 border border-amber-200 dark:border-amber-800/60">
+                <div className="flex items-center justify-between mb-2 gap-1">
+                  <span className="text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
                     <Wind size={14} /> ماص الإيثيلين
                   </span>
                   <button
                     onClick={() => setEthyleneOn(!ethyleneOn)}
+                    aria-pressed={ethyleneOn}
                     className={cn(
                       "px-2 py-1 rounded-lg text-[10px] font-bold transition-all",
                       ethyleneOn
-                        ? "bg-emerald-600 text-white shadow-sm"
-                        : "bg-slate-200 text-slate-500"
+                        ? "bg-emerald-700 text-white shadow-sm"
+                        : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200"
                     )}
                   >
                     {ethyleneOn ? "🟢 شغال" : "⭕ متوقف"}
                   </button>
                 </div>
-                <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                   <motion.div
                     className="h-full rounded-full bg-amber-500"
                     animate={{ width: `${ethyleneLevel}%` }}
                     transition={{ type: "spring", stiffness: 40 }}
                   />
                 </div>
-                <div className="flex justify-between text-[10px] text-slate-500 mt-1">
+                <div className="flex justify-between text-[10px] text-slate-600 dark:text-slate-300 mt-1">
                   <span>الإيثيلين: {Math.round(ethyleneLevel)}%</span>
                   <span>{ethyleneLevel > 60 ? "⚠ خطر!" : ethyleneLevel > 30 ? "⚠ مرتفع" : "✓ منخفض"}</span>
                 </div>
               </div>
 
-              <div className="bg-cyan-50 rounded-xl p-3 border border-cyan-200">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-cyan-800 flex items-center gap-1.5">
+              <div className="bg-cyan-50 dark:bg-cyan-950/40 rounded-xl p-3 border border-cyan-200 dark:border-cyan-800/60">
+                <div className="flex items-center justify-between mb-2 gap-1">
+                  <span className="text-xs font-bold text-cyan-800 dark:text-cyan-200 flex items-center gap-1.5">
                     <Droplets size={14} /> جوّ متحكّم (CA)
                   </span>
                   <button
                     onClick={() => setCaOn(!caOn)}
+                    aria-pressed={caOn}
                     className={cn(
                       "px-2 py-1 rounded-lg text-[10px] font-bold transition-all",
                       caOn
-                        ? "bg-cyan-600 text-white shadow-sm"
-                        : "bg-slate-200 text-slate-500"
+                        ? "bg-cyan-700 text-white shadow-sm"
+                        : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200"
                     )}
                   >
                     {caOn ? "🟢 شغال" : "⭕ متوقف"}
                   </button>
                 </div>
-                <div className="text-[10px] text-cyan-800 leading-relaxed">
+                <div className="text-[10px] text-cyan-800 dark:text-cyan-200 leading-relaxed">
                   O₂ ≈ 1-2% و CO₂ ≈ 1-3% — يبطئ التنفس ويطيل التخزين (غالباً 10-12 شهراً مع 1-MCP وصنف مناسب).
                 </div>
               </div>
@@ -292,13 +312,15 @@ export const ColdChainSim = () => {
             <div className="grid grid-cols-2 gap-2">
               <div className={cn(
                 "p-3 rounded-xl border",
-                isRotten ? "bg-red-50 border-red-200" : "bg-emerald-50 border-emerald-200"
+                isRotten
+                  ? "bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800/60"
+                  : "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800/60"
               )}>
-                <div className="text-[10px] font-bold text-slate-600">جودة التفاح</div>
-                <div className={cn("text-xl font-black font-mono", isRotten ? "text-red-600" : "text-emerald-600")}>
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300">جودة التفاح</div>
+                <div className={cn("text-xl font-black font-mono", isRotten ? "text-red-700 dark:text-red-300" : "text-emerald-700 dark:text-emerald-300")}>
                   {Math.round(appleQuality)}%
                 </div>
-                <div className="w-full h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden">
+                <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mt-1 overflow-hidden">
                   <motion.div
                     className={cn("h-full rounded-full", isRotten ? "bg-red-500" : isWarning ? "bg-amber-500" : "bg-emerald-500")}
                     animate={{ width: `${appleQuality}%` }}
@@ -307,9 +329,9 @@ export const ColdChainSim = () => {
                 </div>
               </div>
               <div className="bg-slate-100 dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold">أيام التخزين</div>
+                <div className="text-[10px] text-slate-600 dark:text-slate-400 font-bold">أيام التخزين</div>
                 <div className="text-xl font-black font-mono text-slate-800 dark:text-white">{days}</div>
-                <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-1">
+                <div className="text-[10px] text-slate-600 dark:text-slate-400 mt-1">
                   العمر التقديري: {estimatedLife === null ? "بانتظار البيانات" : `${estimatedLife} يوم`}
                 </div>
               </div>
@@ -322,8 +344,8 @@ export const ColdChainSim = () => {
                 className={cn(
                   "py-2.5 rounded-xl font-bold transition-all active:scale-[0.97] shadow-md flex items-center justify-center gap-1.5 text-sm",
                   !isRunning
-                    ? "bg-blue-600 hover:bg-blue-500 text-white"
-                    : "bg-slate-200 text-slate-400 cursor-not-allowed"
+                    ? "bg-blue-700 hover:bg-blue-800 text-white"
+                    : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 cursor-not-allowed"
                 )}
               >
                 <Play size={16} />
@@ -374,7 +396,7 @@ export const ColdChainSim = () => {
             )}
 
             {!isRunning && days === 0 && (
-              <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 text-center">
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-400 text-center">
                 اضبط درجة الحرارة (0-2°م) والرطوبة والإيثيلين و CA، ثم اضغط "ابدأ المحاكاة".
               </div>
             )}

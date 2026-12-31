@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
+import { useTheme } from "../contexts/ThemeContext";
 
 interface Microbe {
   id: number;
@@ -26,20 +27,11 @@ const randomInCircle = (radius: number) => {
   return { x: r * Math.cos(angle), y: r * Math.sin(angle) };
 };
 
-const generateMicrobes = (count: number, startId: number): Microbe[] => {
-  const radius = 80;
-  return Array.from({ length: Math.min(count, 80) }).map((_, i) => {
-    const pos = randomInCircle(radius);
-    return {
-      id: startId + i,
-      x: pos.x,
-      y: pos.y,
-      size: 3 + Math.random() * 4,
-    };
-  });
-};
+const VISUAL_CAP = 80;
 
 export const MicrobePetri = () => {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [goodCount, setGoodCount] = useState(10);
   const [badCount, setBadCount] = useState(5);
   const [goodMicrobes, setGoodMicrobes] = useState<Microbe[]>([]);
@@ -47,6 +39,8 @@ export const MicrobePetri = () => {
   const [isActive, setIsActive] = useState(true);
   const [addAmount, setAddAmount] = useState(15);
   const idRef = useRef(0);
+  const goodRef = useRef(10);
+  const badRef = useRef(5);
 
   const total = goodCount + badCount;
   const isBalanced = goodCount > badCount && badCount > 0;
@@ -54,58 +48,92 @@ export const MicrobePetri = () => {
   const isOverrun = badCount > goodCount;
   const isSterile = total === 0;
   const isThriving = goodCount >= 60 && badCount === 0;
+  const isGoodOnly = goodCount > 0 && badCount === 0;
   const isEqual = goodCount === badCount && goodCount > 0;
 
   useEffect(() => {
-    setGoodMicrobes(generateMicrobes(goodCount, idRef.current));
-    idRef.current += goodCount;
+    goodRef.current = goodCount;
   }, [goodCount]);
-
   useEffect(() => {
-    setBadMicrobes(generateMicrobes(badCount, idRef.current));
-    idRef.current += badCount;
+    badRef.current = badCount;
   }, [badCount]);
+
+  const syncMicrobes = useCallback((prev: Microbe[], target: number): Microbe[] => {
+    const cap = Math.min(target, VISUAL_CAP);
+    if (prev.length === cap) return prev;
+    if (prev.length > cap) return prev.slice(0, cap);
+    const additions = Array.from({ length: cap - prev.length }).map(() => {
+      const pos = randomInCircle(80);
+      return {
+        id: idRef.current++,
+        x: pos.x,
+        y: pos.y,
+        size: 3 + Math.random() * 4,
+      };
+    });
+    return [...prev, ...additions];
+  }, []);
 
   useEffect(() => {
     if (!isActive) return;
     const timer = setInterval(() => {
-      setGoodCount((prev) => {
-        if (prev <= 0) return 0;
-        if (prev > badCount && prev < 100)
-          return Math.min(100, prev + Math.ceil(prev / 20));
-        return prev;
-      });
-      setBadCount((prev) => {
-        if (prev <= 0) return 0;
-        if (prev >= goodCount && prev < 100)
-          return Math.min(100, prev + Math.ceil(prev / 15));
-        return prev;
-      });
+      const g = goodRef.current;
+      const b = badRef.current;
+      const total = g + b;
+      if (total <= 0 || total >= 100) return;
+      const free = 100 - total;
+      const grow = Math.max(1, Math.round(free * 0.12));
+      let gAdd = Math.round(grow * (g / total));
+      let bAdd = grow - gAdd;
+      if (g > 0 && gAdd === 0) gAdd = 1;
+      if (b > 0 && bAdd === 0) bAdd = 1;
+      const nextGood = Math.min(100, g + gAdd);
+      const nextBad = Math.min(100, b + bAdd);
+      goodRef.current = nextGood;
+      badRef.current = nextBad;
+      setGoodCount(nextGood);
+      setBadCount(nextBad);
+      setGoodMicrobes((prev) => syncMicrobes(prev, nextGood));
+      setBadMicrobes((prev) => syncMicrobes(prev, nextBad));
     }, 1200);
     return () => clearInterval(timer);
-  }, [goodCount, badCount, isActive]);
+  }, [isActive, syncMicrobes]);
 
   const addGood = useCallback(() => {
     setIsActive(true);
-    setGoodCount((prev) => Math.min(prev + addAmount, 100));
-  }, [addAmount]);
+    const next = Math.min(goodCount + addAmount, 100);
+    goodRef.current = next;
+    setGoodCount(next);
+    setGoodMicrobes((prev) => syncMicrobes(prev, next));
+  }, [addAmount, goodCount, syncMicrobes]);
 
   const addBad = useCallback(() => {
     setIsActive(true);
-    setBadCount((prev) => Math.min(prev + addAmount, 100));
-  }, [addAmount]);
+    const next = Math.min(badCount + addAmount, 100);
+    badRef.current = next;
+    setBadCount(next);
+    setBadMicrobes((prev) => syncMicrobes(prev, next));
+  }, [addAmount, badCount, syncMicrobes]);
 
   const nuke = useCallback(() => {
+    goodRef.current = 0;
+    badRef.current = 0;
     setGoodCount(0);
     setBadCount(0);
+    setGoodMicrobes([]);
+    setBadMicrobes([]);
     setIsActive(false);
   }, []);
 
   const reset = useCallback(() => {
+    goodRef.current = 10;
+    badRef.current = 5;
     setGoodCount(10);
     setBadCount(5);
+    setGoodMicrobes((prev) => syncMicrobes(prev, 10));
+    setBadMicrobes((prev) => syncMicrobes(prev, 5));
     setIsActive(true);
-  }, []);
+  }, [syncMicrobes]);
 
   const getDiagnosis = () => {
     if (isSterile)
@@ -113,20 +141,31 @@ export const MicrobePetri = () => {
         icon: Skull,
         title: "🧫 تربة ميتة (معقمة)",
         desc: "التعقيم الشامل قتل الكائنات الحية كلها في الطبق. أي ميكروب يدخل أولاً سيحتكر المساحة بلا منافس — غالباً ستكون ميكروبات ضارة! أعد إدخال الميكروبات النافعة فوراً. (في الحقل يشمل التعقيم أيضاً التعقيم الشمسي بالبلاستيك أو البخاري كبديل غير كيميائي.)",
-        color: "text-slate-700",
-        bg: "bg-slate-50",
-        border: "border-slate-200",
+        color: "text-slate-700 dark:text-slate-200",
+        bg: "bg-slate-50 dark:bg-slate-800/60",
+        border: "border-slate-200 dark:border-slate-700",
         action: "أضف ميكروبات نافعة (كومبوست) فوراً لإعادة الحياة للتربة. تذكّر أن التعقيم الشمسي/البخري بديل غير كيميائي لتطهير التربة.",
         type: "danger" as const,
+      };
+    if (isGoodOnly && !isThriving)
+      return {
+        icon: ShieldPlus,
+        title: "🌱 ميكروبات نافعة فقط — بلا منافس",
+        desc: `الميكروبات النافعة (${goodCount}) موجودة بينما لا توجد ميكروبات ضارة (${badCount}). المساحة والغذاء متاحان للنافع، لكن غياب التمرين والتنوع قد يجعل التربة هشة أمام أول دخيل ضار.`,
+        color: "text-emerald-700",
+        bg: "bg-emerald-50 dark:bg-emerald-900/30",
+        border: "border-emerald-200",
+        action: "أضف مادة عضوية متنوعة وراقب أي دخيل ضار قبل أن يستوطن.",
+        type: "success" as const,
       };
     if (isThriving)
       return {
         icon: Activity,
         title: "🛡️ غلبة حيوية قوية!",
         desc: `الميكروبات النافعة (${goodCount}) سيطرت على الطبق دون وجود ميكروبات ضارة. كثرة النافع وتنوعه يقوّيان مناعة التربة ويقللان ضغط الممرضات — ضمن إدارة متكاملة (تهوية، دورة محاصيل، فحص).`,
-        color: "text-emerald-700",
-        bg: "bg-emerald-50",
-        border: "border-emerald-200",
+        color: "text-emerald-700 dark:text-emerald-300",
+        bg: "bg-emerald-50 dark:bg-emerald-900/30",
+        border: "border-emerald-200 dark:border-emerald-800",
         action: "استمر في إضافة المواد العضوية (كومبوست) للحفاظ على التوازن الحيوي.",
         type: "success" as const,
       };
@@ -141,9 +180,9 @@ export const MicrobePetri = () => {
           goodCount === 0
             ? `لا توجد ميكروبات نافعة تقريباً (${goodCount}) بينما الضارة (${badCount}) تحتل الطبق بالكامل. أي ممرض يدخل أرضاً خالية من المنافسة ينتشر بسرعة.`
             : `الميكروبات الضارة (${badCount}) تفوقت على النافعة (${goodCount})! خطر انتشار الأمراض مرتفع (تعفن جذور، ذبول، بياض دقيقي). نسبة الضار: ${((badCount / total) * 100).toFixed(0)}%.`,
-        color: "text-red-700",
-        bg: "bg-red-50",
-        border: "border-red-200",
+        color: "text-red-700 dark:text-red-300",
+        bg: "bg-red-50 dark:bg-red-900/30",
+        border: "border-red-200 dark:border-red-800",
         action: "أضف ميكروبات نافعة بكميات كبيرة (على الأقل 30 وحدة) لاستعادة التوازن.",
         type: "danger" as const,
       };
@@ -152,9 +191,9 @@ export const MicrobePetri = () => {
         icon: AlertTriangle,
         title: "⚖️ تعادل خطير",
         desc: `الميكروبات النافعة (${goodCount}) والضارة (${badCount}) متعادلة عددياً. أي خلل بسيط سيرجح الكفة للضارة. عزز الميكروبات النافعة فوراً لكسر التعادل.`,
-        color: "text-amber-700",
-        bg: "bg-amber-50",
-        border: "border-amber-200",
+        color: "text-amber-700 dark:text-amber-300",
+        bg: "bg-amber-50 dark:bg-amber-900/30",
+        border: "border-amber-200 dark:border-amber-800",
         action: "أضف 15-20 وحدة من الميكروبات النافعة لترجيح الكفة.",
         type: "warning" as const,
       };
@@ -163,9 +202,9 @@ export const MicrobePetri = () => {
         icon: ShieldPlus,
         title: "✅ توازن حيوي ممتاز",
         desc: `الميكروبات النافعة (${goodCount}) تتفوق على الضارة (${badCount}) بنسبة ${((goodCount / total) * 100).toFixed(0)}%. التربة محمية طبيعياً والأمراض تحت السيطرة.`,
-        color: "text-emerald-700",
-        bg: "bg-emerald-50",
-        border: "border-emerald-200",
+        color: "text-emerald-700 dark:text-emerald-300",
+        bg: "bg-emerald-50 dark:bg-emerald-900/30",
+        border: "border-emerald-200 dark:border-emerald-800",
         action: "استمر في إضافة الكومبوست لدعم المناعة الحيوية.",
         type: "success" as const,
       };
@@ -173,9 +212,9 @@ export const MicrobePetri = () => {
       icon: Bug,
       title: "🌱 بداية المنافسة",
       desc: `الميكروبات تتنافس على المساحة والغذاء. النافعة: ${goodCount}، الضارة: ${badCount}. نسبة النافعة: ${((goodCount / total) * 100).toFixed(0)}%. راقب التطورات بعناية.`,
-      color: "text-amber-700",
-      bg: "bg-amber-50",
-      border: "border-amber-200",
+      color: "text-amber-700 dark:text-amber-300",
+      bg: "bg-amber-50 dark:bg-amber-900/30",
+      border: "border-amber-200 dark:border-amber-800",
       action: "ادعم الميكروبات النافعة بإضافة الكومبوست لتضمن تفوقها.",
       type: "info" as const,
     };
@@ -204,13 +243,13 @@ export const MicrobePetri = () => {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs bg-white px-3 py-1.5 rounded-xl border border-slate-200 font-bold shadow-sm">
-            <div className="flex items-center gap-1 text-emerald-600">
+          <div className="flex items-center gap-2 text-xs bg-white px-3 py-1.5 rounded-xl border border-slate-200 font-bold shadow-sm dark:bg-slate-800 dark:border-slate-700">
+            <div className="flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
               <div className="w-2 h-2 rounded-full bg-emerald-400" />
               <span>{goodCount}</span>
             </div>
-            <span className="text-slate-300">|</span>
-            <div className="flex items-center gap-1 text-red-600">
+            <span className="text-slate-300 dark:text-slate-400">|</span>
+            <div className="flex items-center gap-1 text-red-700 dark:text-red-300">
               <div className="w-2 h-2 rounded-sm bg-red-500 rotate-45" />
               <span>{badCount}</span>
             </div>
@@ -220,11 +259,11 @@ export const MicrobePetri = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== طبق بتري ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center [&_svg]:w-full [&_svg]:h-full relative">
-            <svg viewBox="0 0 260 320" className="w-full h-full">
+            <svg viewBox="0 0 260 320" className="w-full h-full" role="img" aria-label="رسم لطبق بتري يوضح أعداد الميكروبات النافعة والضارة وتنافسها">
               <defs>
                 <radialGradient id="petriBg" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="#fffbeb" />
-                  <stop offset="70%" stopColor="#fef3c7" />
+                  <stop offset="0%" stopColor={isDark ? "#1e293b" : "#fffbeb"} />
+                  <stop offset="70%" stopColor={isDark ? "#2a2410" : "#fef3c7"} />
                   <stop offset="100%" stopColor="#fde68a" />
                 </radialGradient>
                 <radialGradient id="petriGlow" cx="40%" cy="35%" r="60%">
@@ -241,19 +280,19 @@ export const MicrobePetri = () => {
 
               <rect
                 width="260" height="320" rx="12"
-                fill="#f8fafc"
+                fill={isDark ? "#0f172a" : "#f8fafc"}
               />
 
               <g transform="translate(0, 10)">
                 {/* الظل الخارجي */}
                 <circle
                   cx="130" cy="150" r="100"
-                  fill="none" stroke="#e2e8f0" strokeWidth="8"
+                  fill="none" stroke={isDark ? "#334155" : "#e2e8f0"} strokeWidth="8"
                   filter="url(#petriShadow)"
                 />
                 <circle
                   cx="130" cy="150" r="96"
-                  fill="url(#petriBg)" stroke="#d1d5db" strokeWidth="2"
+                  fill="url(#petriBg)" stroke={isDark ? "#475569" : "#d1d5db"} strokeWidth="2"
                 />
                 <circle
                   cx="130" cy="150" r="96"
@@ -261,7 +300,7 @@ export const MicrobePetri = () => {
                 />
 
                 {/* وسط الآجار */}
-                <circle cx="130" cy="150" r="88" fill="#fef3c7" opacity="0.3" />
+                <circle cx="130" cy="150" r="88" fill={isDark ? "#2a2410" : "#fef3c7"} opacity="0.3" />
 
                 {/* الميكروبات داخل الطبق */}
                 <g clipPath="url(#petriClip)">
@@ -279,8 +318,8 @@ export const MicrobePetri = () => {
                         animate={{
                           scale: [1, 1.1, 1],
                           opacity: 0.7,
-                          cx: 130 + m.x + Math.sin(m.id) * 5,
-                          cy: 150 + m.y + Math.cos(m.id * 1.3) * 5,
+                          x: Math.sin(m.id) * 5,
+                          y: Math.cos(m.id * 1.3) * 5,
                         }}
                         exit={{ scale: 0, opacity: 0 }}
                         transition={{
@@ -289,13 +328,13 @@ export const MicrobePetri = () => {
                             repeat: Infinity,
                             ease: "easeInOut",
                           },
-                          cx: {
+                          x: {
                             duration: 3 + (m.id % 3),
                             repeat: Infinity,
                             ease: "easeInOut",
                             delay: m.id * 0.1,
                           },
-                          cy: {
+                          y: {
                             duration: 4 + (m.id % 4),
                             repeat: Infinity,
                             ease: "easeInOut",
@@ -350,43 +389,35 @@ export const MicrobePetri = () => {
                 <g transform="translate(10, 260)">
                   <rect
                     x="0" y="0" width="240" height="50" rx="8"
-                    fill="white" opacity="0.85" stroke="#e2e8f0" strokeWidth="1"
+                    fill={isDark ? "#1e293b" : "white"} opacity="0.85" stroke={isDark ? "#334155" : "#e2e8f0"} strokeWidth="1"
                   />
 
-                  <text x="10" y="14" fontSize="6" fill="#64748b">
+                  <text x="10" y="14" fontSize="6" fill={isDark ? "#94a3b8" : "#64748b"}>
                     الميكروبات النافعة
                   </text>
-                  <rect x="10" y="18" width="100" height="5" rx="2.5" fill="#e2e8f0" />
-                  <motion.rect
-                    x="10" y="18" height="5" rx="2.5" fill="#22c55e"
-                    animate={{ width: `${(goodCount / 100) * 100}px` }}
-                    transition={{ type: "spring", stiffness: 60 }}
-                  />
+                  <rect x="10" y="18" width="100" height="5" rx="2.5" fill={isDark ? "#334155" : "#e2e8f0"} />
+                  <rect x="10" y="18" height="5" rx="2.5" fill="#22c55e" width={(goodCount / 100) * 100} />
                   <text
-                    x="115" y="22" fontSize="6" fontFamily="monospace" fill="#1e293b"
+                    x="115" y="22" fontSize="6" fontFamily="monospace" fill={isDark ? "#e2e8f0" : "#1e293b"}
                   >
                     {goodCount}
                   </text>
 
-                  <text x="130" y="14" fontSize="6" fill="#64748b">
+                  <text x="130" y="14" fontSize="6" fill={isDark ? "#94a3b8" : "#64748b"}>
                     الميكروبات الضارة
                   </text>
-                  <rect x="130" y="18" width="100" height="5" rx="2.5" fill="#e2e8f0" />
-                  <motion.rect
-                    x="130" y="18" height="5" rx="2.5" fill="#ef4444"
-                    animate={{ width: `${(badCount / 100) * 100}px` }}
-                    transition={{ type: "spring", stiffness: 60 }}
-                  />
+                  <rect x="130" y="18" width="100" height="5" rx="2.5" fill={isDark ? "#334155" : "#e2e8f0"} />
+                  <rect x="130" y="18" height="5" rx="2.5" fill="#ef4444" width={(badCount / 100) * 100} />
                   <text
-                    x="235" y="22" fontSize="6" fontFamily="monospace" fill="#1e293b"
+                    x="235" y="22" fontSize="6" fontFamily="monospace" fill={isDark ? "#e2e8f0" : "#1e293b"}
                   >
                     {badCount}
                   </text>
 
-                  <text x="10" y="40" fontSize="6" fill="#64748b">
+                  <text x="10" y="40" fontSize="6" fill={isDark ? "#94a3b8" : "#64748b"}>
                     المجموع: {total}
                   </text>
-                  <text x="170" y="40" fontSize="6" fill="#64748b">
+                  <text x="170" y="40" fontSize="6" fill={isDark ? "#94a3b8" : "#64748b"}>
                     النسبة:{" "}
                     {total > 0
                       ? `${((goodCount / total) * 100).toFixed(0)}% نافع`
@@ -409,15 +440,15 @@ export const MicrobePetri = () => {
               onChange={(e) => setAddAmount(Number(e.target.value))}
             />
 
-            <div className="bg-white rounded-xl border border-slate-200 p-3 space-y-2">
+            <div className="bg-white rounded-xl border border-slate-200 p-3 space-y-2 dark:bg-slate-800 dark:border-slate-700">
               <button
                 onClick={addGood}
                 disabled={goodCount >= 100}
                 className={cn(
                   "w-full py-3 rounded-xl font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-2 text-sm",
                   goodCount >= 100
-                    ? "bg-emerald-200 text-emerald-500 cursor-not-allowed"
-                    : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-200"
+                    ? "bg-emerald-200 text-emerald-700 cursor-not-allowed dark:bg-emerald-900/40 dark:text-emerald-300"
+                    : "bg-emerald-700 hover:bg-emerald-700 text-white shadow-md shadow-emerald-200"
                 )}
               >
                 <ShieldPlus size={18} />
@@ -430,14 +461,18 @@ export const MicrobePetri = () => {
                 className={cn(
                   "w-full py-3 rounded-xl font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-2 text-sm",
                   badCount >= 100
-                    ? "bg-red-200 text-red-500 cursor-not-allowed"
-                    : "bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-200"
+                    ? "bg-red-200 text-red-700 cursor-not-allowed dark:bg-red-900/40 dark:text-red-300"
+                    : "bg-red-700 hover:bg-red-700 text-white shadow-md shadow-red-200"
                 )}
               >
                 <Bug size={18} />
                 إضافة {addAmount} ممرض (ضار)
               </button>
 
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 text-center">
+                الرسم يعرض حتى {VISUAL_CAP} ميكروباً لكل نوع؛ العدد الفعلي يصل إلى 100.
+                {Math.max(goodCount, badCount) > VISUAL_CAP ? " (العرض مقيّد حالياً)" : ""}
+              </p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   onClick={nuke}
@@ -448,7 +483,7 @@ export const MicrobePetri = () => {
                 </button>
                 <button
                   onClick={reset}
-                  className="py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 shadow-md"
+                  className="py-2.5 bg-indigo-700 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 shadow-md"
                 >
                   <RotateCcw size={16} />
                   إعادة تشغيل
@@ -462,20 +497,20 @@ export const MicrobePetri = () => {
                 className={cn(
                   "rounded-xl p-4 border",
                   goodCount > badCount
-                    ? "bg-emerald-50 border-emerald-200"
-                    : "bg-slate-50 border-slate-200"
+                    ? "bg-emerald-50 border-emerald-200 dark:bg-emerald-900/30 dark:border-emerald-800"
+                    : "bg-slate-50 border-slate-200 dark:bg-slate-800/60 dark:border-slate-700"
                 )}
               >
-                <div className="text-[10px] font-bold text-slate-500">
+                <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
                   النافعة (+)
                 </div>
                 <motion.div
-                  className="text-2xl font-black font-mono text-emerald-600"
+                  className="text-2xl font-black font-mono text-emerald-700 dark:text-emerald-300"
                   key={goodCount}
                 >
                   {goodCount}
                 </motion.div>
-                <div className="w-full h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden">
+                <div className="w-full h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden dark:bg-slate-700">
                   <motion.div
                     className="h-full bg-emerald-500 rounded-full"
                     animate={{ width: `${goodCount}%` }}
@@ -487,20 +522,20 @@ export const MicrobePetri = () => {
                 className={cn(
                   "rounded-xl p-4 border",
                   badCount > goodCount
-                    ? "bg-red-50 border-red-200"
-                    : "bg-slate-50 border-slate-200"
+                    ? "bg-red-50 border-red-200 dark:bg-red-900/30 dark:border-red-800"
+                    : "bg-slate-50 border-slate-200 dark:bg-slate-800/60 dark:border-slate-700"
                 )}
               >
-                <div className="text-[10px] font-bold text-slate-500">
+                <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
                   الضارة (−)
                 </div>
                 <motion.div
-                  className="text-2xl font-black font-mono text-red-600"
+                  className="text-2xl font-black font-mono text-red-700 dark:text-red-300"
                   key={badCount}
                 >
                   {badCount}
                 </motion.div>
-                <div className="w-full h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden">
+                <div className="w-full h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden dark:bg-slate-700">
                   <motion.div
                     className="h-full bg-red-500 rounded-full"
                     animate={{ width: `${badCount}%` }}
@@ -531,7 +566,7 @@ export const MicrobePetri = () => {
 
             {/* تلميح */}
             {isBalanced && !isThriving && (
-              <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl p-2 text-center text-xs text-emerald-700 font-bold">
+              <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl p-2 text-center text-xs text-emerald-700 font-bold dark:from-emerald-900/30 dark:to-teal-900/30 dark:border-emerald-800 dark:text-emerald-300">
                 💡 تنوع الميكروبات النافعة ووفرتها يدعمان مناعة التربة ويقللان
                 ضغط الممرضات — ضمن إدارة متكاملة، وليست بديلاً تاماً عن كل مبيد.
               </div>

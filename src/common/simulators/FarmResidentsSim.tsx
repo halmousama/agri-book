@@ -119,7 +119,7 @@ const FarmResidentsSim = () => {
       <div className="px-5 py-3 border-b border-amber-500/10 bg-gradient-to-r from-amber-900/30 to-emerald-900/30">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-          <span className="text-xs font-bold text-amber-400/80 tracking-wider uppercase">
+          <span className="text-xs font-bold text-amber-300 tracking-wider uppercase">
             Farm Residents Simulator
           </span>
         </div>
@@ -135,6 +135,8 @@ const FarmResidentsSim = () => {
           return (
             <motion.button
               key={group.id}
+              type="button"
+              aria-pressed={isActive}
               onClick={() => handleToggle(group.id)}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
@@ -146,7 +148,7 @@ const FarmResidentsSim = () => {
             >
               <div className="text-2xl mb-1">{group.emoji}</div>
               <div className="text-xs font-bold text-white leading-tight">{group.title}</div>
-              <div className="text-[10px] text-slate-400 mt-0.5">{group.subtitle}</div>
+              <div className="text-[10px] text-slate-300 mt-0.5">{group.subtitle}</div>
               {isActive && (
                 <div className="absolute top-2 left-2 w-5 h-5 rounded-full bg-amber-500 flex items-center justify-center">
                   <span className="text-white text-xs">−</span>
@@ -180,14 +182,14 @@ const FarmResidentsSim = () => {
 
               {/* Role */}
               <div className="p-3 rounded-lg bg-amber-900/20 border border-amber-500/20">
-                <div className="text-[10px] text-amber-400/70 uppercase tracking-wider mb-1">الوظيفة</div>
+                <div className="text-[10px] text-amber-300 uppercase tracking-wider mb-1">الوظيفة</div>
                 <p className="text-xs text-slate-200 leading-relaxed">{selected.role}</p>
               </div>
 
               {/* Inputs & Outputs */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 rounded-lg bg-emerald-900/20 border border-emerald-500/20">
-                  <div className="text-[10px] text-emerald-400/70 uppercase tracking-wider mb-1">📥 مدخلات</div>
+                  <div className="text-[10px] text-emerald-300 uppercase tracking-wider mb-1">📥 مدخلات</div>
                   <ul className="space-y-1">
                     {selected.inputs.map((item, i) => (
                       <li key={i} className="text-xs text-slate-300 flex items-center gap-1">
@@ -198,7 +200,7 @@ const FarmResidentsSim = () => {
                   </ul>
                 </div>
                 <div className="p-3 rounded-lg bg-amber-900/20 border border-amber-500/20">
-                  <div className="text-[10px] text-amber-400/70 uppercase tracking-wider mb-1">📤 مخرجات</div>
+                  <div className="text-[10px] text-amber-300 uppercase tracking-wider mb-1">📤 مخرجات</div>
                   <ul className="space-y-1">
                     {selected.outputs.map((item, i) => (
                       <li key={i} className="text-xs text-slate-300 flex items-center gap-1">
@@ -212,7 +214,7 @@ const FarmResidentsSim = () => {
 
               {/* Connections */}
               <div className="p-3 rounded-lg bg-cyan-900/20 border border-cyan-500/20">
-                <div className="text-[10px] text-cyan-400/70 uppercase tracking-wider mb-1">🔗 روابط مع وحدات أخرى</div>
+                <div className="text-[10px] text-cyan-300 uppercase tracking-wider mb-1">🔗 روابط مع وحدات أخرى</div>
                 <div className="flex flex-wrap gap-2 mt-1">
                   {selected.connections.map((conn) => {
                     if (conn === "all") {
@@ -247,8 +249,8 @@ const FarmResidentsSim = () => {
       <div className="px-4 pb-4">
         <div className="rounded-xl border border-amber-500/20 bg-gradient-to-br from-amber-900/20 to-emerald-900/20 p-4">
           <div className="flex items-center gap-2 mb-3">
-            <span className="text-xs font-bold text-amber-400/80 uppercase tracking-wider">🌐 شبكة الغذاء المتكاملة</span>
-            <span className="text-[10px] text-slate-500">— كيف يغذي كل منهم الآخر</span>
+            <span className="text-xs font-bold text-amber-300 uppercase tracking-wider">🌐 شبكة الغذاء المتكاملة</span>
+            <span className="text-[10px] text-slate-400">— كيف يغذي كل منهم الآخر</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {foodWebText.map((item, i) => (

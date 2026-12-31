@@ -1,11 +1,17 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Gauge, Droplets, RotateCcw, Plus } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 import { CROPS_KC, WATER, type CropKey } from "../science/constants.ts";
-import { etcMm, mmToLitersPerHa } from "../science/models.ts";
+import { clamp, etcMm, mmToLitersPerHa } from "../science/models.ts";
+
+// مرجع معايرة تعليمي: عند (28°م، رطوبة 50%، رياح 3 m/s، شمس 70%) ≈ 5.7 مم/يوم،
+// وعند الظروف القصوى فقط يصل السقف 12 مم/يوم (خارج نطاق FAO-56 المبسط).
+const ETO_CAP_MM = 12;
+const ETO_REFERENCE_MM = 5.7;
+const ETO_SUN_REFERENCE = 0.25 + 0.75 * 0.7; // 0.775
 
 export const EtcWeatherSim = () => {
   const [temperature, setTemperature] = useState(28);
@@ -15,21 +21,23 @@ export const EtcWeatherSim = () => {
   const [rainfall, setRainfall] = useState(0);
   const [crop, setCrop] = useState<CropKey>("tomato");
   const [soilWater, setSoilWater] = useState<number>(WATER.tawMm);
+  const soilWaterRef = useRef<number>(WATER.tawMm);
   const [day, setDay] = useState(0);
   const [irrigatedToday, setIrrigatedToday] = useState(false);
   const [lastIrrigation, setLastIrrigation] = useState(0);
   const [lastDrainage, setLastDrainage] = useState(0);
 
-  // === ETo تقديري من المناخ (شكل مبسط لمعادلة Penman-Monteith/Hargreaves) ===
-  // الإشعاع (%) والحرارة والرطوبة والرياح؛ القيم إرشادية للتعليم
-  const eto =
-    Math.round(
-      (sunIntensity / 100) *
-        (1.2 + 0.06 * temperature) *
-        (1 + 0.12 * windSpeed) *
-        (1 + ((100 - humidity) / 100) * 0.8) *
-        10,
-    ) / 10;
+  // === ETo تقديري من المناخ (شكل مبسط نسبياً حول ظروف مرجعية) ===
+  // الإشعاع (%) والحرارة والرطوبة والرياح؛ كل عامل مُعاير ليكون 1.0 عند المرجع
+  // (28°م، 50% رطوبة، 3 m/s، 70% شمس) → ETo ≈ 5.7 مم/يوم، والقص عند 12 للحالات القصوى فقط.
+  const etoRaw =
+    ETO_REFERENCE_MM *
+    ((0.25 + 0.75 * (sunIntensity / 100)) / ETO_SUN_REFERENCE) *
+    (0.65 + 0.0125 * temperature) *
+    (0.88 + 0.04 * windSpeed) *
+    ((1 + 0.45 * ((100 - humidity) / 100)) / 1.225);
+  const eto = Math.round(Math.min(ETO_CAP_MM, Math.max(0, etoRaw)) * 10) / 10;
+  const isExtremeEto = etoRaw > ETO_CAP_MM;
   const kc = CROPS_KC[crop].kc;
   const etc = Math.round(etcMm(eto, kc) * 10) / 10;
 
@@ -38,15 +46,14 @@ export const EtcWeatherSim = () => {
 
   const soilMoisturePct = Math.round((soilWater / WATER.tawMm) * 100);
   const thresholdMm = (WATER.tawMm * WATER.madPercent) / 100;
-  const needsWater = soilWater <= thresholdMm;
   const isDry = soilWater < WATER.tawMm * 0.3;
   const isFull = soilMoisturePct >= 95;
 
   const soilColor = isDry ? "#d6d3d1" : isFull ? "#1e3a5f" : "#78350f";
 
   const advanceDay = () => {
-    // ميزانية الماء اليومية: مخزون + مطر فعّال − ETc، مع صرف ما يزيد على السعة الحقلية
-    let next = soilWater + rainEffective - etc;
+    // ميزانية الماء اليومية: مخزون + مطر فعّال − ETc، مع صرف ما يزيد على السعة الحقلية.
+    let next = soilWaterRef.current + rainEffective - etc;
     let drainage = 0;
     if (next > WATER.tawMm) {
       drainage = next - WATER.tawMm;
@@ -54,17 +61,29 @@ export const EtcWeatherSim = () => {
     }
     next = Math.max(0, next);
 
-    setSoilWater(Math.round(next * 10) / 10);
+    // المتحكم يفتح المحبس تلقائياً عند بلوغ/هبوط المخزون تحت عتبة MAD ويعيد الملء للسعة الحقلية.
+    let irrigation = 0;
+    let didIrrigate = false;
+    if (next <= thresholdMm) {
+      irrigation = Math.max(0, WATER.tawMm - next);
+      next = WATER.tawMm;
+      didIrrigate = true;
+    }
+
+    const roundedNext = Math.round(next * 10) / 10;
+    soilWaterRef.current = roundedNext;
+    setSoilWater(roundedNext);
     setDay((d) => d + 1);
-    setIrrigatedToday(false);
-    setLastIrrigation(0);
+    setIrrigatedToday(didIrrigate);
+    setLastIrrigation(Math.round(irrigation * 10) / 10);
     setLastDrainage(Math.round(drainage * 10) / 10);
   };
 
   const irrigate = () => {
-    // المتحكم يفتح المحبس عند بلوغ MAD ويعيد الملء إلى السعة الحقلية
-    if (!needsWater) return;
-    const amount = WATER.tawMm - soilWater;
+    // ري يدوي اختياري (تجاوز المتحكم): يعيد الملء إلى السعة الحقلية إذا لم يكن ممتلئاً.
+    if (soilWaterRef.current >= WATER.tawMm) return;
+    const amount = WATER.tawMm - soilWaterRef.current;
+    soilWaterRef.current = WATER.tawMm;
     setSoilWater(WATER.tawMm);
     setIrrigatedToday(true);
     setLastIrrigation(Math.round(amount * 10) / 10);
@@ -72,6 +91,13 @@ export const EtcWeatherSim = () => {
   };
 
   const reset = () => {
+    setTemperature(28);
+    setHumidity(50);
+    setWindSpeed(3);
+    setSunIntensity(70);
+    setRainfall(0);
+    setCrop("tomato");
+    soilWaterRef.current = WATER.tawMm;
     setSoilWater(WATER.tawMm);
     setDay(0);
     setIrrigatedToday(false);
@@ -89,7 +115,7 @@ export const EtcWeatherSim = () => {
             </div>
             <div>
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 leading-tight">محطة التبخر-نتح (ETo → ETc)</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 ETo من الجو ثم ETc = Kc × ETo مع ميزانية ماء التربة
               </p>
             </div>
@@ -98,10 +124,10 @@ export const EtcWeatherSim = () => {
             className={cn(
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2 font-mono",
               etc > 8
-                ? "bg-red-50 border-red-300 text-red-700"
+                ? "bg-red-50 border-red-300 text-red-700 dark:bg-red-900/40 dark:border-red-700/60 dark:text-red-300"
                 : etc > 5
-                  ? "bg-amber-50 border-amber-300 text-amber-700"
-                  : "bg-emerald-50 border-emerald-300 text-emerald-700",
+                  ? "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-900/40 dark:border-amber-700/60 dark:text-amber-300"
+                  : "bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-900/40 dark:border-emerald-700/60 dark:text-emerald-300",
             )}
           >
             ETc {etc} mm/يوم
@@ -111,10 +137,10 @@ export const EtcWeatherSim = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== المشهد البصري ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center relative">
-            <div className="absolute inset-3 rounded-2xl overflow-hidden border-4 border-slate-200 dark:border-slate-700 shadow-inner bg-gradient-to-b from-sky-100 to-sky-50">
+            <div className="absolute inset-3 rounded-2xl overflow-hidden border-4 border-slate-200 dark:border-slate-700 shadow-inner bg-gradient-to-b from-sky-100 to-sky-50 dark:from-sky-950 dark:to-slate-900">
               {/* Sun */}
               <motion.div
-                className="absolute top-4 left-6 w-10 h-10 bg-yellow-400 rounded-full shadow-xl z-10"
+                className="absolute top-4 left-6 w-7 h-7 bg-yellow-400 rounded-full shadow-xl z-10"
                 animate={{
                   scale: 0.5 + sunIntensity / 100,
                   opacity: 0.3 + sunIntensity / 100,
@@ -150,7 +176,13 @@ export const EtcWeatherSim = () => {
                   />
                 ))}
 
-              <svg viewBox="0 0 200 280" className="absolute bottom-0 w-full h-full">
+              <svg
+                viewBox="0 0 200 280"
+                className="absolute bottom-0 w-full h-full"
+                role="img"
+                aria-label={`رسم توضيحي لمحطة أرصاد: حرارة ${temperature} درجة ورطوبة ${humidity}% ومطر ${rainfall} مم وماء تربة ${soilMoisturePct}%`}
+              >
+                <title>محطة الأرصاد وميزانية ماء التربة مع محبس الري التلقائي</title>
                 <defs>
                   <filter id="waterGlow">
                     <feGaussianBlur stdDeviation="1.5" result="blur" />
@@ -176,7 +208,7 @@ export const EtcWeatherSim = () => {
 
                 {/* Soil */}
                 <path d="M0,200 L200,200 L200,280 L0,280 Z" fill={soilColor} />
-                <motion.rect
+                <rect
                   x="0"
                   y={200 + (100 - soilMoisturePct) * 0.8}
                   width="200"
@@ -210,18 +242,16 @@ export const EtcWeatherSim = () => {
                 {/* Water demand bar */}
                 <g transform="translate(10, 255)">
                   <rect x="0" y="0" width="180" height="8" rx="4" fill="#e2e8f0" />
-                  <motion.rect
-                    x="0" y="0" height="8" rx="4"
+                  <rect
+                    x="0" y="0" width={Math.max(0, Math.min(180, (etc / 12) * 180))} height="8" rx="4"
                     fill={etc > 8 ? "#ef4444" : etc > 5 ? "#f59e0b" : "#22c55e"}
-                    animate={{ width: `${Math.min((etc / 12) * 180, 180)}px` }}
-                    transition={{ type: "spring", stiffness: 40 }}
                   />
                 </g>
               </svg>
 
               {irrigatedToday && (
                 <motion.div
-                  className="absolute bottom-2 left-2 right-2 bg-blue-100 text-blue-800 text-[10px] font-bold px-2 py-1 rounded-lg text-center border border-blue-200 z-10"
+                  className="absolute bottom-2 left-2 right-2 bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-100 text-[10px] font-bold px-2 py-1 rounded-lg text-center border border-blue-200 dark:border-blue-700/60 z-10"
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                 >
@@ -241,7 +271,10 @@ export const EtcWeatherSim = () => {
                 max={45}
                 unit="°C"
                 color={temperature > 35 ? "rose" : temperature > 30 ? "amber" : "blue"}
-                onChange={(e) => setTemperature(Number(e.target.value))}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setTemperature(Number.isFinite(v) ? clamp(v, 10, 45) : 28);
+                }}
               />
               <Slider
                 label="الرطوبة النسبية"
@@ -250,7 +283,10 @@ export const EtcWeatherSim = () => {
                 max={95}
                 unit="%"
                 color={humidity < 30 ? "rose" : humidity < 50 ? "amber" : "blue"}
-                onChange={(e) => setHumidity(Number(e.target.value))}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setHumidity(Number.isFinite(v) ? clamp(v, 15, 95) : 50);
+                }}
               />
               <Slider
                 label="سرعة الرياح"
@@ -260,7 +296,10 @@ export const EtcWeatherSim = () => {
                 step={0.5}
                 unit="m/s"
                 color={windSpeed > 8 ? "rose" : windSpeed > 5 ? "amber" : "blue"}
-                onChange={(e) => setWindSpeed(Number(e.target.value))}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setWindSpeed(Number.isFinite(v) ? clamp(v, 0, 12) : 3);
+                }}
               />
               <Slider
                 label="الإشعاع الشمسي"
@@ -269,7 +308,10 @@ export const EtcWeatherSim = () => {
                 max={100}
                 unit="%"
                 color={sunIntensity > 80 ? "amber" : "blue"}
-                onChange={(e) => setSunIntensity(Number(e.target.value))}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  setSunIntensity(Number.isFinite(v) ? clamp(v, 0, 100) : 70);
+                }}
               />
             </div>
 
@@ -281,11 +323,14 @@ export const EtcWeatherSim = () => {
               step={1}
               unit="mm"
               color="blue"
-              onChange={(e) => setRainfall(Number(e.target.value))}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setRainfall(Number.isFinite(v) ? clamp(v, 0, 40) : 0);
+              }}
             />
 
             <div>
-              <div className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
+              <div className="text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
                 المحصول (Kc)
               </div>
               <div className="grid grid-cols-4 gap-1.5">
@@ -296,7 +341,7 @@ export const EtcWeatherSim = () => {
                     className={cn(
                       "py-1.5 rounded-lg text-[10px] font-bold transition-all",
                       crop === c
-                        ? "bg-emerald-600 text-white shadow"
+                        ? "bg-emerald-700 text-white shadow"
                         : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700",
                     )}
                   >
@@ -308,18 +353,18 @@ export const EtcWeatherSim = () => {
 
             <div className="grid grid-cols-2 gap-2">
               <div className="bg-slate-100 dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold">ETo المرجعي</div>
-                <div className="text-lg font-black font-mono text-sky-600 dark:text-sky-400">{eto} mm</div>
-                <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Kc = {kc} ← ETc = {etc} مم
+                <div className="text-[10px] text-slate-600 dark:text-slate-400 font-bold">ETo المرجعي</div>
+                <div className="text-lg font-black font-mono text-sky-700 dark:text-sky-400">{eto} mm</div>
+                <div className="text-[10px] text-slate-600 dark:text-slate-400 mt-0.5">
+                  Kc = {kc} ← ETc = {etc} مم{isExtremeEto ? " (ETo عند سقف النموذج)" : ""}
                 </div>
               </div>
               <div className="bg-slate-100 dark:bg-slate-800 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold">الاحتياج المائي (ETc)</div>
+                <div className="text-[10px] text-slate-600 dark:text-slate-400 font-bold">الاحتياج المائي (ETc)</div>
                 <div className="text-xl font-black font-mono text-slate-800 dark:text-white">
-                  {waterDemand.toLocaleString()} <span className="text-[10px] text-slate-500">لتر/هكتار/يوم</span>
+                  {waterDemand.toLocaleString()} <span className="text-[10px] text-slate-600 dark:text-slate-400">لتر/هكتار/يوم</span>
                 </div>
-                <div className="text-[9px] text-slate-500 dark:text-slate-400 mt-0.5">
+                <div className="text-[10px] text-slate-600 dark:text-slate-400 mt-0.5">
                   = {etc} مم (1 مم على هكتار = 10,000 لتر)
                 </div>
               </div>
@@ -327,25 +372,29 @@ export const EtcWeatherSim = () => {
 
             <div className={cn(
               "p-3 rounded-xl border",
-              isDry ? "bg-red-50 border-red-200" : isFull ? "bg-blue-50 border-blue-200" : "bg-emerald-50 border-emerald-200",
+              isDry
+                ? "bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800/60"
+                : isFull
+                  ? "bg-blue-50 border-blue-200 dark:bg-blue-950/40 dark:border-blue-800/60"
+                  : "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800/60",
             )}>
               <div className="flex items-center justify-between mb-1">
                 <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400 flex items-center gap-1">
                   <Droplets size={12} /> ماء التربة المتاح ({soilWater} / {WATER.tawMm} مم)
                 </div>
-                <div className={cn("text-sm font-black font-mono", isDry ? "text-red-600" : "text-emerald-600")}>
+                <div className={cn("text-sm font-black font-mono", isDry ? "text-red-700 dark:text-red-300" : "text-emerald-700 dark:text-emerald-300")}>
                   {soilMoisturePct}%
                 </div>
               </div>
-              <div className="w-full h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden relative">
+              <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mt-1 overflow-hidden relative">
                 <motion.div
                   className={cn("h-full rounded-full", isDry ? "bg-red-500" : isFull ? "bg-blue-500" : "bg-emerald-500")}
                   animate={{ width: `${soilMoisturePct}%` }}
                   transition={{ type: "spring", stiffness: 40 }}
                 />
-                <div className="absolute top-0 bottom-0 border-r border-dashed border-slate-500" style={{ left: `${WATER.madPercent}%` }} />
+                <div className="absolute top-0 bottom-0 border-r border-dashed border-slate-600 dark:border-slate-300" style={{ left: `${WATER.madPercent}%` }} />
               </div>
-              <div className="flex justify-between text-[9px] text-slate-500 mt-1">
+              <div className="flex justify-between text-[10px] text-slate-600 dark:text-slate-400 mt-1">
                 <span>0 (ذبول)</span>
                 <span>MAD {WATER.madPercent}% (عتبة الري)</span>
                 <span>سعة حقلية</span>
@@ -361,15 +410,15 @@ export const EtcWeatherSim = () => {
               </button>
               <button
                 onClick={irrigate}
-                disabled={!needsWater}
+                disabled={soilWater >= WATER.tawMm}
                 className={cn(
                   "py-2.5 rounded-xl font-bold text-xs transition-all active:scale-[0.97] shadow-md flex items-center justify-center gap-1.5",
-                  needsWater
-                    ? "bg-blue-600 hover:bg-blue-500 text-white"
-                    : "bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed",
+                  soilWater < WATER.tawMm
+                    ? "bg-blue-700 hover:bg-blue-800 text-white"
+                    : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 cursor-not-allowed",
                 )}
               >
-                <Droplets size={15} /> افتح المحبس (ري)
+                <Droplets size={15} /> افتح المحبس يدوياً
               </button>
             </div>
             <button
@@ -387,27 +436,24 @@ export const EtcWeatherSim = () => {
               {irrigatedToday ? (
                 <Alert type="info" title={`💧 المحبس فُتح تلقائياً — اليوم ${day}`}>
                   وصل مخزون التربة إلى عتبة الاستنفاد المسموح (MAD = {WATER.madPercent}% من الماء المتاح)،
-                  فأُضيف {lastIrrigation} مم ({Math.round(lastIrrigation * 10000).toLocaleString()} لتر/هكتار)
+                  فأُضيف {lastIrrigation} مم ({Math.round(mmToLitersPerHa(lastIrrigation)).toLocaleString()} لتر/هكتار)
                   لإعادة الملء نحو السعة الحقلية. ETc اليوم {etc} مم = {waterDemand.toLocaleString()} لتر/هكتار
                   {rainEffective > 0 ? `، مع مطر فعّال ${rainEffective} مم` : ""}
                   {lastDrainage > 0 ? `، وصرف زائد ${lastDrainage} مم` : ""}.
+                  {isExtremeEto ? " ⚠ مدخلات مناخية قصوى: تم تحديد ETo بسقف 12 مم/يوم؛ التركيبات القصوى خارج نطاق FAO-56 التقريبي." : ""}
                 </Alert>
               ) : isDry ? (
                 <Alert type="danger" title="🚨 خطر جفاف — المخزون منخفض جداً">
                   رطوبة التربة {soilMoisturePct}% فقط من الماء المتاح. ETc {etc} مم/يوم عند {temperature}°C
                   ورطوبة {humidity}% ورياح {windSpeed} m/s. اروِ فوراً لحماية النبات.
                 </Alert>
-              ) : needsWater ? (
-                <Alert type="warning" title="⚠ المخزون عند/تحت عتبة الري (MAD)">
-                  رطوبة التربة {soilMoisturePct}% من الماء المتاح — أقل من عتبة {WATER.madPercent}%.
-                  ETc اليوم {etc} مم ({waterDemand.toLocaleString()} لتر/هكتار). اضغط «أضف يوماً» ليرى النظام فتح المحبس وإعادة الملء.
-                  تذكّر أن صافي ماء الري = ETc − المطر الفعال مع كسر الغسيل، وتقسيمه على كفاءة الري.
-                </Alert>
               ) : (
                 <Alert type="success" title="✅ المخزون المائي كافٍ">
                   {day === 0 ? "التربة عند السعة الحقلية." : `بعد ${day} يوم، مخزون التربة ${soilMoisturePct}% من الماء المتاح.`}
                   {" "}ETo = {eto} مم و ETc = {etc} مم/يوم (Kc = {kc} لمحصول {CROPS_KC[crop].label}) = {waterDemand.toLocaleString()} لتر/هكتار/يوم.
                   {rainEffective > 0 ? ` المطر الفعال ${rainEffective} مم يغطي جزءاً من الطلب.` : ""}
+                  {" "}عند كل يوم تُطرح ETc (ويُضاف المطر الفعّال)؛ إذا هبط المخزون إلى عتبة MAD ({WATER.madPercent}% = {thresholdMm} مم) يفتح النظام المحبس تلقائياً ويعيد الملء للسعة الحقلية.
+                  {isExtremeEto ? " ⚠ مدخلات مناخية قصوى: تم تحديد ETo بسقف 12 مم/يوم (خارج نطاق FAO-56 التقريبي)." : ""}
                 </Alert>
               )}
             </motion.div>

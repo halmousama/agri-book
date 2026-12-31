@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Wind } from "lucide-react";
+import { Wind, RotateCcw } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
@@ -32,11 +32,16 @@ export const VPDSimulator = () => {
   const stomataClosed = isCritical;
   const gaugePercent = Math.min(100, Math.max(0, (vpd / VPD.scaleMax) * 100));
 
+  const reset = () => {
+    setTemperature(28);
+    setHumidity(50);
+  };
+
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-cyan-200 dark:border-cyan-700/30 my-10 font-cairo relative">
       <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-3xl">
-        <div className="absolute -top-20 -right-20 w-40 h-40 bg-cyan-200/10 rounded-full blur-3xl" />
-        <div className="absolute -bottom-20 -left-20 w-60 h-60 bg-teal-200/10 rounded-full blur-3xl" />
+        <div className="absolute -top-20 -right-20 w-40 h-40 bg-cyan-200/10 dark:bg-cyan-500/5 rounded-full blur-3xl" />
+        <div className="absolute -bottom-20 -left-20 w-60 h-60 bg-teal-200/10 dark:bg-teal-500/5 rounded-full blur-3xl" />
       </div>
       <div className="relative z-10">
         {/* ===== الهيدر ===== */}
@@ -47,20 +52,20 @@ export const VPDSimulator = () => {
             </div>
             <div>
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 leading-tight">عجز الضغط البخاري — VPD</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">محرك النتح: الفرق بين رطوبة الورقة والهواء</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400">محرك النتح: الفرق بين رطوبة الورقة والهواء</p>
             </div>
           </div>
           <motion.div
             className={cn(
               "px-4 py-1.5 rounded-xl font-mono font-black text-lg border-2",
               isCritical
-                ? "bg-red-50 border-red-300 text-red-700"
+                ? "bg-red-50 border-red-300 text-red-700 dark:bg-red-900/40 dark:border-red-700/60 dark:text-red-300"
                 : isOptimal
-                  ? "bg-emerald-50 border-emerald-300 text-emerald-700"
-                  : "bg-amber-50 border-amber-300 text-amber-700"
+                  ? "bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-900/40 dark:border-emerald-700/60 dark:text-emerald-300"
+                  : "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-900/40 dark:border-amber-700/60 dark:text-amber-300"
             )}
             animate={isCritical ? { scale: [1, 1.03, 1] } : {}}
-            transition={{ duration: 1.5, repeat: Infinity }}
+            transition={isCritical ? { duration: 1.5, repeat: Infinity } : undefined}
           >
             {vpd.toFixed(2)} kPa
           </motion.div>
@@ -69,7 +74,13 @@ export const VPDSimulator = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== المشهد البصري ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center [&_svg]:w-full [&_svg]:h-full relative">
-            <svg viewBox="0 0 200 300" className="w-full h-full">
+            <svg
+              viewBox="0 0 200 300"
+              className="w-full h-full"
+              role="img"
+              aria-label={`رسم توضيحي لنبتة في الدفيئة عند VPD ${vpd.toFixed(2)} كيلوباسكال`}
+            >
+              <title>أثر عجز الضغط البخاري على النبات والثغور</title>
               <defs>
                 <linearGradient id="vpdSky" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#ecfeff" />
@@ -84,7 +95,7 @@ export const VPDSimulator = () => {
 
               {/* سقف الدفيئة */}
               <rect x="15" y="10" width="170" height="6" rx="3" fill="#cbd5e1" opacity="0.6" />
-              <text x="100" y="8" textAnchor="middle" fontSize="6" fill="#64748b">الدفيئة</text>
+              <text x="100" y="8" textAnchor="middle" fontSize="8" fill="#475569">الدفيئة</text>
 
               {/* أصيص التربة */}
               <rect x="40" y="220" width="120" height="50" rx="8" fill="#78350f" opacity="0.8" />
@@ -136,17 +147,13 @@ export const VPDSimulator = () => {
               {/* مؤشر VPD */}
               <g transform="translate(10, 274)">
                 <rect x="0" y="0" width="180" height="6" rx="3" fill="#e2e8f0" />
-                <motion.rect
-                  x="0" y="0" width="180" height="6" rx="3"
+                <rect
+                  x="0" y="0" width={Math.max(0, Math.min(180, gaugePercent * 1.8))} height="6" rx="3"
                   fill={isCritical ? "#ef4444" : isWarning ? "#f59e0b" : isOptimal ? "#22c55e" : "#3b82f6"}
-                  style={{ originX: "0px", originY: "0px" }}
-                  initial={false}
-                  animate={{ scaleX: gaugePercent / 100 }}
-                  transition={{ duration: 0.3, ease: "easeOut" }}
                 />
               </g>
 
-              <text x="100" y="294" textAnchor="middle" fontSize="8" fontWeight="bold" fill={stomataClosed ? "#dc2626" : isLow ? "#2563eb" : "#16a34a"}>
+              <text x="100" y="294" textAnchor="middle" fontSize="9" fontWeight="bold" fill={stomataClosed ? "#dc2626" : isLow ? "#2563eb" : "#16a34a"}>
                 {stomataClosed ? "⚠ الثغور تضيق/تغلق جزئياً" : isLow ? "🌫 VPD منخفض — نتح محدود" : isWarning ? "⚠ طلب ماء مرتفع" : "🌿 ثغور مفتوحة"}
               </text>
             </svg>
@@ -161,7 +168,10 @@ export const VPDSimulator = () => {
               max={45}
               unit="°C"
               color={temperature > 35 ? "rose" : temperature > 28 ? "amber" : "blue"}
-              onChange={(e) => setTemperature(Number(e.target.value))}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setTemperature(Number.isFinite(v) ? Math.min(45, Math.max(10, v)) : 28);
+              }}
             />
             <Slider
               label="الرطوبة النسبية (RH)"
@@ -170,18 +180,28 @@ export const VPDSimulator = () => {
               max={100}
               unit="%"
               color={humidity < 30 ? "rose" : humidity < 50 ? "amber" : "blue"}
-              onChange={(e) => setHumidity(Number(e.target.value))}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setHumidity(Number.isFinite(v) ? Math.min(100, Math.max(10, v)) : 50);
+              }}
             />
 
+            <button
+              onClick={reset}
+              className="w-full py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-white rounded-xl font-bold text-xs transition-all active:scale-[0.97] flex items-center justify-center gap-1.5"
+            >
+              <RotateCcw size={14} /> إعادة الضبط
+            </button>
+
             {/* مقياس VPD البصري */}
-            <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200">
+            <div className="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-5 border border-slate-200 dark:border-slate-700">
               <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-bold text-slate-700">VPD</span>
+                <span className="text-sm font-bold text-slate-700 dark:text-slate-200">VPD (kPa)</span>
                 <div className="flex gap-2 text-[10px] font-bold" dir="ltr">
-                  <span className="text-blue-500">منخفض</span>
-                  <span className="text-emerald-500">ذهبي</span>
-                  <span className="text-amber-500">تحذير</span>
-                  <span className="text-red-500">خطر</span>
+                  <span className="text-blue-700 dark:text-blue-300">منخفض</span>
+                  <span className="text-emerald-700 dark:text-emerald-300">مثالي</span>
+                  <span className="text-amber-700 dark:text-amber-300">تحذير</span>
+                  <span className="text-red-700 dark:text-red-300">خطر</span>
                 </div>
               </div>
               <div className="w-full h-4 rounded-full bg-gradient-to-r from-blue-400 via-emerald-400 via-amber-400 to-red-500 relative" dir="ltr">
@@ -192,9 +212,9 @@ export const VPDSimulator = () => {
                 <div className="absolute top-0 bottom-0 border-l-2 border-dashed border-white" style={{ left: `${(VPD.optimalMin / VPD.scaleMax) * 100}%` }} />
                 <div className="absolute top-0 bottom-0 border-r-2 border-dashed border-white" style={{ left: `${(VPD.optimalMax / VPD.scaleMax) * 100}%` }} />
               </div>
-              <div className="flex justify-between text-[10px] text-slate-400 mt-1" dir="ltr">
+              <div className="flex justify-between text-[10px] text-slate-600 dark:text-slate-400 mt-1" dir="ltr">
                 <span>0 kPa</span>
-                <span className="text-emerald-600 font-bold">0.8-1.2</span>
+                <span className="text-emerald-700 dark:text-emerald-300 font-bold">0.8-1.2</span>
                 <span>3 kPa</span>
               </div>
             </div>

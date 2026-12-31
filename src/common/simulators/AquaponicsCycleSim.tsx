@@ -18,11 +18,27 @@ import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 
 const PARAM_RANGES = {
-  ammonia: { good: [0, 15], warn: [15, 45], danger: [45, 100] },
-  nitrite: { good: [0, 10], warn: [10, 35], danger: [35, 100] },
-  nitrate: { good: [15, 60], warn: [5, 15], danger: [0, 5] },
-  pH: { good: [6.5, 7.8], warn: [6.0, 6.5], danger: [5.0, 6.0] },
-  oxygen: { good: [70, 100], warn: [40, 70], danger: [0, 40] },
+  ammonia: { good: [0, 15], warn: [15, 40], danger: [40, 100] },
+  nitrite: { good: [0, 10], warn: [10, 25], danger: [25, 100] },
+  nitrate: { good: [20, 70], warn: [10, 20], danger: [0, 10] },
+  pH: { good: [6.5, 7.8], warn: [6.0, 6.5], danger: [5.5, 8.5] },
+  oxygen: { good: [70, 100], warn: [40, 70], danger: [25, 40] },
+} as const;
+
+type StatusLevel = "good" | "warn" | "danger";
+
+const metricLevels = {
+  ammonia: (v: number): StatusLevel =>
+    v >= PARAM_RANGES.ammonia.danger[0] ? "danger" : v >= PARAM_RANGES.ammonia.warn[0] ? "warn" : "good",
+  nitrite: (v: number): StatusLevel =>
+    v >= PARAM_RANGES.nitrite.danger[0] ? "danger" : v >= PARAM_RANGES.nitrite.warn[0] ? "warn" : "good",
+  nitrate: (v: number): StatusLevel =>
+    v < PARAM_RANGES.nitrate.danger[1] ? "danger" : v < PARAM_RANGES.nitrate.good[0] || v > PARAM_RANGES.nitrate.good[1] ? "warn" : "good",
+  oxygen: (v: number): StatusLevel =>
+    v < PARAM_RANGES.oxygen.danger[0] ? "danger" : v < PARAM_RANGES.oxygen.good[0] ? "warn" : "good",
+  pH: (v: number): StatusLevel =>
+    v < PARAM_RANGES.pH.danger[0] || v > PARAM_RANGES.pH.danger[1] ? "danger" : v < PARAM_RANGES.pH.good[0] || v > PARAM_RANGES.pH.good[1] ? "warn" : "good",
+  fishHealth: (v: number): StatusLevel => (v < 20 ? "danger" : v < 50 ? "warn" : "good"),
 };
 
 const FISH_TYPES = [
@@ -60,14 +76,18 @@ export const AquaponicsCycleSim = () => {
 
   // Simplified steady-state nitrogen cascade:
   // feed -> TAN -> ammonia -> nitrite -> nitrate -> plant uptake (plants take nitrate, not ammonia)
-  const biofilterEfficiency = Math.min(0.9, Math.max(0.45,
-    0.72 + (bacteriaBoost ? 0.08 : 0) - Math.max(0, fishFeed - 5) * 0.03
+  const biofilterEfficiency = Math.min(0.92, Math.max(0.35,
+    0.74 + (bacteriaBoost ? 0.08 : 0)
+    - Math.max(0, fishFeed - 5) * 0.048
+    - Math.max(0, waterTemp - 30) * 0.01
   ));
   const tanProduction = fishFeed * 10;
   const rawAmmonia = Math.min(100, Math.max(0, tanProduction * (1 - biofilterEfficiency)));
   const oxidizedNitrogen = Math.max(0, tanProduction - rawAmmonia);
-  const nitriteConversion = Math.min(0.92, Math.max(0.4,
-    0.75 + (bacteriaBoost ? 0.15 : 0) - Math.max(0, fishFeed - 5) * 0.01
+  const nitriteConversion = Math.min(0.92, Math.max(0.35,
+    0.78 + (bacteriaBoost ? 0.12 : 0)
+    - Math.max(0, fishFeed - 5) * 0.06
+    - Math.max(0, waterTemp - 30) * 0.02
   ));
   const rawNitrite = oxidizedNitrogen * (1 - nitriteConversion);
   const rawNitrate = Math.max(0, oxidizedNitrogen * nitriteConversion * 2 - plantCount * 2.5);
@@ -78,14 +98,26 @@ export const AquaponicsCycleSim = () => {
   const nitriteLevel = Math.min(100, rawNitrite * dilution);
   const nitrateLevel = Math.min(100, rawNitrate * dilution);
 
-  const pH = Math.min(9, Math.max(5, 7.2 - (ammoniaLevel / 100) * 1.5 + (nitriteLevel / 100) * 0.3));
-  const oxygenLevel = Math.min(100, Math.max(20, 85 - (waterTemp - 20) * 1.2 + plantCount - ammoniaLevel * 0.2));
+  // pH: nitrification/acidification from accumulated N lowers pH; dense plant photosynthesis
+  // (CO2 uptake) raises it. Extreme settings reach <5.5 or >8.5.
+  const pH = Math.min(9, Math.max(5,
+    7.2
+    - (ammoniaLevel / 100) * 2.35
+    - (nitriteLevel / 100) * 1.2
+    - (nitrateLevel / 100) * 0.9
+    + (plantCount / 10) * 1.6
+  ));
+  // DO (relative index): warm water holds less O2; respiration from feed load, ammonia and nitrite
+  // consumes it; plants add O2. Extreme heat + max feed + 1 plant reaches hazardous <25%.
+  const oxygenLevel = Math.min(100, Math.max(8,
+    108 - (waterTemp - 15) * 2.8 + plantCount * 1.0 - ammoniaLevel * 0.28 - nitriteLevel * 0.15 - fishFeed * 1.0
+  ));
 
   const fishHealth = Math.min(100, Math.max(5,
-    (ammoniaLevel > 45 ? 30 : 100) *
+    (ammoniaLevel >= 40 ? 30 : 100) *
     (pH < 6 || pH > 8 ? 0.6 : 1) *
     (oxygenLevel < 40 ? 0.4 : 1) *
-    (nitriteLevel > 30 ? 0.5 : 1) *
+    (nitriteLevel > 25 ? 0.5 : 1) *
     tempComfort
   ));
 
@@ -93,22 +125,52 @@ export const AquaponicsCycleSim = () => {
     nitrateLevel < 10 ? Math.max(20, nitrateLevel * 5) : nitrateLevel > 80 ? 70 : 95
   ));
 
-  const isCritical = ammoniaLevel >= PARAM_RANGES.ammonia.danger[0] || nitriteLevel >= PARAM_RANGES.nitrite.danger[0] || pH < 5.5 || pH > 8.5 || oxygenLevel < 25 || fishHealth < 20;
-  const isWarning = ammoniaLevel >= PARAM_RANGES.ammonia.warn[0] || nitriteLevel >= PARAM_RANGES.nitrite.warn[0] || pH < PARAM_RANGES.pH.good[0] || pH > PARAM_RANGES.pH.good[1] || oxygenLevel < PARAM_RANGES.oxygen.good[0] || fishHealth < 50;
+  const levels: Record<"ammonia" | "nitrite" | "nitrate" | "pH" | "oxygen" | "fishHealth", StatusLevel> = {
+    ammonia: metricLevels.ammonia(ammoniaLevel),
+    nitrite: metricLevels.nitrite(nitriteLevel),
+    nitrate: metricLevels.nitrate(nitrateLevel),
+    pH: metricLevels.pH(pH),
+    oxygen: metricLevels.oxygen(oxygenLevel),
+    fishHealth: metricLevels.fishHealth(fishHealth),
+  };
+  const levelList = Object.values(levels);
+  const isCritical = levelList.includes("danger");
+  const isWarning = levelList.includes("warn");
+  const criticalReasons = [
+    ...(levels.ammonia === "danger" ? [`⚠ الأمونيا ${ammoniaLevel.toFixed(0)}% — سامة للأسماك!`] : []),
+    ...(levels.nitrite === "danger" ? [`⚠ النتريت ${nitriteLevel.toFixed(0)}% — يمنع وصول الأكسجين!`] : []),
+    ...(levels.nitrate === "danger" ? [`⚠ النترات ${nitrateLevel.toFixed(0)}% — منخفضة جداً وتجوّع النباتات!`] : []),
+    ...(levels.pH === "danger" ? [`⚠ pH ${pH.toFixed(1)} — خارج النطاق الآمن (5.5–8.5)!`] : []),
+    ...(levels.oxygen === "danger" ? [`⚠ الأكسجين ${oxygenLevel.toFixed(0)}% — نقص أكسجين حاد (الأسماك تختنق)!`] : []),
+    ...(levels.fishHealth === "danger" ? [`⚠ صحة الأسماك ${fishHealth.toFixed(0)}% — إجهاد مركّب (حرارة ${waterTemp}°م، O₂ ${oxygenLevel.toFixed(0)}%، NO₂ ${nitriteLevel.toFixed(0)}%).`] : []),
+  ];
   const isEquilibrium = !isCritical && !isWarning &&
-    ammoniaLevel < 15 && nitriteLevel < 10 &&
     nitrateLevel >= 20 && nitrateLevel <= PARAM_RANGES.nitrate.good[1] &&
     fishHealth > 70 && plantHealth > 70 &&
     ratio >= 1.2 && ratio <= 1.8;
+
+  const toneCard = (level: StatusLevel) =>
+    level === "danger"
+      ? "bg-red-50 dark:bg-red-900/30 border-red-200 dark:border-red-700/50"
+      : level === "warn"
+        ? "bg-amber-50 dark:bg-amber-900/30 border-amber-200 dark:border-amber-700/50"
+        : "bg-teal-50 dark:bg-teal-900/30 border-teal-200 dark:border-teal-700/50";
+  const toneValue = (level: StatusLevel) =>
+    level === "danger"
+      ? "text-red-700 dark:text-red-300"
+      : level === "warn"
+        ? "text-amber-700 dark:text-amber-300"
+        : "text-teal-700 dark:text-teal-300";
+  const toneFill = (level: StatusLevel) => (level === "danger" ? "#ef4444" : level === "warn" ? "#f59e0b" : "#22c55e");
 
   const waterColor = isCritical ? "#ef4444" : isWarning ? "#f59e0b" : pH > 7.5 ? "#0ea5e9" : "#06b6d4";
   const waterOpacity = isCritical ? 0.5 : isWarning ? 0.35 : 0.25;
 
   const getStatus = () => {
-    if (isCritical) return { label: "🔴 حالة حرجة!", color: "bg-red-100 text-red-700 border-red-300", pulse: true };
-    if (isWarning && !isEquilibrium) return { label: "🟡 تحذير", color: "bg-amber-100 text-amber-700 border-amber-300", pulse: false };
-    if (isEquilibrium) return { label: "🟢 متوازن تماماً", color: "bg-emerald-100 text-emerald-700 border-emerald-300", pulse: false };
-    return { label: "🔵 غير مستقر", color: "bg-blue-100 text-blue-700 border-blue-300", pulse: false };
+    if (isCritical) return { label: "🔴 حالة حرجة!", color: "bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-200 border-red-300 dark:border-red-700", pulse: true };
+    if (isWarning && !isEquilibrium) return { label: "🟡 تحذير", color: "bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-700", pulse: false };
+    if (isEquilibrium) return { label: "🟢 متوازن تماماً", color: "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700", pulse: false };
+    return { label: "🔵 غير مستقر", color: "bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-200 border-blue-300 dark:border-blue-700", pulse: false };
   };
   const status = getStatus();
 
@@ -213,16 +275,13 @@ export const AquaponicsCycleSim = () => {
 
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== المشهد البصري المطور ===== */}
-          <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center [&_svg]:w-full [&_svg]:h-full relative">
-            <svg viewBox="0 0 260 320" className="w-full h-full">
+          <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 shadow-md p-3 flex items-center justify-center [&_svg]:w-full [&_svg]:h-full relative [--svg-sky:#f0fdfa] dark:[--svg-sky:#112a2a] [--svg-panel:#ffffff] dark:[--svg-panel:#0f172a] [--svg-panel-green:#f0fdf4] dark:[--svg-panel-green:#12301f] [--svg-tank:#e0f2fe] dark:[--svg-tank:#0c4a6e] [--svg-filter:#ecfdf5] dark:[--svg-filter:#0f2e26] [--svg-ink:#334155] dark:[--svg-ink:#e2e8f0] [--svg-muted:#475569] dark:[--svg-muted:#cbd5e1] [--svg-accent:#0369a1] dark:[--svg-accent:#7dd3fc] [--svg-strong:#0f766e] dark:[--svg-strong:#5eead4] [--svg-track:#e2e8f0] dark:[--svg-track:#334155] [--svg-good:#15803d] dark:[--svg-good:#86efac] [--svg-bad:#b91c1c] dark:[--svg-bad:#fca5a5]">
+            <svg viewBox="0 0 260 320" className="w-full h-full" role="img" aria-label="مخطط دورة الأكوابونيك: حوض الأسماك والفلتر الحيوي وأحواض النباتات ومؤشرات الماء">
+              <title>دورة الأكوابونيك: السمك، الفلتر الحيوي، النباتات ومؤشرات جودة الماء</title>
               <defs>
                 <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={waterColor} stopOpacity={waterOpacity} />
                   <stop offset="100%" stopColor={waterColor} stopOpacity={waterOpacity + 0.15} />
-                </linearGradient>
-                <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#f0fdfa" stopOpacity="1" />
-                  <stop offset="100%" stopColor="#ccfbf1" stopOpacity="1" />
                 </linearGradient>
                 <filter id="glow">
                   <feGaussianBlur stdDeviation="2" result="coloredBlur" />
@@ -240,18 +299,17 @@ export const AquaponicsCycleSim = () => {
                 </filter>
               </defs>
 
-              <rect width="260" height="320" fill="url(#skyGrad)" rx="12" />
-              <rect x="0" y="0" width="260" height="320" fill="url(#skyGrad)" rx="12" opacity="0.5" />
+              <rect width="260" height="320" fill="var(--svg-sky)" rx="12" />
 
               {/* === حوض الأسماك === */}
               <g transform="translate(15, 15)">
-                <rect x="0" y="20" width="95" height="75" rx="8" fill="#e0f2fe" stroke="#0ea5e9" strokeWidth="1.5" />
+                <rect x="0" y="20" width="95" height="75" rx="8" fill="var(--svg-tank)" stroke="#0ea5e9" strokeWidth="1.5" />
                 <rect x="3" y="23" width="89" height="69" rx="6" fill="url(#waterGrad)" />
                 <rect x="0" y="20" width="95" height="75" rx="8" fill="none" stroke={waterColor} strokeWidth="2" opacity="0.3" />
 
-                <text x="47" y="14" textAnchor="middle" fontSize="8" fill="#0284c7" fontWeight="bold">حوض الأسماك</text>
-                <text x="47" y="107" textAnchor="middle" fontSize="6" fill={waterColor === "#ef4444" ? "#dc2626" : "#0ea5e9"}>{waterTemp}°C</text>
-                <text x="47" y="117" textAnchor="middle" fontSize="4.5" fill="#64748b">≈{estimatedFish} سمكة تقديرية</text>
+                <text x="47" y="14" textAnchor="middle" fontSize="8" fill="var(--svg-accent)" fontWeight="bold">حوض الأسماك</text>
+                <text x="47" y="107" textAnchor="middle" fontSize="6.5" fill={waterColor === "#ef4444" ? "var(--svg-bad)" : "var(--svg-accent)"}>{waterTemp}°C</text>
+                <text x="47" y="117" textAnchor="middle" fontSize="5" fill="var(--svg-muted)">≈{estimatedFish} سمكة تقديرية</text>
 
                 <AnimatePresence>
                   {waterChanged && (
@@ -297,7 +355,8 @@ export const AquaponicsCycleSim = () => {
                         cy={70 + (i % 2) * 8}
                         r="2"
                         fill="#10b981"
-                        animate={{ r: [1.5, 3, 1.5], opacity: [0.4, 0.8, 0.4] }}
+                        initial={{ opacity: 0.4 }}
+                        animate={{ opacity: [0.4, 0.8, 0.4] }}
                         transition={{ duration: 1, repeat: Infinity, delay: i * 0.2 }}
                       />
                     ))}
@@ -310,8 +369,9 @@ export const AquaponicsCycleSim = () => {
                     cx={20 + i * 22}
                     cy={88}
                     r="2"
-                    fill="white" opacity="0.5"
-                    animate={{ cy: [88, 40], opacity: [0.5, 0] }}
+                    fill="var(--svg-panel)" opacity="0.5"
+                    initial={{ opacity: 0.5 }}
+                    animate={{ opacity: [0.5, 0] }}
                     transition={{ duration: 2.5, repeat: Infinity, delay: i * 0.5 }}
                   />
                 ))}
@@ -332,10 +392,10 @@ export const AquaponicsCycleSim = () => {
 
               {/* === الفلتر البكتيري (ثلاثي المراحل) === */}
               <g transform="translate(140, 60)">
-                <rect x="0" y="0" width="70" height="55" rx="8" fill="#ecfdf5" stroke="#10b981" strokeWidth="1.5" />
-                <rect x="3" y="3" width="64" height="49" rx="6" fill="#d1fae5" opacity="0.5" />
+                <rect x="0" y="0" width="70" height="55" rx="8" fill="var(--svg-filter)" stroke="#10b981" strokeWidth="1.5" />
+                <rect x="3" y="3" width="64" height="49" rx="6" fill="var(--svg-panel)" opacity="0.35" />
 
-                <text x="35" y="10" textAnchor="middle" fontSize="6" fill="#047857" fontWeight="bold">الفلتر الحيوي</text>
+                <text x="35" y="10" textAnchor="middle" fontSize="6.5" fill="var(--svg-strong)" fontWeight="bold">الفلتر الحيوي</text>
 
                 {Array.from({ length: 10 + (bacteriaBoost ? 6 : 0) }).map((_, i) => (
                   <motion.circle
@@ -344,16 +404,14 @@ export const AquaponicsCycleSim = () => {
                     cy={17 + Math.floor(i / 5) * 14}
                     r={biofilterSize > 6 ? 2.5 : 1.5}
                     fill={biofilterSize > 6 ? "#059669" : "#d97706"}
-                    animate={{ opacity: [0.4, 1, 0.4], r: [1.5, 2.5, 1.5] }}
+                    initial={{ opacity: 0.4 }}
+                    animate={{ opacity: [0.4, 1, 0.4] }}
                     transition={{ duration: 1.5, repeat: Infinity, delay: i * 0.15 }}
                   />
                 ))}
 
-                <motion.rect x="5" y="47" width="60" height="4" rx="2" fill={biofilterSize > 6 ? "#10b981" : "#f59e0b"}
-                  animate={{ width: `${Math.min(60, (biofilterSize / 20) * 60)}px` }}
-                  transition={{ type: "spring", stiffness: 40 }}
-                />
-                <text x="35" y="68" textAnchor="middle" fontSize="6" fill="#6b7280">{biofilterSize.toFixed(0)} L</text>
+                <rect x="5" y="47" width={Math.max(2, Math.min(60, (biofilterSize / 20) * 60))} height="4" rx="2" fill={biofilterSize > 6 ? "#10b981" : "#f59e0b"} />
+                <text x="35" y="68" textAnchor="middle" fontSize="6.5" fill="var(--svg-muted)">{biofilterSize.toFixed(0)} L</text>
               </g>
 
               {/* === أنبوب فلتر ← نباتات (مع تفاعل البكتيريا) === */}
@@ -368,7 +426,7 @@ export const AquaponicsCycleSim = () => {
                       x={205}
                       y={100 + i * 20}
                       fontSize="5"
-                      fill={ammoniaLevel > 40 ? "#ef4444" : "#22c55e"}
+                      fill={ammoniaLevel >= PARAM_RANGES.ammonia.danger[0] ? "var(--svg-bad)" : "var(--svg-good)"}
                       initial={{ opacity: 0 }}
                       animate={{ opacity: [0, 0.8, 0] }}
                       transition={{ duration: 2, repeat: Infinity, delay: i * 0.6 }}
@@ -393,10 +451,10 @@ export const AquaponicsCycleSim = () => {
 
               {/* === أحواض النباتات === */}
               <g transform="translate(80, 175)">
-                <rect x="0" y="0" width="175" height="70" rx="10" fill="#f0fdf4" stroke="#22c55e" strokeWidth="1.5" />
-                <rect x="3" y="22" width="169" height="45" rx="6" fill="#d1fae5" opacity="0.4" />
+                <rect x="0" y="0" width="175" height="70" rx="10" fill="var(--svg-panel-green)" stroke="#22c55e" strokeWidth="1.5" />
+                <rect x="3" y="22" width="169" height="45" rx="6" fill="var(--svg-track)" opacity="0.4" />
 
-                <text x="87" y="16" textAnchor="middle" fontSize="8" fill="#16a34a" fontWeight="bold">أحواض النباتات ({PLANT_TYPES[selectedPlant].name})</text>
+                <text x="87" y="16" textAnchor="middle" fontSize="8" fill="var(--svg-strong)" fontWeight="bold">أحواض النباتات ({PLANT_TYPES[selectedPlant].name})</text>
 
                 {Array.from({ length: plantSvgCount }).map((_, i) => (
                   <g key={`plant-${i}`} transform={`translate(${15 + i * 26}, 14)`}>
@@ -433,7 +491,8 @@ export const AquaponicsCycleSim = () => {
                     r="1.5"
                     fill="#0ea5e9"
                     opacity="0.5"
-                    animate={{ cy: [80, 95], opacity: [0.5, 0] }}
+                    initial={{ opacity: 0.5 }}
+                    animate={{ opacity: [0.5, 0] }}
                     transition={{ duration: 3, repeat: Infinity, delay: i * 1.5 }}
                   />
                 ))}
@@ -463,67 +522,37 @@ export const AquaponicsCycleSim = () => {
 
               {/* === مؤشرات حية صغيرة === */}
               <g transform="translate(5, 260)">
-                <rect x="0" y="0" width="250" height="50" rx="8" fill="white" opacity="0.85" stroke="#e2e8f0" strokeWidth="1" />
+                <rect x="0" y="0" width="250" height="50" rx="8" fill="var(--svg-panel)" opacity="0.95" stroke="var(--svg-track)" strokeWidth="1" />
 
-                <text x="10" y="14" fontSize="6" fill="#64748b">pH</text>
-                <rect x="10" y="18" width="40" height="6" rx="3" fill="#e2e8f0" />
-                <motion.rect
-                  x="10" y="18" height="6" rx="3"
-                  fill={pH >= 6.5 && pH <= 7.8 ? "#22c55e" : pH >= 6 && pH <= 8.2 ? "#f59e0b" : "#ef4444"}
-                  animate={{ width: `${((pH - 5) / 5) * 40}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
-                />
-                <text x="54" y="22" fontSize="6" fontFamily="monospace" fill="#1e293b">{pH.toFixed(1)}</text>
+                <text x="10" y="14" fontSize="6" fill="var(--svg-muted)">pH</text>
+                <rect x="10" y="18" width="40" height="6" rx="3" fill="var(--svg-track)" />
+                <rect x="10" y="18" width={Math.max(2, Math.min(40, ((pH - 5) / 5) * 40))} height="6" rx="3" fill={toneFill(levels.pH)} />
+                <text x="54" y="22" fontSize="6" fontFamily="monospace" fill="var(--svg-ink)">{pH.toFixed(1)}</text>
 
-                <text x="90" y="14" fontSize="6" fill="#64748b">O₂</text>
-                <rect x="90" y="18" width="40" height="6" rx="3" fill="#e2e8f0" />
-                <motion.rect
-                  x="90" y="18" height="6" rx="3"
-                  fill={oxygenLevel > 70 ? "#22c55e" : oxygenLevel > 40 ? "#f59e0b" : "#ef4444"}
-                  animate={{ width: `${(oxygenLevel / 100) * 40}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
-                />
-                <text x="134" y="22" fontSize="6" fontFamily="monospace" fill="#1e293b">{oxygenLevel.toFixed(0)}%</text>
+                <text x="90" y="14" fontSize="6" fill="var(--svg-muted)">O₂</text>
+                <rect x="90" y="18" width="40" height="6" rx="3" fill="var(--svg-track)" />
+                <rect x="90" y="18" width={Math.max(2, Math.min(40, (oxygenLevel / 100) * 40))} height="6" rx="3" fill={toneFill(levels.oxygen)} />
+                <text x="134" y="22" fontSize="6" fontFamily="monospace" fill="var(--svg-ink)">{oxygenLevel.toFixed(0)}%</text>
 
-                <text x="160" y="14" fontSize="6" fill="#64748b">NH₃</text>
-                <rect x="160" y="18" width="40" height="6" rx="3" fill="#e2e8f0" />
-                <motion.rect
-                  x="160" y="18" height="6" rx="3"
-                  fill={ammoniaLevel < 20 ? "#22c55e" : ammoniaLevel < 50 ? "#f59e0b" : "#ef4444"}
-                  animate={{ width: `${(ammoniaLevel / 100) * 40}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
-                />
-                <text x="204" y="22" fontSize="6" fontFamily="monospace" fill="#1e293b">{ammoniaLevel.toFixed(0)}%</text>
+                <text x="160" y="14" fontSize="6" fill="var(--svg-muted)">NH₃</text>
+                <rect x="160" y="18" width="40" height="6" rx="3" fill="var(--svg-track)" />
+                <rect x="160" y="18" width={Math.max(2, Math.min(40, (ammoniaLevel / 100) * 40))} height="6" rx="3" fill={toneFill(levels.ammonia)} />
+                <text x="204" y="22" fontSize="6" fontFamily="monospace" fill="var(--svg-ink)">{ammoniaLevel.toFixed(0)}%</text>
 
-                <text x="10" y="40" fontSize="6" fill="#64748b">NO₂</text>
-                <rect x="10" y="44" width="40" height="6" rx="3" fill="#e2e8f0" />
-                <motion.rect
-                  x="10" y="44" height="6" rx="3"
-                  fill={nitriteLevel < 15 ? "#22c55e" : nitriteLevel < 30 ? "#f59e0b" : "#ef4444"}
-                  animate={{ width: `${(nitriteLevel / 100) * 40}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
-                />
-                <text x="54" y="48" fontSize="6" fontFamily="monospace" fill="#1e293b">{nitriteLevel.toFixed(0)}%</text>
+                <text x="10" y="40" fontSize="6" fill="var(--svg-muted)">NO₂</text>
+                <rect x="10" y="44" width="40" height="6" rx="3" fill="var(--svg-track)" />
+                <rect x="10" y="44" width={Math.max(2, Math.min(40, (nitriteLevel / 100) * 40))} height="6" rx="3" fill={toneFill(levels.nitrite)} />
+                <text x="54" y="48" fontSize="6" fontFamily="monospace" fill="var(--svg-ink)">{nitriteLevel.toFixed(0)}%</text>
 
-                <text x="90" y="40" fontSize="6" fill="#64748b">NO₃</text>
-                <rect x="90" y="44" width="40" height="6" rx="3" fill="#e2e8f0" />
-                <motion.rect
-                  x="90" y="44" height="6" rx="3"
-                  fill={nitrateLevel > 15 && nitrateLevel < 70 ? "#22c55e" : nitrateLevel >= 5 ? "#f59e0b" : "#ef4444"}
-                  animate={{ width: `${(nitrateLevel / 100) * 40}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
-                />
-                <text x="134" y="48" fontSize="6" fontFamily="monospace" fill="#1e293b">{nitrateLevel.toFixed(0)}%</text>
+                <text x="90" y="40" fontSize="6" fill="var(--svg-muted)">NO₃</text>
+                <rect x="90" y="44" width="40" height="6" rx="3" fill="var(--svg-track)" />
+                <rect x="90" y="44" width={Math.max(2, Math.min(40, (nitrateLevel / 100) * 40))} height="6" rx="3" fill={toneFill(levels.nitrate)} />
+                <text x="134" y="48" fontSize="6" fontFamily="monospace" fill="var(--svg-ink)">{nitrateLevel.toFixed(0)}%</text>
 
-                <text x="160" y="40" fontSize="6" fill="#64748b">صحة السمك</text>
-                <rect x="160" y="44" width="40" height="6" rx="3" fill="#e2e8f0" />
-                <motion.rect
-                  x="160" y="44" height="6" rx="3"
-                  fill={fishHealth > 70 ? "#22c55e" : fishHealth > 40 ? "#f59e0b" : "#ef4444"}
-                  animate={{ width: `${(fishHealth / 100) * 40}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
-                />
-                <text x="204" y="48" fontSize="6" fontFamily="monospace" fill="#1e293b">{fishHealth.toFixed(0)}%</text>
+                <text x="160" y="40" fontSize="6" fill="var(--svg-muted)">صحة السمك</text>
+                <rect x="160" y="44" width="40" height="6" rx="3" fill="var(--svg-track)" />
+                <rect x="160" y="44" width={Math.max(2, Math.min(40, (fishHealth / 100) * 40))} height="6" rx="3" fill={toneFill(levels.fishHealth)} />
+                <text x="204" y="48" fontSize="6" fontFamily="monospace" fill="var(--svg-ink)">{fishHealth.toFixed(0)}%</text>
               </g>
 
               {/* تأثير التحذير على كامل المشهد */}
@@ -547,6 +576,7 @@ export const AquaponicsCycleSim = () => {
             <div className="grid grid-cols-2 gap-2">
               <Slider
                 label="كمية علف الأسماك"
+                aria-label="كمية علف الأسماك"
                 value={fishFeed}
                 min={1}
                 max={10}
@@ -556,6 +586,7 @@ export const AquaponicsCycleSim = () => {
               />
               <Slider
                 label="عدد النباتات"
+                aria-label="عدد النباتات"
                 value={plantCount}
                 min={1}
                 max={10}
@@ -568,6 +599,7 @@ export const AquaponicsCycleSim = () => {
             <div className="grid grid-cols-2 gap-2">
               <Slider
                 label="درجة حرارة الماء"
+                aria-label="درجة حرارة الماء"
                 value={waterTemp}
                 min={15}
                 max={35}
@@ -575,18 +607,19 @@ export const AquaponicsCycleSim = () => {
                 color={tempComfort < 0.7 ? "rose" : "blue"}
                 onChange={(e) => setWaterTemp(Number(e.target.value))}
               />
-              <div className="bg-white rounded-xl border border-slate-200 p-3">
-                <label className="text-xs font-bold text-slate-600 block mb-2">نوع السمك</label>
+              <div className="bg-white dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+                <span className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-2">نوع السمك</span>
                 <div className="flex gap-1">
                   {FISH_TYPES.map((f, i) => (
                     <button
                       key={f.name}
                       onClick={() => setSelectedFish(i)}
+                      aria-pressed={selectedFish === i}
                       className={cn(
                         "flex-1 py-2 rounded-lg text-xs font-bold border-2 transition-all",
                         selectedFish === i
-                          ? "bg-teal-50 border-teal-400 text-teal-700"
-                          : "bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300"
+                          ? "bg-teal-50 dark:bg-teal-900/40 border-teal-400 text-teal-800 dark:text-teal-200"
+                          : "bg-slate-50 dark:bg-slate-700/60 border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-slate-400"
                       )}
                     >
                       {f.name.split("(")[0]}
@@ -596,18 +629,19 @@ export const AquaponicsCycleSim = () => {
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-slate-200 p-2">
-              <label className="text-xs font-bold text-slate-600 block mb-1 px-1">نوع النبات</label>
+            <div className="bg-white dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700 p-2">
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1 px-1">نوع النبات</span>
               <div className="flex gap-1">
                 {PLANT_TYPES.map((p, i) => (
                   <button
                     key={p.name}
                     onClick={() => setSelectedPlant(i)}
+                    aria-pressed={selectedPlant === i}
                     className={cn(
                       "flex-1 py-1.5 rounded-lg text-xs font-bold border-2 transition-all",
                       selectedPlant === i
-                        ? "bg-teal-50 border-teal-400 text-teal-700"
-                        : "bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300"
+                        ? "bg-teal-50 dark:bg-teal-900/40 border-teal-400 text-teal-800 dark:text-teal-200"
+                        : "bg-slate-50 dark:bg-slate-700/60 border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-slate-400"
                     )}
                   >
                     {p.name}
@@ -617,72 +651,72 @@ export const AquaponicsCycleSim = () => {
             </div>
 
             <div className="grid grid-cols-5 gap-1.5">
-              <div className={cn("rounded-lg p-2 border", ammoniaLevel > 35 ? "bg-red-50 border-red-200" : "bg-teal-50 border-teal-200")}>
-                <div className="text-[9px] font-bold text-slate-600 flex items-center gap-0.5">
-                  <Droplets size={10} className="text-red-500" /> NH₃
+              <div className={cn("rounded-lg p-2 border", toneCard(levels.ammonia))}>
+                <div className="text-[9px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-0.5">
+                  <Droplets size={10} className="text-red-700 dark:text-red-400" /> NH₃
                 </div>
-                <div className={cn("text-base font-black font-mono", ammoniaLevel > 35 ? "text-red-600" : "text-teal-600")}>
+                <div className={cn("text-base font-black font-mono", toneValue(levels.ammonia))}>
                   {ammoniaLevel.toFixed(0)}
                 </div>
               </div>
-              <div className={cn("rounded-lg p-2 border", nitriteLevel > 20 ? "bg-red-50 border-red-200" : "bg-teal-50 border-teal-200")}>
-                <div className="text-[9px] font-bold text-slate-600 flex items-center gap-0.5">
-                  <FlaskConical size={10} className="text-orange-500" /> NO₂
+              <div className={cn("rounded-lg p-2 border", toneCard(levels.nitrite))}>
+                <div className="text-[9px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-0.5">
+                  <FlaskConical size={10} className="text-orange-700 dark:text-orange-400" /> NO₂
                 </div>
-                <div className={cn("text-base font-black font-mono", nitriteLevel > 20 ? "text-orange-600" : "text-teal-600")}>
+                <div className={cn("text-base font-black font-mono", toneValue(levels.nitrite))}>
                   {nitriteLevel.toFixed(0)}
                 </div>
               </div>
-              <div className={cn("rounded-lg p-2 border", nitrateLevel < 15 || nitrateLevel > 80 ? "bg-amber-50 border-amber-200" : "bg-teal-50 border-teal-200")}>
-                <div className="text-[9px] font-bold text-slate-600 flex items-center gap-0.5">
-                  <Sprout size={10} className="text-emerald-500" /> NO₃
+              <div className={cn("rounded-lg p-2 border", toneCard(levels.nitrate))}>
+                <div className="text-[9px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-0.5">
+                  <Sprout size={10} className="text-emerald-700 dark:text-emerald-400" /> NO₃
                 </div>
-                <div className={cn("text-base font-black font-mono", nitrateLevel < 15 ? "text-amber-600" : "text-teal-600")}>
+                <div className={cn("text-base font-black font-mono", toneValue(levels.nitrate))}>
                   {nitrateLevel.toFixed(0)}
                 </div>
               </div>
-              <div className={cn("rounded-lg p-2 border", pH < 6.5 || pH > 7.8 ? "bg-red-50 border-red-200" : "bg-teal-50 border-teal-200")}>
-                <div className="text-[9px] font-bold text-slate-600 flex items-center gap-0.5">
-                  <Thermometer size={10} className="text-purple-500" /> pH
+              <div className={cn("rounded-lg p-2 border", toneCard(levels.pH))}>
+                <div className="text-[9px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-0.5">
+                  <Thermometer size={10} className="text-purple-700 dark:text-purple-400" /> pH
                 </div>
-                <div className={cn("text-base font-black font-mono", (pH < 6.5 || pH > 7.8) ? "text-red-600" : "text-teal-600")}>
+                <div className={cn("text-base font-black font-mono", toneValue(levels.pH))}>
                   {pH.toFixed(1)}
                 </div>
               </div>
-              <div className={cn("rounded-lg p-2 border", oxygenLevel < 50 ? "bg-red-50 border-red-200" : "bg-teal-50 border-teal-200")}>
-                <div className="text-[9px] font-bold text-slate-600 flex items-center gap-0.5">
-                  <Wind size={10} className="text-blue-500" /> O₂
+              <div className={cn("rounded-lg p-2 border", toneCard(levels.oxygen))}>
+                <div className="text-[9px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-0.5">
+                  <Wind size={10} className="text-blue-700 dark:text-blue-400" /> O₂
                 </div>
-                <div className={cn("text-base font-black font-mono", oxygenLevel < 50 ? "text-red-600" : "text-teal-600")}>
+                <div className={cn("text-base font-black font-mono", toneValue(levels.oxygen))}>
                   {oxygenLevel.toFixed(0)}%
                 </div>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <div className={cn("rounded-xl p-3 border", fishHealth > 70 ? "bg-emerald-50 border-emerald-200" : fishHealth > 40 ? "bg-amber-50 border-amber-200" : "bg-red-50 border-red-200")}>
-                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400 flex items-center gap-1">
-                  <Heart size={12} className={fishHealth > 70 ? "text-emerald-500" : "text-red-500"} /> صحة الأسماك
+              <div className={cn("rounded-xl p-3 border", toneCard(levels.fishHealth))}>
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1">
+                  <Heart size={12} className={toneValue(levels.fishHealth)} /> صحة الأسماك
                 </div>
-                <div className={cn("text-lg font-black font-mono", fishHealth > 70 ? "text-emerald-600" : fishHealth > 40 ? "text-amber-600" : "text-red-600")}>
+                <div className={cn("text-lg font-black font-mono", toneValue(levels.fishHealth))}>
                   {fishHealth.toFixed(0)}%
                 </div>
-                <div className="w-full h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden">
+                <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-600 rounded-full mt-1 overflow-hidden">
                   <motion.div className={cn("h-full rounded-full", fishHealth > 70 ? "bg-emerald-500" : fishHealth > 40 ? "bg-amber-500" : "bg-red-500")}
-                    animate={{ width: `${fishHealth}%` }} transition={{ type: "spring", stiffness: 60 }}
+                    initial={{ width: `${fishHealth}%` }} animate={{ width: `${fishHealth}%` }} transition={{ type: "spring", stiffness: 60 }}
                   />
                 </div>
               </div>
-              <div className={cn("rounded-xl p-3 border", plantHealth > 70 ? "bg-emerald-50 border-emerald-200" : plantHealth > 40 ? "bg-amber-50 border-amber-200" : "bg-red-50 border-red-200")}>
-                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400 flex items-center gap-1">
-                  <Sprout size={12} className={plantHealth > 70 ? "text-emerald-500" : "text-yellow-500"} /> صحة النباتات
+              <div className={cn("rounded-xl p-3 border", plantHealth > 70 ? "bg-emerald-50 dark:bg-emerald-900/30 border-emerald-200 dark:border-emerald-700/50" : plantHealth > 40 ? "bg-amber-50 dark:bg-amber-900/30 border-amber-200 dark:border-amber-700/50" : "bg-red-50 dark:bg-red-900/30 border-red-200 dark:border-red-700/50")}>
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1">
+                  <Sprout size={12} className={plantHealth > 70 ? "text-emerald-700 dark:text-emerald-400" : "text-yellow-700 dark:text-yellow-400"} /> صحة النباتات
                 </div>
-                <div className={cn("text-lg font-black font-mono", plantHealth > 70 ? "text-emerald-600" : plantHealth > 40 ? "text-amber-600" : "text-red-600")}>
+                <div className={cn("text-lg font-black font-mono", plantHealth > 70 ? "text-emerald-700 dark:text-emerald-300" : plantHealth > 40 ? "text-amber-700 dark:text-amber-300" : "text-red-700 dark:text-red-300")}>
                   {plantHealth.toFixed(0)}%
                 </div>
-                <div className="w-full h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden">
+                <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-600 rounded-full mt-1 overflow-hidden">
                   <motion.div className={cn("h-full rounded-full", plantHealth > 70 ? "bg-emerald-500" : plantHealth > 40 ? "bg-amber-500" : "bg-red-500")}
-                    animate={{ width: `${plantHealth}%` }} transition={{ type: "spring", stiffness: 60 }}
+                    initial={{ width: `${plantHealth}%` }} animate={{ width: `${plantHealth}%` }} transition={{ type: "spring", stiffness: 60 }}
                   />
                 </div>
               </div>
@@ -696,8 +730,8 @@ export const AquaponicsCycleSim = () => {
                 className={cn(
                   "py-2 rounded-xl font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 text-xs",
                   waterChanged
-                    ? "bg-blue-200 text-blue-500 cursor-not-allowed"
-                    : "bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-200"
+                    ? "bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 cursor-not-allowed"
+                    : "bg-blue-700 hover:bg-blue-800 dark:bg-blue-700 dark:hover:bg-blue-800 text-white shadow-md shadow-blue-200"
                 )}
               >
                 <Droplets size={14} />
@@ -709,8 +743,8 @@ export const AquaponicsCycleSim = () => {
                 className={cn(
                   "py-2 rounded-xl font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 text-xs",
                   bacteriaBoost
-                    ? "bg-emerald-200 text-emerald-500 cursor-not-allowed"
-                    : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-200"
+                    ? "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 cursor-not-allowed"
+                    : "bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-800 text-white shadow-md shadow-emerald-200"
                 )}
               >
                 <FlaskConical size={14} />
@@ -720,7 +754,7 @@ export const AquaponicsCycleSim = () => {
             <button
               onClick={() => handleEmergency("reduceFeed")}
               disabled={fishFeed <= 1}
-              className="w-full py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-xs transition-all active:scale-[0.97] shadow-md flex items-center justify-center gap-1.5"
+              className={cn("w-full py-1.5 rounded-xl font-bold text-xs transition-all active:scale-[0.97] shadow-md flex items-center justify-center gap-1.5 text-white", fishFeed <= 1 ? "bg-slate-300 dark:bg-slate-600 text-slate-600 dark:text-slate-300 cursor-not-allowed" : "bg-amber-700 hover:bg-amber-800 dark:bg-amber-700 dark:hover:bg-amber-800")}
             >
               <Ban size={14} />
               تقليص العلف للنصف (حتى الاستقرار)
@@ -729,11 +763,12 @@ export const AquaponicsCycleSim = () => {
             <div className="flex gap-2">
               <button
                 onClick={toggleAutoPlay}
+                aria-pressed={isAutoPlay}
                 className={cn(
                   "flex-1 py-2 rounded-xl font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 text-xs",
                   isAutoPlay
-                    ? "bg-rose-600 hover:bg-rose-700 text-white shadow-md"
-                    : "bg-indigo-600 hover:bg-indigo-700 text-white shadow-md"
+                    ? "bg-rose-700 hover:bg-rose-800 dark:bg-rose-700 text-white shadow-md"
+                    : "bg-indigo-700 hover:bg-indigo-800 dark:bg-indigo-700 text-white shadow-md"
                 )}
               >
                 {isAutoPlay ? <Pause size={14} /> : <Play size={14} />}
@@ -741,7 +776,7 @@ export const AquaponicsCycleSim = () => {
               </button>
               <button
                 onClick={resetSim}
-                className="px-4 py-2 bg-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:text-white rounded-xl font-bold text-xs transition-all active:scale-[0.97] flex items-center gap-1.5"
+                className="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-white rounded-xl font-bold text-xs transition-all active:scale-[0.97] flex items-center gap-1.5"
               >
                 <RotateCcw size={14} />
                 إعادة
@@ -756,12 +791,8 @@ export const AquaponicsCycleSim = () => {
             >
               {isCritical ? (
                 <Alert type="danger" title="🚨 حالة حرجة — تدخل فوري مطلوب!">
-                  {ammoniaLevel >= PARAM_RANGES.ammonia.danger[0] && `⚠ الأمونيا ${ammoniaLevel.toFixed(0)}% — سامة للأسماك! `}
-                  {nitriteLevel >= PARAM_RANGES.nitrite.danger[0] && `⚠ النتريت ${nitriteLevel.toFixed(0)}% — يمنع وصول الأكسجين! `}
-                  {(pH < 5.5 || pH > 8.5) && `⚠ pH ${pH.toFixed(1)} — خارج النطاق الآمن (6.5-7.8)! `}
-                  {oxygenLevel < 25 && `⚠ الأكسجين ${oxygenLevel.toFixed(0)}% — الأسماك تختنق! `}
-                  {fishHealth < 20 && `⚠ الأسماك على وشك النفوق (${fishHealth.toFixed(0)}%)! `}
-                  الحل: استخدم أزرار الطوارئ (تغيير الماء فوراً + تعزيز البكتيريا) ثم اضبط العلف والنباتات.
+                  {criticalReasons.join(" ")}
+                  {" "}الحل: استخدم أزرار الطوارئ (تغيير الماء فوراً + تعزيز البكتيريا) ثم اضبط العلف والنباتات.
                 </Alert>
               ) : isWarning ? (
                 <Alert type="warning" title="⚠ تحذير — مؤشرات خارج النطاق الأمثل">
@@ -769,6 +800,8 @@ export const AquaponicsCycleSim = () => {
                   {nitriteLevel >= PARAM_RANGES.nitrite.warn[0] ? `النتريت ${nitriteLevel.toFixed(0)}% — البكتيريا لا تستطيع مواكبة التحويل. ` : ""}
                   {(pH < PARAM_RANGES.pH.good[0] || pH > PARAM_RANGES.pH.good[1]) ? `pH ${pH.toFixed(1)} — يؤثر على صحة الأسماك. ` : ""}
                   {oxygenLevel < PARAM_RANGES.oxygen.good[0] ? `الأكسجين ${oxygenLevel.toFixed(0)}% — انخفاض. ` : ""}
+                  {levels.nitrate === "warn" ? (nitrateLevel < PARAM_RANGES.nitrate.good[0] ? `النترات ${nitrateLevel.toFixed(0)}% — منخفضة (تجويع النباتات). ` : `النترات ${nitrateLevel.toFixed(0)}% — مرتفعة (قد تحتاج نباتات أكثر أو تبديل ماء). `) : ""}
+                  {levels.fishHealth === "warn" ? `صحة الأسماك ${fishHealth.toFixed(0)}% — إجهاد حراري/بيئي (حرارة الماء ${waterTemp}°م). ` : ""}
                   النسبة الحالية: علف {fishFeed} : نباتات {plantCount} = 1:{ratio.toFixed(1)}. الهدف التقريبي 1:1.5 (نباتات أكثر تمتص نترات أكثر).
                 </Alert>
               ) : isEquilibrium ? (
@@ -784,11 +817,11 @@ export const AquaponicsCycleSim = () => {
 
             {/* تلميحات قصيرة */}
             {isEquilibrium && (
-              <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl p-2 text-center text-xs text-emerald-700 font-bold">
+              <div className="bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-900/30 dark:to-teal-900/30 border border-emerald-200 dark:border-emerald-700/50 rounded-xl p-2 text-center text-xs text-emerald-800 dark:text-emerald-200 font-bold">
                 💡 نصيحة: النظام المتوازن يقلّل تبديل الماء ويقلّل الحاجة للأسمدة، لكنه ليس مغلقاً تماماً: يحتاج علفاً ومكمّلات ومراقبة.
               </div>
             )}
-            <p className="text-[11px] text-slate-400 dark:text-zinc-500 leading-relaxed">
+            <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
               نموذج توضيحي: المؤشرات نسبية 0–100 لتبسيط المسار (علف → أمونيا → نتريت → نترات → نبات)، وليست تراكيز mg/L فعلية.
               كل كجم علف/يوم يقابل تقريباً 25–40 سمكة بلطي (~300 غ)؛ رموز السمك في الرسم تمثيلية.
             </p>

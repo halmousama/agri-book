@@ -12,7 +12,7 @@ const LIGHT_COLORS = [
     val: 100,
     desc: "الطيف الكامل — مثالي لجميع مراحل النمو",
     color: "#fcd34d",
-    bg: "bg-yellow-50 border-yellow-200 text-yellow-700",
+    bg: "bg-yellow-50 border-yellow-200 text-yellow-700 dark:bg-yellow-900/30 dark:border-yellow-800 dark:text-yellow-300",
     btnBorder: "border-yellow-400",
     efficiency: "ممتازة",
   },
@@ -22,7 +22,7 @@ const LIGHT_COLORS = [
     val: 90,
     desc: "660nm — الأكثر فاعلية للتمثيل الضوئي، ويشارك في إشارات الإزهار عبر الفيتوكروم (مع الطول النهاري ونسبة الأحمر/الأحمر البعيد)",
     color: "#ef4444",
-    bg: "bg-red-50 border-red-200 text-red-700",
+    bg: "bg-red-50 border-red-200 text-red-700 dark:bg-red-900/30 dark:border-red-800 dark:text-red-300",
     btnBorder: "border-red-400",
     efficiency: "ممتازة",
   },
@@ -32,7 +32,7 @@ const LIGHT_COLORS = [
     val: 85,
     desc: "450nm — مهم للنمو الخضري المتوازن وفتح الثغور وكبح الاستطالة",
     color: "#3b82f6",
-    bg: "bg-blue-50 border-blue-200 text-blue-700",
+    bg: "bg-blue-50 border-blue-200 text-blue-700 dark:bg-blue-900/30 dark:border-blue-800 dark:text-blue-300",
     btnBorder: "border-blue-400",
     efficiency: "جيدة جداً",
   },
@@ -40,9 +40,9 @@ const LIGHT_COLORS = [
     key: "green",
     label: "أخضر",
     val: 70,
-    desc: "550nm — يمتص النبات جزءاً كبيراً منه (~80%) ويعكس نسبة أكبر من الأحمر والأزرق لذلك نراه أخضر؛ فاعليته النسبية أقل لكل فوتون لكنه مفيد وينفذ أعمق في المجموع الخضري",
+    desc: "550nm — يمتص النبات جزءاً كبيراً منه (~70–80%)، لكنه يعكس نسبة أكبر من الأخضر مقارنة بالأحمر والأزرق لذلك نراه أخضر؛ فاعليته النسبية أقل لكل فوتون لكنه مفيد وينفذ أعمق في المجموع الخضري",
     color: "#22c55e",
-    bg: "bg-green-50 border-green-200 text-green-700",
+    bg: "bg-green-50 border-green-200 text-green-700 dark:bg-green-900/30 dark:border-green-800 dark:text-green-300",
     btnBorder: "border-green-400",
     efficiency: "متوسطة",
   },
@@ -55,21 +55,22 @@ export const LightPrism = () => {
   const effectivePAR = Math.round(
     (selectedColor.val * lightIntensity) / 100
   );
+  const isLowIntensity = lightIntensity < 20;
 
   const getStatus = () => {
     if (effectivePAR > 80)
       return {
         label: "✅ تمثيل ضوئي ممتاز",
-        color: "bg-emerald-100 text-emerald-700 border-emerald-300",
+        color: "bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-700",
       };
     if (effectivePAR > 50)
       return {
         label: "🟡 كفاءة جيدة",
-        color: "bg-amber-100 text-amber-700 border-amber-300",
+        color: "bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700",
       };
     return {
       label: "🔴 كفاءة ضعيفة",
-      color: "bg-red-100 text-red-700 border-red-300",
+      color: "bg-red-100 text-red-700 border-red-300 dark:bg-red-900/40 dark:text-red-300 dark:border-red-700",
     };
   };
   const status = getStatus();
@@ -108,7 +109,7 @@ export const LightPrism = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== المشهد البصري ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center [&_svg]:w-full [&_svg]:h-full relative">
-            <svg viewBox="0 0 260 320" className="w-full h-full">
+            <svg viewBox="0 0 260 320" className="w-full h-full" role="img" aria-label="رسم يوضح تأثير لون الضوء وشدة الإضاءة على أوراق النبات والتمثيل الضوئي">
               <defs>
                 <linearGradient id="darkBg" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#0f172a" />
@@ -133,13 +134,7 @@ export const LightPrism = () => {
               {/* مصدر الضوء */}
               <g transform="translate(130, 25)">
                 {/* وهج المصدر */}
-                <motion.circle
-                  cx="0" cy="0" r="35"
-                  fill={selectedColor.color}
-                  opacity="0.15"
-                  animate={{ r: [35, 45, 35] }}
-                  transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-                />
+                <circle cx="0" cy="0" r="40" fill={selectedColor.color} opacity="0.15" className="animate-pulse" />
                 {/* لمبة */}
                 <path
                   d="M-12,0 Q-12,-18 0,-22 Q12,-18 12,0 Q12,8 8,12 Q4,16 4,20 L-4,20 Q-4,16 -8,12 Q-12,8 -12,0 Z"
@@ -157,7 +152,7 @@ export const LightPrism = () => {
               <path
                 d="M105,30 Q80,90 60,180 L200,180 Q180,90 155,30 Z"
                 fill="url(#lightGlow)"
-                opacity={0.3 + effectivePAR / 300}
+                opacity={lightIntensity === 0 ? 0 : 0.3 + effectivePAR / 300}
               />
 
               {/* الأشعة الضوئية */}
@@ -233,7 +228,7 @@ export const LightPrism = () => {
                       fill="white"
                       opacity="0.6"
                       animate={{
-                        cy: [170 + i * 5, 70 + i * 10],
+                        y: [0, -100 + i * 5],
                         opacity: [0.6, 0],
                       }}
                       transition={{
@@ -250,34 +245,29 @@ export const LightPrism = () => {
               <g transform="translate(10, 250)">
                 <rect
                   x="0" y="0" width="240" height="55" rx="8"
-                  fill="white" opacity="0.85" stroke="#e2e8f0" strokeWidth="1"
+                  fill="#0f172a" opacity="0.85" stroke="#334155" strokeWidth="1"
                 />
 
-                <text x="10" y="14" fontSize="6" fill="#64748b">فاعلية طيفية نسبية</text>
-                <rect x="10" y="18" width="140" height="6" rx="3" fill="#e2e8f0" />
-                <motion.rect
+                <text x="10" y="14" fontSize="6" fill="#94a3b8">فاعلية طيفية نسبية</text>
+                <rect x="10" y="18" width="140" height="6" rx="3" fill="#334155" />
+                <rect
                   x="10" y="18" height="6" rx="3"
+                  width={(effectivePAR / 100) * 140}
                   fill={effectivePAR > 80 ? "#22c55e" : effectivePAR > 50 ? "#f59e0b" : "#ef4444"}
-                  animate={{ width: `${(effectivePAR / 100) * 140}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
                 />
-                <text x="155" y="22" fontSize="6" fontFamily="monospace" fill="#1e293b">
+                <text x="155" y="22" fontSize="6" fontFamily="monospace" fill="#e2e8f0">
                   {effectivePAR}%
                 </text>
 
-                <text x="10" y="42" fontSize="6" fill="#64748b">شدة الإضاءة</text>
-                <rect x="10" y="46" width="70" height="5" rx="2.5" fill="#e2e8f0" />
-                <motion.rect
-                  x="10" y="46" height="5" rx="2.5" fill="#f59e0b"
-                  animate={{ width: `${(lightIntensity / 100) * 70}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
-                />
-                <text x="85" y="51" fontSize="6" fontFamily="monospace" fill="#1e293b">
+                <text x="10" y="42" fontSize="6" fill="#94a3b8">شدة الإضاءة</text>
+                <rect x="10" y="46" width="70" height="5" rx="2.5" fill="#334155" />
+                <rect x="10" y="46" height="5" rx="2.5" fill="#f59e0b" width={(lightIntensity / 100) * 70} />
+                <text x="85" y="51" fontSize="6" fontFamily="monospace" fill="#e2e8f0">
                   {lightIntensity}%
                 </text>
 
-                <text x="130" y="42" fontSize="6" fill="#64748b">لون الضوء</text>
-                <text x="210" y="51" fontSize="7" fontFamily="monospace" fill="#1e293b" fontWeight="bold">
+                <text x="130" y="42" fontSize="6" fill="#94a3b8">لون الضوء</text>
+                <text x="210" y="51" fontSize="7" fontFamily="monospace" fill="#e2e8f0" fontWeight="bold">
                   {selectedColor.efficiency}
                 </text>
               </g>
@@ -287,8 +277,8 @@ export const LightPrism = () => {
           {/* ===== لوحة التحكم ===== */}
           <div className="flex-1 space-y-3">
             {/* أزرار اختيار اللون */}
-            <div className="bg-white rounded-xl border border-slate-200 p-3">
-              <label className="text-xs font-bold text-slate-600 block mb-2">
+            <div className="bg-white rounded-xl border border-slate-200 p-3 dark:bg-slate-800 dark:border-slate-700">
+              <label className="text-xs font-bold text-slate-600 block mb-2 dark:text-slate-300">
                 اختر لون الإضاءة:
               </label>
               <div className="grid grid-cols-2 gap-1.5">
@@ -300,7 +290,7 @@ export const LightPrism = () => {
                       "py-2 rounded-lg text-xs font-bold border-2 transition-all",
                       selectedColor.key === lc.key
                         ? `${lc.bg} ${lc.btnBorder}`
-                        : "bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300"
+                        : "bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300 dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-400"
                     )}
                   >
                     <div
@@ -329,33 +319,33 @@ export const LightPrism = () => {
                 className={cn(
                   "rounded-xl p-4 border",
                   effectivePAR > 80
-                    ? "bg-emerald-50 border-emerald-200"
+                    ? "bg-emerald-50 border-emerald-200 dark:bg-emerald-900/30 dark:border-emerald-800"
                     : effectivePAR > 50
-                      ? "bg-amber-50 border-amber-200"
-                      : "bg-red-50 border-red-200"
+                      ? "bg-amber-50 border-amber-200 dark:bg-amber-900/30 dark:border-amber-800"
+                      : "bg-red-50 border-red-200 dark:bg-red-900/30 dark:border-red-800"
                 )}
               >
-                <div className="text-[10px] font-bold text-slate-500 flex items-center gap-1">
-                  <Zap size={12} className="text-yellow-500" /> فاعلية طيفية نسبية
+                <div className="text-[10px] font-bold text-slate-500 flex items-center gap-1 dark:text-slate-400">
+                  <Zap size={12} className="text-yellow-700 dark:text-yellow-300" /> فاعلية طيفية نسبية
                 </div>
                 <div
                   className={cn(
                     "text-2xl font-black font-mono",
                     effectivePAR > 80
-                      ? "text-emerald-600"
+                      ? "text-emerald-700 dark:text-emerald-300"
                       : effectivePAR > 50
-                        ? "text-amber-600"
-                        : "text-red-600"
+                        ? "text-amber-700 dark:text-amber-300"
+                        : "text-red-700 dark:text-red-300"
                   )}
                 >
                   {effectivePAR}%
                 </div>
               </div>
-              <div className="rounded-xl p-4 border bg-slate-50 border-slate-200">
-                <div className="text-[10px] font-bold text-slate-500 flex items-center gap-1">
-                  <Sprout size={12} className="text-green-500" /> الطول الموجي
+              <div className="rounded-xl p-4 border bg-slate-50 border-slate-200 dark:bg-slate-800/60 dark:border-slate-700">
+                <div className="text-[10px] font-bold text-slate-500 flex items-center gap-1 dark:text-slate-400">
+                  <Sprout size={12} className="text-green-700 dark:text-green-300" /> الطول الموجي
                 </div>
-                <div className="text-lg font-black font-mono text-slate-700">
+                <div className="text-lg font-black font-mono text-slate-700 dark:text-slate-200">
                   {selectedColor.key === "white"
                     ? "400-700nm"
                     : selectedColor.key === "red"
@@ -388,16 +378,18 @@ export const LightPrism = () => {
                 </Alert>
               ) : (
                 <Alert type="danger" title="🔴 فاعلية ضعيفة!">
-                  {selectedColor.key === "green"
-                    ? `الضوء الأخضر (550nm) — الفاعلية النسبية ${effectivePAR}% عند هذه الشدة. النبات يمتص معظم الأخضر فعلاً، لكنه أقل فاعلية من الأحمر والأزرق لكل فوتون، فلا تعتمد عليه وحده؛ استخدم طيفاً كاملاً أو مزيجاً من الأحمر والأزرق بشدة كافية.`
-                    : `شدة الإضاءة منخفضة جداً (${lightIntensity}%) — النبات لا يحصل على طاقة كافية للتمثيل الضوئي. ارفع شدة الإضاءة.`}
+                  {isLowIntensity || lightIntensity === 0
+                    ? `شدة الإضاءة منخفضة جداً (${lightIntensity}%) — لا يكاد النبات يحصل على طاقة كافية للتمثيل الضوئي بغض النظر عن لون الضوء. ارفع شدة الإضاءة أولاً.`
+                    : selectedColor.key === "green"
+                      ? `الضوء الأخضر (550nm) — الفاعلية النسبية ${effectivePAR}% عند هذه الشدة. النبات يمتص جزءاً كبيراً من الأخضر (~70–80%)، لكنه أقل فاعلية من الأحمر والأزرق لكل فوتون، فلا تعتمد عليه وحده؛ استخدم طيفاً كاملاً أو مزيجاً من الأحمر والأزرق بشدة كافية.`
+                      : `شدة الإضاءة منخفضة جداً (${lightIntensity}%) — النبات لا يحصل على طاقة كافية للتمثيل الضوئي. ارفع شدة الإضاءة.`}
                 </Alert>
               )}
             </motion.div>
 
             {/* تلميح */}
             {selectedColor.key === "white" && (
-              <div className="bg-gradient-to-r from-yellow-50 to-amber-50 border border-yellow-200 rounded-xl p-2 text-center text-xs text-amber-700 font-bold">
+              <div className="bg-gradient-to-r from-yellow-50 to-amber-50 border border-yellow-200 rounded-xl p-2 text-center text-xs text-amber-700 font-bold dark:from-yellow-900/30 dark:to-amber-900/30 dark:border-yellow-800 dark:text-amber-300">
                 💡 الشمس مصدر طيف كامل مجاني. لكن الإضاءة الصناعية بطيف كامل
                 (أحمر + أزرق + أخضر وبقية الأطوال) يمكن أن تحقق نتائج مماثلة بل أفضل
                 في البيئات المتحكم بها (الدفيئات المغلقة والزراعة المائية) لأن شدتها

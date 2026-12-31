@@ -122,8 +122,9 @@ export const SoilSimulator = () => {
     return () => clearInterval(interval);
   }, [isPouring, hasDrainableWater, physics]);
 
+  const hasStarted = isPouring || history.length > 0 || waterLevel > 0;
   const isDrowning = waterLevel > physics.fieldCapacity;
-  const isWilting = waterLevel <= physics.wiltingPoint;
+  const isWilting = hasStarted && waterLevel > 0 && waterLevel <= physics.wiltingPoint;
 
   const leafColor = isDrowning ? C.leafDrown : isWilting ? C.leafWilt : C.leafGreen;
   const rootColor = isDrowning ? C.rootDrowning : C.root;
@@ -150,16 +151,18 @@ export const SoilSimulator = () => {
           <motion.div
             className={cn(
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2",
-              isDrowning
-                ? "bg-blue-50 dark:bg-blue-900/40 border-blue-300 dark:border-blue-800 text-blue-700 dark:text-blue-300"
-                : isWilting
-                  ? "bg-red-50 dark:bg-red-900/40 border-red-300 dark:border-red-800 text-red-700 dark:text-red-300"
-                  : "bg-emerald-50 dark:bg-emerald-900/40 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300"
+              !hasStarted
+                ? "bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300"
+                : isDrowning
+                  ? "bg-blue-50 dark:bg-blue-900/40 border-blue-300 dark:border-blue-800 text-blue-700 dark:text-blue-300"
+                  : isWilting
+                    ? "bg-red-50 dark:bg-red-900/40 border-red-300 dark:border-red-800 text-red-700 dark:text-red-300"
+                    : "bg-emerald-50 dark:bg-emerald-900/40 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300"
             )}
             animate={isWilting ? { scale: [1, 1.03, 1] } : {}}
             transition={{ duration: 1.5, repeat: Infinity }}
           >
-            {isDrowning ? "🌊 غرق" : isWilting ? "⚠ ذبول" : "✅ مثالي"}
+            {!hasStarted ? "💧 في انتظار السقي" : isDrowning ? "🌊 غرق" : isWilting ? "⚠ ذبول" : "✅ مثالي"}
           </motion.div>
         </div>
 
@@ -169,7 +172,14 @@ export const SoilSimulator = () => {
             {(["sand", "loam", "clay"] as SoilType[]).map((type) => (
               <button
                 key={type}
-                onClick={() => { setSoilType(type); waterLevelRef.current = 0; setWaterLevel(0); setHistory([]); }}
+                onClick={() => {
+                  if (pourTimer.current) clearTimeout(pourTimer.current);
+                  setSoilType(type);
+                  waterLevelRef.current = 0;
+                  setWaterLevel(0);
+                  setHistory([]);
+                  setIsPouring(false);
+                }}
                 className={cn(
                   "px-4 py-2 rounded-lg text-sm font-bold transition-all",
                   soilType === type
@@ -184,7 +194,7 @@ export const SoilSimulator = () => {
           <button
             onClick={pourWater}
             disabled={isPouring}
-            className="flex items-center gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-full font-bold shadow-md active:scale-95 disabled:opacity-50 transition-all"
+            className="flex items-center gap-2 px-6 py-2 bg-blue-700 hover:bg-blue-700 text-white rounded-full font-bold shadow-md active:scale-95 disabled:opacity-50 transition-all"
           >
             <CloudRain size={18} /> اسقِ الحقل (100%)
           </button>
@@ -193,7 +203,7 @@ export const SoilSimulator = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch">
           {/* ===== المشهد الفلاحي (SVG) ===== */}
           <div className="w-full lg:w-80 h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-2 relative">
-            <svg viewBox="0 0 200 400" className="w-full h-full absolute inset-0">
+            <svg viewBox="0 0 200 400" className="w-full h-full absolute inset-0" role="img" aria-label="رسم يوضح تسرب الماء في طبقة التربة وانحناء النبات عند العطش">
               <defs>
                 <radialGradient id="soilSun" cx="85%" cy="10%" r="20%">
                   <stop offset="0%" stopColor={C.sun} opacity="0.8" />
@@ -208,7 +218,7 @@ export const SoilSimulator = () => {
               <circle cx="170" cy="40" r="20" fill={C.sun} opacity="0.8" />
 
               {/* طبقة التربة */}
-              <rect x="0" y="200" width="200" height="200" fill={physics.color} opacity="0.6" />
+              <rect x="0" y="200" width="200" height="200" fill={isDark ? (soilType === "sand" ? "#854d0e" : soilType === "loam" ? "#57534e" : "#7f1d1d") : physics.color} opacity="0.6" />
               <rect x="0" y="200" width="200" height="200" fill="url(#soilPattern)" />
 
               {/* النبات التفاعلي */}
@@ -230,12 +240,14 @@ export const SoilSimulator = () => {
               </g>
 
               {/* مستوى الماء المتحرك */}
-              <motion.rect
-                x="0" width="200"
-                initial={{ y: 400, height: 0 }}
-                animate={{ y: 400 - waterLevel * 2, height: waterLevel * 2 }}
-                transition={{ type: "tween", ease: "linear", duration: 0.2 }}
-                fill={C.water} opacity="0.4"
+              <rect
+                x="0"
+                y={400 - waterLevel * 2}
+                width="200"
+                height={waterLevel * 2}
+                fill={C.water}
+                opacity="0.4"
+                className="transition-all duration-200"
               />
 
               {/* قطرات التصريف */}
@@ -264,17 +276,28 @@ export const SoilSimulator = () => {
             <div className="w-full h-64 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
               <div className="flex items-center justify-between mb-4">
                 <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                  <Info size={18} className="text-blue-500" />
+                  <Info size={18} className="text-blue-700 dark:text-blue-300" />
                   منحنى استنزاف المياه
                 </h4>
-                <span className="font-mono font-black text-xl text-blue-600 dark:text-blue-400">
+                <span className="font-mono font-black text-xl text-blue-700 dark:text-blue-400">
                   {Math.round(waterLevel)}%
                 </span>
               </div>
 
-              <div className="h-48 w-full">
+              <div
+                className="h-48 w-full"
+                role="img"
+                aria-label={`منحنى استنزاف ماء التربة ${physics.name} عبر الزمن مع خطي السعة الحقلية ونقطة الذبول`}
+              >
+                <div className="h-full w-full" aria-hidden="true">
                 <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 192 }}>
-                  <AreaChart data={history} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <AreaChart
+                    data={history}
+                    accessibilityLayer={false}
+                    title="منحنى استنزاف ماء التربة عبر الزمن"
+                    desc="مخطط مساحي يوضح تراجع مستوى الماء في التربة مع خط مرجعي للسعة الحقلية وآخر لنقطة الذبول."
+                    margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                  >
                     <defs>
                       <linearGradient id="colorWater" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor={C.water} stopOpacity={0.4} />
@@ -293,6 +316,7 @@ export const SoilSimulator = () => {
                       fillOpacity={1} fill="url(#colorWater)" isAnimationActive={false} />
                   </AreaChart>
                 </ResponsiveContainer>
+                </div>
               </div>
             </div>
 
@@ -325,7 +349,7 @@ export const SoilSimulator = () => {
                   المستوى الحالي: {Math.round(waterLevel)}% — السعة الحقلية: {physics.fieldCapacity}%.
                 </Alert>
               ) : isWilting ? (
-                <Alert type="danger" title="⚠ مرحلة الذبول الدائم — عطش قاتل">
+                <Alert type="danger" title="⚠ عند نقطة الذبول (النموذج) — عطش قاتل">
                   الماء المتبقي ({Math.round(waterLevel)}%) محبوس بقوى كهربائية ساكنة وشعيرية داخل مسام التربة.
                   الجذور لا تستطيع شفطه فتذبل الأوراق وتنحني!
                   الطين يخدع الفلاح، يبدو مبللاً لكن النبتة تموت عطشاً. اسقِ الحقل.

@@ -39,15 +39,16 @@ export const HeatExchange = () => {
   const [simMinutes, setSimMinutes] = useState(0);
 
   const insulLabels = {
-    single: { name: "بلاستيك مفرد", color: "text-red-600", bg: "bg-red-50 border-red-200", val: "منخفض" },
-    double: { name: "بلاستيك مزدوج", color: "text-amber-600", bg: "bg-amber-50 border-amber-200", val: "متوسط" },
-    triple: { name: "مزدوج + عازل حراري", color: "text-emerald-600", bg: "bg-emerald-50 border-emerald-200", val: "عالي" },
+    single: { name: "بلاستيك مفرد", color: "text-red-700 dark:text-red-300", bg: "bg-red-50 border-red-200 dark:bg-red-900/30 dark:border-red-800", val: "منخفض" },
+    double: { name: "بلاستيك مزدوج", color: "text-amber-700 dark:text-amber-300", bg: "bg-amber-50 border-amber-200 dark:bg-amber-900/30 dark:border-amber-800", val: "متوسط" },
+    triple: { name: "مزدوج + عازل حراري", color: "text-emerald-700 dark:text-emerald-300", bg: "bg-emerald-50 border-emerald-200 dark:bg-emerald-900/30 dark:border-emerald-800", val: "عالي" },
   };
 
   const lossRate = LOSS_RATES[insulation];
-  const tempDiff = Math.max(0, insideTemp - outsideTemp);
-  // معدل الفقد اللحظي (°م/دقيقة) = k × فرق الحرارة (قانون نيوتن)
-  const heatLossRate = tempDiff * lossRate;
+  const tempDelta = insideTemp - outsideTemp;
+  const tempDiff = Math.abs(tempDelta);
+  // معدل الفقد اللحظي (°م/دقيقة) = k × الفرق الموقّع (قانون نيوتن)
+  const heatLossRate = Math.max(0, tempDelta) * lossRate;
 
   useEffect(() => {
     if (!isRunning) return;
@@ -72,6 +73,7 @@ export const HeatExchange = () => {
   // التجمد عند 0°م (لا عند حرارة الخارج)
   const isFrozen = insideTemp <= 0;
   const isEquilibrium = !isFrozen && tempDiff < 0.3;
+  const isWarming = !isFrozen && tempDelta <= -0.3;
   const isWarm = insideTemp > 15;
   const isCool = insideTemp > 10 && insideTemp <= 15;
   const isCold = insideTemp <= 10 && !isFrozen;
@@ -113,10 +115,10 @@ export const HeatExchange = () => {
             className={cn(
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2 flex items-center gap-1.5",
               isFrozen
-                ? "bg-blue-100 text-blue-700 border-blue-300"
+                ? "bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-700"
                 : isWarm
-                  ? "bg-emerald-100 text-emerald-700 border-emerald-300"
-                  : "bg-amber-100 text-amber-700 border-amber-300"
+                  ? "bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-700"
+                  : "bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700"
             )}
             animate={isFrozen ? { scale: [1, 1.03, 1] } : {}}
             transition={{ duration: 1.5, repeat: Infinity }}
@@ -128,6 +130,8 @@ export const HeatExchange = () => {
               </>
             ) : isEquilibrium ? (
               "⚖ تكافؤ حراري مع الخارج"
+            ) : isWarming ? (
+              "🔵 الخارج أدفأ — الدفيئة تكتسب حرارة"
             ) : isWarm ? (
               "✅ دافئة"
             ) : (
@@ -139,7 +143,7 @@ export const HeatExchange = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== المشهد البصري ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center [&_svg]:w-full [&_svg]:h-full relative">
-            <svg viewBox="0 0 260 320" className="w-full h-full">
+            <svg viewBox="0 0 260 320" className="w-full h-full" role="img" aria-label="رسم يوضح دفيئة ليلية وفقدان الحرارة عبر الجدران حسب العزل">
               <defs>
                 <linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#0f172a" />
@@ -302,56 +306,54 @@ export const HeatExchange = () => {
               <g transform="translate(10, 250)">
                 <rect
                   x="0" y="0" width="240" height="55" rx="8"
-                  fill="white" opacity="0.85" stroke="#e2e8f0" strokeWidth="1"
+                  fill="#0f172a" opacity="0.85" stroke="#334155" strokeWidth="1"
                 />
 
-                <text x="10" y="14" fontSize="6" fill="#64748b">
+                <text x="10" y="14" fontSize="6" fill="#94a3b8">
                   درجة الحرارة
                 </text>
-                <rect x="10" y="18" width="100" height="6" rx="3" fill="#e2e8f0" />
-                <motion.rect
+                <rect x="10" y="18" width="100" height="6" rx="3" fill="#334155" />
+                <rect
                   x="10" y="18" height="6" rx="3"
+                  width={Math.min(100, Math.max(0, (tempDiff / 30) * 100))}
                   fill={isWarm ? "#ef4444" : isCool ? "#f59e0b" : "#3b82f6"}
-                  animate={{ width: `${Math.min(100, Math.max(0, (tempDiff / 30) * 100))}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
                 />
                 <text
-                  x="115" y="22" fontSize="6" fontFamily="monospace" fill="#1e293b"
+                  x="115" y="22" fontSize="6" fontFamily="monospace" fill="#e2e8f0"
                 >
                   {insideTemp.toFixed(1)}°C
                 </text>
 
-                <text x="130" y="14" fontSize="6" fill="#64748b">
+                <text x="130" y="14" fontSize="6" fill="#94a3b8">
                   فقدان الحرارة
                 </text>
-                <rect x="130" y="18" width="100" height="6" rx="3" fill="#e2e8f0" />
-                <motion.rect
+                <rect x="130" y="18" width="100" height="6" rx="3" fill="#334155" />
+                <rect
                   x="130" y="18" height="6" rx="3"
+                  width={Math.min(100, heatLossRate * 40)}
                   fill={heatLossRate > 1.5 ? "#ef4444" : heatLossRate > 0.5 ? "#f59e0b" : "#22c55e"}
-                  animate={{ width: `${Math.min(100, heatLossRate * 40)}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
                 />
                 <text
-                  x="240" y="22" fontSize="5" fontFamily="monospace" fill="#1e293b" textAnchor="end"
+                  x="240" y="22" fontSize="5" fontFamily="monospace" fill="#e2e8f0" textAnchor="end"
                 >
                   {heatLossRate.toFixed(2)}°م/د
                 </text>
 
-                <text x="10" y="42" fontSize="6" fill="#64748b">
+                <text x="10" y="42" fontSize="6" fill="#94a3b8">
                   العزل
                 </text>
                 <text
-                  x="100" y="49" fontSize="7" fontFamily="monospace" fill="#1e293b"
+                  x="100" y="49" fontSize="7" fontFamily="monospace" fill="#e2e8f0"
                   fontWeight="bold"
                 >
                   {insulLabels[insulation].name}
                 </text>
 
-                <text x="130" y="42" fontSize="6" fill="#64748b">
+                <text x="130" y="42" fontSize="6" fill="#94a3b8">
                   الوقت للتجمد
                 </text>
                 <text
-                  x="220" y="49" fontSize="7" fontFamily="monospace" fill="#1e293b"
+                  x="220" y="49" fontSize="7" fontFamily="monospace" fill="#e2e8f0"
                   fontWeight="bold"
                 >
                   {isFrozen
@@ -367,8 +369,8 @@ export const HeatExchange = () => {
           {/* ===== لوحة التحكم ===== */}
           <div className="flex-1 space-y-3">
             {/* نوع العزل */}
-            <div className="bg-white rounded-xl border border-slate-200 p-3">
-              <label className="text-xs font-bold text-slate-600 block mb-2">
+            <div className="bg-white rounded-xl border border-slate-200 p-3 dark:bg-slate-800 dark:border-slate-700">
+              <label className="text-xs font-bold text-slate-600 block mb-2 dark:text-slate-300">
                 نوع الغطاء (العزل الحراري)
               </label>
               <div className="flex gap-1.5">
@@ -381,7 +383,7 @@ export const HeatExchange = () => {
                         "flex-1 py-2.5 rounded-lg text-xs font-bold border-2 transition-all",
                         insulation === key
                           ? `${insulLabels[key].bg} ${insulLabels[key].color}`
-                          : "bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300"
+                          : "bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300 dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-400"
                       )}
                     >
                       {insulLabels[key].name}
@@ -412,8 +414,8 @@ export const HeatExchange = () => {
                 className={cn(
                   "flex-1 py-2.5 rounded-xl font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-1.5 text-xs",
                   isRunning
-                    ? "bg-rose-600 hover:bg-rose-700 text-white shadow-md"
-                    : "bg-indigo-600 hover:bg-indigo-700 text-white shadow-md"
+                    ? "bg-rose-700 hover:bg-rose-700 text-white shadow-md"
+                    : "bg-indigo-700 hover:bg-indigo-700 text-white shadow-md"
                 )}
               >
                 {isRunning ? <Pause size={14} /> : <Play size={14} />}
@@ -421,10 +423,10 @@ export const HeatExchange = () => {
               </button>
               <button
                 onClick={reset}
-                className="px-5 py-2.5 bg-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:text-white rounded-xl font-bold text-xs transition-all active:scale-[0.97] flex items-center gap-1.5"
+                className="px-5 py-2.5 bg-slate-700 hover:bg-slate-600 dark:bg-slate-700 dark:hover:bg-slate-600 text-white rounded-xl font-bold text-xs transition-all active:scale-[0.97] flex items-center gap-1.5"
               >
                 <Sun size={14} />
-                إعادة تسخين
+                إعادة تسخين الداخل
               </button>
             </div>
 
@@ -434,12 +436,12 @@ export const HeatExchange = () => {
                 className={cn(
                   "rounded-lg p-3 border",
                   isWarm
-                    ? "bg-emerald-50 border-emerald-200"
-                    : "bg-slate-50 border-slate-200"
+                    ? "bg-emerald-50 border-emerald-200 dark:bg-emerald-900/30 dark:border-emerald-800"
+                    : "bg-slate-50 border-slate-200 dark:bg-slate-800/60 dark:border-slate-700"
                 )}
               >
-                <div className="text-[9px] font-bold text-slate-500">داخل</div>
-                <div className="text-lg font-black font-mono text-red-600">
+                <div className="text-[9px] font-bold text-slate-500 dark:text-slate-400">داخل</div>
+                <div className="text-lg font-black font-mono text-red-700 dark:text-red-300">
                   {insideTemp.toFixed(1)}°
                 </div>
               </div>
@@ -447,12 +449,12 @@ export const HeatExchange = () => {
                 className={cn(
                   "rounded-lg p-3 border",
                   heatLossRate > 1.5
-                    ? "bg-red-50 border-red-200"
-                    : "bg-emerald-50 border-emerald-200"
+                    ? "bg-red-50 border-red-200 dark:bg-red-900/30 dark:border-red-800"
+                    : "bg-emerald-50 border-emerald-200 dark:bg-emerald-900/30 dark:border-emerald-800"
                 )}
               >
-                <div className="text-[9px] font-bold text-slate-500">الفقد الآن (°م/د)</div>
-                <div className="text-lg font-black font-mono text-amber-600">
+                <div className="text-[9px] font-bold text-slate-500 dark:text-slate-400">الفقد الآن (°م/د)</div>
+                <div className="text-lg font-black font-mono text-amber-700 dark:text-amber-300">
                   {heatLossRate.toFixed(2)}
                 </div>
               </div>
@@ -460,18 +462,18 @@ export const HeatExchange = () => {
                 className={cn(
                   "rounded-lg p-3 border",
                   isFrozen
-                    ? "bg-blue-50 border-blue-200"
-                    : "bg-emerald-50 border-emerald-200"
+                    ? "bg-blue-50 border-blue-200 dark:bg-blue-900/30 dark:border-blue-800"
+                    : "bg-emerald-50 border-emerald-200 dark:bg-emerald-900/30 dark:border-emerald-800"
                 )}
               >
-                <div className="text-[9px] font-bold text-slate-500">الفرق</div>
-                <div className="text-lg font-black font-mono text-slate-700">
-                  {tempDiff.toFixed(1)}°
+                <div className="text-[9px] font-bold text-slate-500 dark:text-slate-400">الفرق</div>
+                <div className="text-lg font-black font-mono text-slate-700 dark:text-slate-200">
+                  {tempDelta >= 0 ? "+" : ""}{tempDelta.toFixed(1)}°
                 </div>
               </div>
             </div>
 
-            <div className="text-[10px] font-bold text-slate-500 px-1">
+            <div className="text-[10px] font-bold text-slate-500 px-1 dark:text-slate-400">
               الزمن المحاكى المنقضي: {simMinutes} دقيقة (كل نبضة = دقيقة محاكاة)
             </div>
 
@@ -496,6 +498,13 @@ export const HeatExchange = () => {
                   {outsideTemp >= 0
                     ? " الخارج فوق 0°م، لذا لا يتجمد الماء عند هذه الحرارة."
                     : " الخارج تحت 0°م، لذا استمرار البرودة سيحافظ على خطر الصقيع."}
+                </Alert>
+              ) : isWarming ? (
+                <Alert type="info" title="🔵 الدفيئة تكتسب حرارة من الخارج">
+                  حرارة الخارج ({outsideTemp}°م) أعلى من الداخل ({insideTemp.toFixed(1)}°م) بفارق{" "}
+                  {tempDiff.toFixed(1)}°م؛ لذلك التدفق الحراري الصافي إلى داخل الدفيئة
+                  (معدل الفقد = 0، لا فقد سلبي). ستقترب الحرارة الداخلية تدريجياً من حرارة
+                  الخارج حتى بلوغ التكافؤ.
                 </Alert>
               ) : heatLossRate > 1.5 ? (
                 <Alert type="warning" title="⚠ فقدان حرارة سريع!">
@@ -534,7 +543,7 @@ export const HeatExchange = () => {
 
             {/* تلميح */}
             {insulation === "triple" && isWarm && (
-              <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl p-2 text-center text-xs text-emerald-700 font-bold">
+              <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl p-2 text-center text-xs text-emerald-700 font-bold dark:from-emerald-900/30 dark:to-teal-900/30 dark:border-emerald-800 dark:text-emerald-300">
                 💡 العزل الجيد يقلل فواتير التدفئة بنسبة تصل إلى 70% ويحمي
                 المحاصيل من الصقيع دون الحاجة لطاقة إضافية!
               </div>

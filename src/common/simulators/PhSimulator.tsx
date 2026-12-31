@@ -8,8 +8,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
+import { useTheme } from "../contexts/ThemeContext";
 
 export const PhSimulator = () => {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [ph, setPh] = useState(7.0);
 
   // منحنيات توفر مبسطة: لا يوجد pH تتوفر عنده جميع العناصر 100%
@@ -25,12 +28,12 @@ export const PhSimulator = () => {
   const isOptimal = ph >= 6.0 && ph <= 7.0;
 
   const statusColor = isPrecipitated
-    ? "bg-red-100 text-red-700 border-red-300"
+    ? "bg-red-100 text-red-700 border-red-300 dark:bg-red-900/40 dark:text-red-300 dark:border-red-700"
     : isAcidic
-      ? "bg-orange-100 text-orange-700 border-orange-300"
+      ? "bg-orange-100 text-orange-700 border-orange-300 dark:bg-orange-900/40 dark:text-orange-300 dark:border-orange-700"
       : isOptimal
-        ? "bg-emerald-100 text-emerald-700 border-emerald-300"
-        : "bg-amber-100 text-amber-700 border-amber-300";
+        ? "bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-700"
+        : "bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700";
   const statusText = isPrecipitated
     ? "🔴 قلوي - حديد محجوب"
     : isAcidic
@@ -76,7 +79,7 @@ export const PhSimulator = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== SVG Panel ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center relative">
-            <svg viewBox="0 0 200 280" className="w-full h-full">
+            <svg viewBox="0 0 200 280" className="w-full h-full" role="img" aria-label="رسم يوضح توفر الحديد وقلة العناصر في التربة حسب درجة الحموضة">
               <defs>
                 <linearGradient id="soilPh" x1="0" y1="0" x2="0" y2="1">
                   <stop
@@ -99,7 +102,7 @@ export const PhSimulator = () => {
                 </filter>
               </defs>
 
-              <rect x="0" y="0" width="200" height="280" fill="#fafaf9" rx="8" />
+              <rect x="0" y="0" width="200" height="280" fill={isDark ? "#0f172a" : "#fafaf9"} rx="8" />
 
               {/* === Above ground - plant === */}
               <g transform="translate(100, 0)">
@@ -235,16 +238,8 @@ export const PhSimulator = () => {
                           cx={40 + i * 25}
                           cy={30 + (i % 3) * 15}
                           animate={{
-                            cx: [
-                              40 + i * 25,
-                              40 + i * 25 + 5,
-                              40 + i * 25 - 3,
-                            ],
-                            cy: [
-                              30 + (i % 3) * 15,
-                              30 + (i % 3) * 15 - 5,
-                              30 + (i % 3) * 15 + 3,
-                            ],
+                            x: [0, 5, -3],
+                            y: [0, -5, 3],
                           }}
                           transition={{
                             duration: 2 + i * 0.3,
@@ -257,7 +252,7 @@ export const PhSimulator = () => {
                         x="20"
                         y="25"
                         fontSize="7"
-                        fill="#be123c"
+                        fill={isDark ? "#fb7185" : "#be123c"}
                         fontWeight="bold"
                       >
                         Fe⁺⁺ (ذائب)
@@ -275,16 +270,16 @@ export const PhSimulator = () => {
                   width="190"
                   height="18"
                   rx="4"
-                  fill="white"
+                  fill={isDark ? "#1e293b" : "white"}
                   opacity="0.85"
-                  stroke="#e2e8f0"
+                  stroke={isDark ? "#334155" : "#e2e8f0"}
                   strokeWidth="1"
                 />
                 <text
                   x="5"
                   y="12"
                   fontSize="6"
-                  fill="#64748b"
+                  fill={isDark ? "#94a3b8" : "#64748b"}
                   fontWeight="bold"
                 >
                   الحديد
@@ -295,13 +290,14 @@ export const PhSimulator = () => {
                   width="100"
                   height="10"
                   rx="3"
-                  fill="#e2e8f0"
+                  fill={isDark ? "#334155" : "#e2e8f0"}
                 />
-                <motion.rect
+                <rect
                   x="40"
                   y="4"
                   height="10"
                   rx="3"
+                  width={(ironAvailability / 100) * 100}
                   fill={
                     ironAvailability < 50
                       ? "#ef4444"
@@ -309,15 +305,13 @@ export const PhSimulator = () => {
                         ? "#f59e0b"
                         : "#22c55e"
                   }
-                  animate={{ width: `${(ironAvailability / 100) * 100}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
                 />
                 <text
                   x="145"
                   y="12"
                   fontSize="7"
                   fontFamily="monospace"
-                  fill="#1e293b"
+                  fill={isDark ? "#e2e8f0" : "#1e293b"}
                   fontWeight="bold"
                 >
                   {ironAvailability.toFixed(0)}%
@@ -381,23 +375,23 @@ export const PhSimulator = () => {
                 className={cn(
                   "rounded-xl border p-2",
                   ironAvailability < 50
-                    ? "bg-red-50 border-red-200"
+                    ? "bg-red-50 border-red-200 dark:bg-red-900/30 dark:border-red-800"
                     : ironAvailability < 80
-                      ? "bg-amber-50 border-amber-200"
-                      : "bg-emerald-50 border-emerald-200"
+                      ? "bg-amber-50 border-amber-200 dark:bg-amber-900/30 dark:border-amber-800"
+                      : "bg-emerald-50 border-emerald-200 dark:bg-emerald-900/30 dark:border-emerald-800"
                 )}
               >
-                <div className="text-[9px] font-bold text-slate-600">
+                <div className="text-[9px] font-bold text-slate-600 dark:text-slate-300">
                   الحديد
                 </div>
                 <div
                   className={cn(
                     "text-sm font-black font-mono",
                     ironAvailability < 50
-                      ? "text-red-600"
+                      ? "text-red-700 dark:text-red-300"
                       : ironAvailability < 80
-                        ? "text-amber-600"
-                        : "text-emerald-600"
+                        ? "text-amber-700 dark:text-amber-300"
+                        : "text-emerald-700 dark:text-emerald-300"
                   )}
                 >
                   {ironAvailability.toFixed(0)}%
@@ -407,25 +401,25 @@ export const PhSimulator = () => {
                 className={cn(
                   "rounded-xl border p-2",
                   macroAvailability < 100
-                    ? "bg-amber-50 border-amber-200"
-                    : "bg-emerald-50 border-emerald-200"
+                    ? "bg-amber-50 border-amber-200 dark:bg-amber-900/30 dark:border-amber-800"
+                    : "bg-emerald-50 border-emerald-200 dark:bg-emerald-900/30 dark:border-emerald-800"
                 )}
               >
-                <div className="text-[9px] font-bold text-slate-600">
+                <div className="text-[9px] font-bold text-slate-600 dark:text-slate-300">
                   العناصر الكبرى
                 </div>
-                <div className="text-sm font-black font-mono text-emerald-600">
+                <div className="text-sm font-black font-mono text-emerald-700 dark:text-emerald-300">
                   {macroAvailability.toFixed(0)}%
                 </div>
               </div>
-              <div className="bg-white rounded-xl border border-slate-200 p-2">
-                <div className="text-[9px] font-bold text-slate-600">لون الورقة</div>
+              <div className="bg-white rounded-xl border border-slate-200 p-2 dark:bg-slate-800 dark:border-slate-700">
+                <div className="text-[9px] font-bold text-slate-600 dark:text-slate-300">لون الورقة</div>
                 <div className="flex items-center gap-1 mt-1">
                   <div
-                    className="w-4 h-4 rounded-full border border-slate-300"
+                    className="w-4 h-4 rounded-full border border-slate-300 dark:border-slate-600"
                     style={{ backgroundColor: leafBaseColor }}
                   />
-                  <span className="text-[10px] font-bold text-slate-700">
+                  <span className="text-[10px] font-bold text-slate-700 dark:text-slate-200">
                     {ironAvailability < 35
                       ? "مصفر"
                       : ironAvailability < 75
@@ -461,7 +455,7 @@ export const PhSimulator = () => {
                 >
                   عند pH {ph.toFixed(1)}، العناصر تذوب بسرعة زائدة قد تصل لدرجة
                   السمية، وتقتل البكتيريا النافعة. العناصر الكبرى متوفرة بنسبة{" "}
-                  {macroAvailability.toFixed(0)}%. ارفع pH إلى 6.0-7.5
+                  {macroAvailability.toFixed(0)}%. ارفع pH إلى 6.0-7.0
                   باستخدام الجير الزراعي.
                 </Alert>
               ) : isOptimal ? (
@@ -489,7 +483,7 @@ export const PhSimulator = () => {
             </motion.div>
 
             {isOptimal && (
-              <div className="bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-200 rounded-xl p-2 text-center text-xs text-emerald-700 font-bold">
+              <div className="bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-200 rounded-xl p-2 text-center text-xs text-emerald-700 font-bold dark:from-emerald-900/30 dark:to-green-900/30 dark:border-emerald-800 dark:text-emerald-300">
                 💡 أفضل نطاق عملي لمعظم المحاصيل: 6.0-7.0 — توفر جيد للعناصر
                 الكبرى والحديد معاً (لا يوجد pH تتوفر عنده جميع العناصر 100%).
               </div>

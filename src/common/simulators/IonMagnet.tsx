@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
+import { useTheme } from "../contexts/ThemeContext";
 
 type SoilType = "clay" | "sandy";
 
@@ -13,6 +14,8 @@ const SOIL_LABELS: Record<SoilType, { name: string; sub: string; kFactor: number
 };
 
 export const IonMagnet = () => {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [rain, setRain] = useState(0);
   const [soilType, setSoilType] = useState<SoilType>("clay");
 
@@ -58,10 +61,10 @@ export const IonMagnet = () => {
             className={cn(
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2",
               isSevereLeaching
-                ? "bg-red-100 text-red-700 border-red-300"
+                ? "bg-red-100 text-red-700 border-red-300 dark:bg-red-900/40 dark:text-red-300 dark:border-red-700"
                 : isLeaching
-                  ? "bg-amber-100 text-amber-700 border-amber-300"
-                  : "bg-emerald-100 text-emerald-700 border-emerald-300"
+                  ? "bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700"
+                  : "bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-700"
             )}
           >
             {isSevereLeaching
@@ -75,11 +78,11 @@ export const IonMagnet = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== المشهد البصري ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center [&_svg]:w-full [&_svg]:h-full relative">
-            <svg viewBox="0 0 260 320" className="w-full h-full">
+            <svg viewBox="0 0 260 320" className="w-full h-full" role="img" aria-label="رسم يوضح جذب البوتاسيوم الموجب للتربة السالبة وغسل النترات مع المطر">
               <defs>
                 <linearGradient id="soilBg" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#fefce8" />
-                  <stop offset="60%" stopColor="#fef3c7" />
+                  <stop offset="0%" stopColor={isDark ? "#1e293b" : "#fefce8"} />
+                  <stop offset="60%" stopColor={isDark ? "#2a2410" : "#fef3c7"} />
                   <stop offset="100%" stopColor="#fde68a" />
                 </linearGradient>
                 <linearGradient id="soilDepth" x1="0" y1="0" x2="0" y2="1">
@@ -111,10 +114,10 @@ export const IonMagnet = () => {
                 <circle cx="0" cy="0" r="50" fill="#78350f" opacity="0.8" />
                 <circle cx="0" cy="0" r="50" fill="url(#soilDepth)" />
                 <circle cx="0" cy="0" r="50" fill="none" stroke="#451a03" strokeWidth="1" opacity="0.3" />
-                <text x="0" y="-5" textAnchor="middle" fontSize="28" fill="white" opacity="0.3" fontWeight="black">
+                <text x="0" y="-5" textAnchor="middle" fontSize="28" fill={isDark ? "#fcd34d" : "white"} opacity="0.7" fontWeight="black">
                   −
                 </text>
-                <text x="0" y="50" textAnchor="middle" fontSize="6" fill="#92400e" fontWeight="bold">
+                <text x="0" y="50" textAnchor="middle" fontSize="6" fill={isDark ? "#fbbf24" : "#92400e"} fontWeight="bold">
                   حبيبة طين (شحنة سالبة)
                 </text>
               </g>
@@ -179,11 +182,8 @@ export const IonMagnet = () => {
                         stroke="#3b82f6"
                         strokeWidth="1.5"
                         opacity={0.3 + (rain / 200)}
-                        initial={{ y1: -10, y2: 10 }}
-                        animate={{
-                          y1: [0, 250],
-                          y2: [20, 270],
-                        }}
+                        initial={{ y: 0 }}
+                        animate={{ y: [0, 262] }}
                         transition={{
                           duration: 1 + (i % 4) * 0.3,
                           repeat: Infinity,
@@ -225,50 +225,41 @@ export const IonMagnet = () => {
               <g transform="translate(10, 250)">
                 <rect
                   x="0" y="0" width="240" height="55" rx="8"
-                  fill="white" opacity="0.85" stroke="#e2e8f0" strokeWidth="1"
+                  fill={isDark ? "#1e293b" : "white"} opacity="0.85" stroke={isDark ? "#334155" : "#e2e8f0"} strokeWidth="1"
                 />
                 {/* نوع التربة */}
-                <text x="60" y="42" fontSize="5.5" fill="#64748b">
+                <text x="60" y="42" fontSize="5.5" fill={isDark ? "#94a3b8" : "#64748b"}>
                   {SOIL_LABELS[soilType].name}
                 </text>
 
-                <text x="10" y="14" fontSize="6" fill="#64748b">الغسيل</text>
-                <rect x="10" y="18" width="70" height="5" rx="2.5" fill="#e2e8f0" />
-                <motion.rect
+                <text x="10" y="14" fontSize="6" fill={isDark ? "#94a3b8" : "#64748b"}>الغسيل</text>
+                <rect x="10" y="18" width="70" height="5" rx="2.5" fill={isDark ? "#334155" : "#e2e8f0"} />
+                <rect
                   x="10" y="18" height="5" rx="2.5"
+                  width={(rain / 150) * 70}
                   fill={isSevereLeaching ? "#ef4444" : isLeaching ? "#f59e0b" : "#22c55e"}
-                  animate={{ width: `${(rain / 150) * 70}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
                 />
-                <text x="85" y="22" fontSize="6" fontFamily="monospace" fill="#1e293b">
+                <text x="85" y="22" fontSize="6" fontFamily="monospace" fill={isDark ? "#e2e8f0" : "#1e293b"}>
                   {rain.toFixed(0)}%
                 </text>
 
-                <text x="120" y="14" fontSize="6" fill="#64748b">عمق NO₃⁻</text>
-                <rect x="120" y="18" width="70" height="5" rx="2.5" fill="#e2e8f0" />
-                <motion.rect
-                  x="120" y="18" height="5" rx="2.5" fill="#3b82f6"
-                  animate={{ width: `${Math.min(70, ((nitrateY - 100) / 150) * 70)}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
-                />
-                <text x="195" y="22" fontSize="6" fontFamily="monospace" fill="#1e293b">
+                <text x="120" y="14" fontSize="6" fill={isDark ? "#94a3b8" : "#64748b"}>عمق NO₃⁻ (نسبي)</text>
+                <rect x="120" y="18" width="70" height="5" rx="2.5" fill={isDark ? "#334155" : "#e2e8f0"} />
+                <rect x="120" y="18" height="5" rx="2.5" fill="#3b82f6" width={Math.min(70, ((nitrateY - 100) / 150) * 70)} />
+                <text x="195" y="22" fontSize="6" fontFamily="monospace" fill={isDark ? "#e2e8f0" : "#1e293b"}>
                   {nitrateY.toFixed(0)}
                 </text>
 
-                <text x="10" y="42" fontSize="6" fill="#64748b">عمق K⁺</text>
-                <rect x="10" y="46" width="70" height="5" rx="2.5" fill="#e2e8f0" />
-                <motion.rect
-                  x="10" y="46" height="5" rx="2.5" fill="#7c3aed"
-                  animate={{ width: `${Math.min(70, (potassiumY / 150) * 70)}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
-                />
-                <text x="85" y="51" fontSize="6" fontFamily="monospace" fill="#1e293b">
+                <text x="10" y="42" fontSize="6" fill={isDark ? "#94a3b8" : "#64748b"}>عمق K⁺ (نسبي)</text>
+                <rect x="10" y="46" width="70" height="5" rx="2.5" fill={isDark ? "#334155" : "#e2e8f0"} />
+                <rect x="10" y="46" height="5" rx="2.5" fill="#7c3aed" width={Math.min(70, (potassiumY / 150) * 70)} />
+                <text x="85" y="51" fontSize="6" fontFamily="monospace" fill={isDark ? "#e2e8f0" : "#1e293b"}>
                   {potassiumY.toFixed(0)}
                 </text>
 
-                <text x="130" y="42" fontSize="6" fill="#64748b">فقدان N</text>
-                <text x="210" y="51" fontSize="7" fontFamily="monospace" fill="#1e293b" fontWeight="bold">
-                  {nitrateOpacity > 0.8 ? "قليل" : nitrateOpacity > 0.4 ? "متوسط" : "شديد!"}
+                <text x="130" y="42" fontSize="6" fill={isDark ? "#94a3b8" : "#64748b"}>فقدان N</text>
+                <text x="210" y="51" fontSize="7" fontFamily="monospace" fill={isDark ? "#e2e8f0" : "#1e293b"} fontWeight="bold">
+                  {isSevereLeaching ? "شديد!" : isLeaching ? "متوسط" : "قليل"}
                 </text>
               </g>
             </svg>
@@ -286,8 +277,8 @@ export const IonMagnet = () => {
               onChange={(e) => setRain(Number(e.target.value))}
             />
 
-            <div className="bg-white rounded-xl border border-slate-200 p-3">
-              <label className="text-xs font-bold text-slate-600 block mb-2">
+            <div className="bg-white rounded-xl border border-slate-200 p-3 dark:bg-slate-800 dark:border-slate-700">
+              <label className="text-xs font-bold text-slate-600 block mb-2 dark:text-slate-300">
                 نوع التربة (سعة التبادل الكاتيوني CEC)
               </label>
               <div className="flex gap-1.5">
@@ -298,12 +289,12 @@ export const IonMagnet = () => {
                     className={cn(
                       "flex-1 py-2 rounded-lg text-xs font-bold border-2 transition-all",
                       soilType === key
-                        ? "bg-amber-50 border-amber-400 text-amber-800"
-                        : "bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300"
+                        ? "bg-amber-50 border-amber-400 text-amber-800 dark:bg-amber-900/30 dark:text-amber-200"
+                        : "bg-slate-50 border-slate-200 text-slate-500 hover:border-slate-300 dark:bg-slate-800/60 dark:border-slate-700 dark:text-slate-400"
                     )}
                   >
                     {SOIL_LABELS[key].name}
-                    <span className="block text-[9px] font-normal mt-0.5 opacity-70">
+                    <span className="block text-[10px] font-normal mt-0.5">
                       {SOIL_LABELS[key].sub}
                     </span>
                   </button>
@@ -311,16 +302,16 @@ export const IonMagnet = () => {
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-slate-200 p-4">
+            <div className="bg-white rounded-xl border border-slate-200 p-4 dark:bg-slate-800 dark:border-slate-700">
               <div className="grid grid-cols-2 gap-3">
-                <div className="bg-purple-50 rounded-xl p-3 border border-purple-200">
-                  <div className="text-[10px] font-bold text-purple-700">
+                <div className="bg-purple-50 rounded-xl p-3 border border-purple-200 dark:bg-purple-900/30 dark:border-purple-800">
+                  <div className="text-[10px] font-bold text-purple-700 dark:text-purple-300">
                     K⁺ (بوتاسيوم)
                   </div>
-                  <div className="text-lg font-black text-purple-600 font-mono mt-1">
+                  <div className="text-lg font-black text-purple-700 font-mono mt-1 dark:text-purple-300">
                     {isPotassiumStable ? "🟢 ثابت نسبياً" : "🟡 يُغسل جزئياً"}
                   </div>
-                  <div className="text-[9px] text-purple-500 mt-1">
+                  <div className="text-[9px] text-purple-700 mt-1 dark:text-purple-300">
                     ينجذب لمواقع CEC السالبة — حسب نوع التربة
                   </div>
                 </div>
@@ -328,23 +319,23 @@ export const IonMagnet = () => {
                   className={cn(
                     "rounded-xl p-3 border",
                     isSevereLeaching
-                      ? "bg-red-50 border-red-200"
+                      ? "bg-red-50 border-red-200 dark:bg-red-900/30 dark:border-red-800"
                       : isLeaching
-                        ? "bg-amber-50 border-amber-200"
-                        : "bg-blue-50 border-blue-200"
+                        ? "bg-amber-50 border-amber-200 dark:bg-amber-900/30 dark:border-amber-800"
+                        : "bg-blue-50 border-blue-200 dark:bg-blue-900/30 dark:border-blue-800"
                   )}
                 >
-                  <div className="text-[10px] font-bold text-blue-700">
+                  <div className="text-[10px] font-bold text-blue-700 dark:text-blue-300">
                     NO₃⁻ (نيترات)
                   </div>
                   <div
                     className={cn(
                       "text-lg font-black font-mono mt-1",
                       isSevereLeaching
-                        ? "text-red-600"
+                        ? "text-red-700 dark:text-red-300"
                         : isLeaching
-                          ? "text-amber-600"
-                          : "text-blue-600"
+                          ? "text-amber-700 dark:text-amber-300"
+                          : "text-blue-700 dark:text-blue-300"
                     )}
                   >
                     {isSevereLeaching
@@ -353,7 +344,7 @@ export const IonMagnet = () => {
                         ? "🟡 يتسرب"
                         : "🟢 مستقر"}
                   </div>
-                  <div className="text-[9px] text-blue-500 mt-1">
+                  <div className="text-[9px] text-blue-700 mt-1 dark:text-blue-300">
                     يتنافر مع التربة
                   </div>
                 </div>
@@ -397,8 +388,8 @@ export const IonMagnet = () => {
             </motion.div>
 
             {/* شرح علمي */}
-            <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl p-3">
-              <div className="flex gap-2 text-xs text-amber-800">
+            <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-xl p-3 dark:from-amber-900/30 dark:to-orange-900/30 dark:border-amber-800">
+              <div className="flex gap-2 text-xs text-amber-800 dark:text-amber-200">
                 <Info size={14} className="shrink-0 mt-0.5" />
                 <div>
                   <p className="font-bold mb-1">🧲 كيف يعمل المغناطيس؟</p>

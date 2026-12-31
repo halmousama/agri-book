@@ -3,19 +3,27 @@ import {
   Wind,
   Zap,
   Cpu,
+  RotateCcw,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
+import { useTheme } from "../contexts/ThemeContext";
 
 type PlantType = "c3" | "c4";
 
 export const RubiscoEngine = () => {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [plantType, setPlantType] = useState<PlantType>("c3");
   const [temperature, setTemperature] = useState(25);
 
   const isC3 = plantType === "c3";
+  const reset = () => {
+    setPlantType("c3");
+    setTemperature(25);
+  };
 
   // منحنيات تقريبية متصلة: التنفس الضوئي يزداد تدريجياً مع الحرارة في C3،
   // وC4 أكثر تحملاً لكن كفاءته تنخفض أيضاً فوق ~35-40°C
@@ -33,7 +41,7 @@ export const RubiscoEngine = () => {
   }
 
   const co2Fixed = Math.round(efficiency);
-  const loss = Math.round(100 - efficiency);
+  const loss = 100 - co2Fixed;
 
   const engineColor =
     efficiency < 50
@@ -44,10 +52,10 @@ export const RubiscoEngine = () => {
 
   const statusColor =
     efficiency < 50
-      ? "bg-red-100 text-red-700 border-red-300"
+      ? "bg-red-100 text-red-700 border-red-300 dark:bg-red-900/40 dark:text-red-300 dark:border-red-700/60"
       : efficiency < 80
-        ? "bg-amber-100 text-amber-700 border-amber-300"
-        : "bg-emerald-100 text-emerald-700 border-emerald-300";
+        ? "bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700/60"
+        : "bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-700/60";
   const statusText =
     efficiency < 50
       ? "🔴 فقدان كبير للكفاءة"
@@ -68,7 +76,7 @@ export const RubiscoEngine = () => {
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 leading-tight">
                 محرك Rubisco (C3 vs C4)
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 إنزيم التمثيل الضوئي — كفاءة تثبيت الكربون
               </p>
             </div>
@@ -81,7 +89,7 @@ export const RubiscoEngine = () => {
             animate={
               efficiency < 50 ? { scale: [1, 1.03, 1] } : {}
             }
-            transition={{ duration: 1.5, repeat: Infinity }}
+            transition={efficiency < 50 ? { duration: 1.5, repeat: Infinity } : undefined}
           >
             {efficiency < 50 && (
               <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping" />
@@ -103,7 +111,13 @@ export const RubiscoEngine = () => {
               }}
             />
 
-            <svg viewBox="0 0 200 280" className="w-full h-full relative z-10">
+            <svg
+              viewBox="0 0 200 280"
+              className="w-full h-full relative z-10"
+              role="img"
+              aria-label={`رسم توضيحي لمحرك Rubisco في نبات ${isC3 ? "C3" : "C4"} عند ${temperature} درجة، بكفاءة نسبية ${Math.round(efficiency)}%`}
+            >
+              <title>محرك Rubisco وكفاءة تثبيت الكربون حسب نوع النبات والحرارة</title>
               <defs>
                 <filter id="glowRub">
                   <feGaussianBlur stdDeviation="2" result="blur" />
@@ -233,7 +247,7 @@ export const RubiscoEngine = () => {
                         x="0"
                         y="-10"
                         textAnchor="middle"
-                        fontSize="6"
+                        fontSize="8"
                         fill="#38bdf8"
                         fontWeight="bold"
                       >
@@ -267,7 +281,7 @@ export const RubiscoEngine = () => {
                     x="0"
                     y="16"
                     textAnchor="middle"
-                    fontSize="6"
+                    fontSize="8"
                     fill="#94a3b8"
                   >
                     Rubisco
@@ -275,24 +289,11 @@ export const RubiscoEngine = () => {
                 </motion.g>
 
                 {/* Sugar output */}
-                <AnimatePresence>
-                  {efficiency >= 30 && (
-                    <motion.rect
-                      x="70"
-                      y="-6"
-                      width="12"
-                      height="12"
-                      rx="3"
-                      fill="#fbbf24"
-                      animate={{ x: [70, 110], opacity: [1, 0] }}
-                      transition={{
-                        duration: 2,
-                        repeat: Infinity,
-                        ease: "linear",
-                      }}
-                    />
-                  )}
-                </AnimatePresence>
+                {efficiency >= 30 && (
+                  <motion.g animate={{ x: [0, 40], opacity: [1, 0] }} transition={{ duration: 2, repeat: Infinity, ease: "linear" }}>
+                    <rect x="70" y="-6" width="12" height="12" rx="3" fill="#fbbf24" />
+                  </motion.g>
+                )}
 
                 {/* Photorespiration warning */}
                 <AnimatePresence>
@@ -312,13 +313,12 @@ export const RubiscoEngine = () => {
                       >
                         ⚠ Photorespiration!
                       </text>
-                      <motion.path
+                      <path
                         d="M-20,-45 Q20,-60 -20,-45"
                         stroke="#ef4444"
                         strokeWidth="1.5"
                         fill="none"
-                        animate={{ opacity: [0.3, 1, 0.3] }}
-                        transition={{ duration: 1, repeat: Infinity }}
+                        opacity="0.7"
                       />
                     </motion.g>
                   )}
@@ -341,7 +341,7 @@ export const RubiscoEngine = () => {
                 <text
                   x="25"
                   y="200"
-                  fontSize="7"
+                  fontSize="8"
                   fill="#ef4444"
                   fontWeight="bold"
                 >
@@ -357,16 +357,16 @@ export const RubiscoEngine = () => {
                   width="190"
                   height="16"
                   rx="4"
-                  fill="white"
-                  opacity="0.85"
-                  stroke="#334155"
+                  fill={isDark ? "#1e293b" : "#ffffff"}
+                  opacity="0.92"
+                  stroke={isDark ? "#64748b" : "#334155"}
                   strokeWidth="1"
                 />
                 <text
                   x="5"
                   y="11"
-                  fontSize="6"
-                  fill="#94a3b8"
+                  fontSize="8"
+                  fill={isDark ? "#cbd5e1" : "#475569"}
                   fontWeight="bold"
                 >
                   الكفاءة
@@ -377,11 +377,12 @@ export const RubiscoEngine = () => {
                   width="95"
                   height="10"
                   rx="3"
-                  fill="#1e293b"
+                  fill={isDark ? "#334155" : "#1e293b"}
                 />
-                <motion.rect
+                <rect
                   x="50"
                   y="3"
+                  width={Math.max(0, Math.min(95, (efficiency / 100) * 95))}
                   height="10"
                   rx="3"
                   fill={
@@ -391,15 +392,13 @@ export const RubiscoEngine = () => {
                         ? "#f59e0b"
                         : "#22c55e"
                   }
-                  animate={{ width: `${(efficiency / 100) * 95}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
                 />
                 <text
                   x="150"
                   y="11"
-                  fontSize="7"
+                  fontSize="8"
                   fontFamily="monospace"
-                  fill="#f8fafc"
+                  fill={isDark ? "#e2e8f0" : "#1e293b"}
                   fontWeight="bold"
                 >
                   {Math.round(efficiency)}%
@@ -415,8 +414,8 @@ export const RubiscoEngine = () => {
                   className={cn(
                     "flex-1 py-1.5 rounded-lg text-[10px] font-bold transition-all",
                     isC3
-                      ? "bg-emerald-600 text-white shadow-lg"
-                      : "bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-300 dark:hover:bg-slate-600"
+                      ? "bg-emerald-700 text-white shadow-lg"
+                      : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-600"
                   )}
                 >
                   🌾 قمح (C3)
@@ -426,8 +425,8 @@ export const RubiscoEngine = () => {
                   className={cn(
                     "flex-1 py-1.5 rounded-lg text-[10px] font-bold transition-all",
                     !isC3
-                      ? "bg-emerald-600 text-white shadow-lg"
-                      : "bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-300 dark:hover:bg-slate-600"
+                      ? "bg-emerald-700 text-white shadow-lg"
+                      : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-600"
                   )}
                 >
                   🌽 ذرة (C4)
@@ -451,20 +450,30 @@ export const RubiscoEngine = () => {
                     ? "amber"
                     : "emerald"
               }
-              onChange={(e) => setTemperature(Number(e.target.value))}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setTemperature(Number.isFinite(v) ? Math.min(50, Math.max(15, v)) : 25);
+              }}
             />
+
+            <button
+              onClick={reset}
+              className="w-full py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-white rounded-xl font-bold text-xs transition-all active:scale-[0.97] flex items-center justify-center gap-1.5"
+            >
+              <RotateCcw size={14} /> إعادة الضبط
+            </button>
 
             {/* Quick metrics */}
             <div className="grid grid-cols-2 gap-2">
-              <div className="bg-white rounded-xl border border-slate-200 p-2">
-                <div className="text-[9px] font-bold text-slate-600 flex items-center gap-1">
-                  <Wind size={10} className="text-emerald-500" />
+              <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-2">
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1">
+                  <Wind size={10} className="text-emerald-600 dark:text-emerald-400" />
                   تثبيت CO₂ نسبي
                 </div>
-                <div className="text-lg font-black font-mono text-emerald-600">
-                  {Math.round(co2Fixed)}%
+                <div className="text-lg font-black font-mono text-emerald-700 dark:text-emerald-300">
+                  {co2Fixed}%
                 </div>
-                <div className="w-full h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden">
+                <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mt-1 overflow-hidden">
                   <motion.div
                     className="h-full bg-emerald-500 rounded-full"
                     animate={{ width: `${co2Fixed}%` }}
@@ -472,15 +481,15 @@ export const RubiscoEngine = () => {
                   />
                 </div>
               </div>
-              <div className="bg-white rounded-xl border border-slate-200 p-2">
-                <div className="text-[9px] font-bold text-slate-600 flex items-center gap-1">
-                  <Zap size={10} className="text-red-500" />
+              <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-2">
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1">
+                  <Zap size={10} className="text-red-600 dark:text-red-400" />
                   كربون/طاقة مفقود (تنفس ضوئي/إجهاد)
                 </div>
-                <div className="text-lg font-black font-mono text-red-500">
+                <div className="text-lg font-black font-mono text-red-700 dark:text-red-300">
                   {loss}%
                 </div>
-                <div className="w-full h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden">
+                <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mt-1 overflow-hidden">
                   <motion.div
                     className="h-full bg-red-500 rounded-full"
                     animate={{
@@ -493,26 +502,26 @@ export const RubiscoEngine = () => {
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <div className="bg-white rounded-xl border border-slate-200 p-2">
-                <div className="text-[9px] font-bold text-slate-600">
+              <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-2">
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300">
                   نوع النبات
                 </div>
-                <div className="text-sm font-black text-emerald-600">
+                <div className="text-sm font-black text-emerald-700 dark:text-emerald-300">
                   {isC3 ? "قمح (C3)" : "ذرة (C4)"}
                 </div>
               </div>
-              <div className="bg-white rounded-xl border border-slate-200 p-2">
-                <div className="text-[9px] font-bold text-slate-600">
-                  الكفاءة الإجمالية
+              <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-2">
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                  الكفاءة الإجمالية (نسبية)
                 </div>
                 <div
                   className={cn(
                     "text-sm font-black font-mono",
                     efficiency < 50
-                      ? "text-red-600"
+                      ? "text-red-700 dark:text-red-300"
                       : efficiency < 80
-                        ? "text-amber-600"
-                        : "text-emerald-600"
+                        ? "text-amber-700 dark:text-amber-300"
+                        : "text-emerald-700 dark:text-emerald-300"
                   )}
                 >
                   {Math.round(efficiency)}%
@@ -554,7 +563,8 @@ export const RubiscoEngine = () => {
                   الذرة تملك مضخة PEP Carboxylase التي تضخ CO₂ إلى غمد الحزمة حول Rubisco،
                   فيحدّ ذلك من التنفس الضوئي (ولا يلغيه تماماً). الكفاءة النسبية الآن{" "}
                   {Math.round(efficiency)}% — C4 أفضل تحملاً للحرارة لكنه يتأثر أيضاً فوق ~35-40°C
-                  خصوصاً مع نقص الماء أو الإجهاد الحراري.
+                  خصوصاً مع نقص الماء أو الإجهاد الحراري. المؤشر هنا نسبي للتنفس الضوئي فقط؛
+                  مضخة PEP تستهلك ATP إضافياً، لذا لا يعني 100% ربحاً صافياً في الطاقة.
                 </Alert>
               ) : (
                 <Alert
@@ -569,9 +579,10 @@ export const RubiscoEngine = () => {
             </motion.div>
 
             {!isC3 && (
-              <div className="bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-900/20 dark:to-green-900/20 border border-emerald-200 dark:border-emerald-700/30 rounded-xl p-2 text-center text-xs text-emerald-700 dark:text-emerald-300 font-bold">
+              <div className="bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-900/20 dark:to-green-900/20 border border-emerald-200 dark:border-emerald-700/30 rounded-xl p-2 text-center text-xs text-emerald-800 dark:text-emerald-300 font-bold">
                 💡 الذرة (C4) أكثر تحملاً للحرارة من C3 بفضل تركيز CO₂ حول Rubisco،
                 لكنها تحتاج ماءً كافياً وتتأثر أيضاً بالحرارة فوق ~40°C.
+                والمؤشر أعلاه يقيس التنفس الضوئي فقط ولا يخصم كلفة ATP الإضافية لمضخة PEP.
               </div>
             )}
           </div>

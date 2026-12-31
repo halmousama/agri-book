@@ -40,6 +40,7 @@ export const AcousticWeevilSim = () => {
 
   const resetSim = useCallback(() => {
     setIsListening(false);
+    setNoiseFilter(false);
     setSignalStrength(0);
     setInfested(Math.random() < 0.65);
   }, []);
@@ -60,20 +61,18 @@ export const AcousticWeevilSim = () => {
             </div>
             <div>
               <h3 className="text-xl font-bold text-slate-900 dark:text-white leading-tight">كشف الآفات الصوتي — Acoustic Weevil Detector</h3>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">استماع ذكي لصوت تغذية يرقات سوسة النخيل داخل الجذع</p>
+              <p className="text-xs text-slate-600 dark:text-slate-300">استماع ذكي لصوت تغذية يرقات سوسة النخيل داخل الجذع</p>
             </div>
           </div>
-          <div className={cn("px-3 py-1.5 rounded-xl text-xs font-bold border-2", detected ? "bg-rose-50 dark:bg-rose-900/40 border-rose-400/50 text-rose-600 dark:text-rose-300" : isListening ? "bg-emerald-50 dark:bg-emerald-900/40 border-emerald-400/50 text-emerald-600 dark:text-emerald-300" : "bg-amber-50 dark:bg-amber-900/40 border-amber-400/50 text-amber-600 dark:text-amber-300")}>
+          <div className={cn("px-3 py-1.5 rounded-xl text-xs font-bold border-2", detected ? "bg-rose-50 dark:bg-rose-900/40 border-rose-400/50 text-rose-700 dark:text-rose-300" : isListening ? "bg-emerald-50 dark:bg-emerald-900/40 border-emerald-400/50 text-emerald-700 dark:text-emerald-300" : "bg-amber-50 dark:bg-amber-900/40 border-amber-400/50 text-amber-700 dark:text-amber-300")}>
             {detected ? "🚨 تم الكشف!" : isListening ? "🟢 استماع..." : "⏸ متوقف"}
           </div>
         </div>
 
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 shadow-md p-3 flex items-center justify-center relative [--svg-bg:#f1f5f9] dark:[--svg-bg:#1e293b]">
-            <svg viewBox="0 0 200 280" className="w-full h-full">
-              <defs>
-                <radialGradient id="weevilDot"><stop offset="0%" stopColor="#ef4444" stopOpacity="1" /><stop offset="100%" stopColor="#ef4444" stopOpacity="0" /></radialGradient>
-              </defs>
+            <svg viewBox="0 0 200 280" className="w-full h-full" role="img" aria-label={`كاشف صوتي: قوة الإشارة ${signalStrength.toFixed(0)}%، ${detected ? "إصابة مكتشفة" : isListening ? "قيد الاستماع" : "متوقف"}`}>
+              <title>مقطع جذع نخلة مع موجة الصوت وفلتر ضوضاء الذكاء الاصطناعي</title>
               <rect width="200" height="280" fill="var(--svg-bg)" rx="8" />
 
               {/* === Palm Trunk Cross-section === */}
@@ -99,8 +98,8 @@ export const AcousticWeevilSim = () => {
               {/* === Microphone icon === */}
               <g transform="translate(100, 115)">
                 <motion.g animate={{ scale: isListening ? [1, 1.1, 1] : 1 }} transition={{ duration: 1, repeat: Infinity }}>
-                  <circle cx="0" cy="0" r="6" fill="#64748b" stroke="#94a3b8" strokeWidth="0.5" />
-                  <rect x="-4" y="6" width="8" height="2" rx="0.5" fill="#64748b" />
+                  <circle cx="0" cy="0" r="6" fill="#94a3b8" stroke="#94a3b8" strokeWidth="0.5" />
+                  <rect x="-4" y="6" width="8" height="2" rx="0.5" fill="#94a3b8" />
                   <line x1="0" y1="8" x2="0" y2="15" stroke="#64748b" strokeWidth="1" />
                 </motion.g>
               </g>
@@ -108,7 +107,7 @@ export const AcousticWeevilSim = () => {
               {/* === Audio Waveform === */}
               <g transform="translate(10, 150)">
                 <rect x="0" y="0" width="180" height="65" rx="6" fill="#0f172a" stroke="#334155" strokeWidth="0.5" />
-                <text x="90" y="10" textAnchor="middle" fontSize="6" fill="#94a3b8">
+                <text x="90" y="10" textAnchor="middle" fontSize="6" fill="#cbd5e1">
                   {noiseFilter ? "موجة مفلترة (AI Filter ON)" : "موجة خام (بدون فلتر)"}
                 </text>
 
@@ -128,7 +127,7 @@ export const AcousticWeevilSim = () => {
                     )}
                   </>
                 ) : (
-                  <text x="90" y="40" textAnchor="middle" fontSize="7" fill="#64748b">اضغط "بدء الاستماع"</text>
+                  <text x="90" y="40" textAnchor="middle" fontSize="7" fill="#94a3b8">اضغط "بدء الاستماع"</text>
                 )}
               </g>
             </svg>
@@ -141,23 +140,23 @@ export const AcousticWeevilSim = () => {
                 <span className="text-sm font-bold text-emerald-700 dark:text-emerald-200">فلتر الذكاء الاصطناعي</span>
               </div>
               <div className="flex gap-2">
-                <button onClick={() => setNoiseFilter(false)}
-                  className={cn("flex-1 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-[0.97]", !noiseFilter ? "bg-amber-600 text-white shadow-lg shadow-amber-900/30" : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-zinc-300 border border-slate-300 dark:border-slate-600 hover:bg-slate-300 dark:hover:bg-slate-600")}>
+                <button type="button" aria-pressed={!noiseFilter} onClick={() => setNoiseFilter(false)}
+                  className={cn("flex-1 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-[0.97]", !noiseFilter ? "bg-amber-700 text-white shadow-lg shadow-amber-900/30" : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 hover:bg-slate-300 dark:hover:bg-slate-600")}>
                   بدون فلتر (خام)
                 </button>
-                <button onClick={() => setNoiseFilter(true)}
-                  className={cn("flex-1 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-[0.97]", noiseFilter ? "bg-emerald-600 text-white shadow-lg shadow-emerald-900/30" : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-zinc-300 border border-slate-300 dark:border-slate-600 hover:bg-slate-300 dark:hover:bg-slate-600")}>
+                <button type="button" aria-pressed={noiseFilter} onClick={() => setNoiseFilter(true)}
+                  className={cn("flex-1 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-[0.97]", noiseFilter ? "bg-emerald-700 text-white shadow-lg shadow-emerald-900/30" : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 hover:bg-slate-300 dark:hover:bg-slate-600")}>
                   فلتر AI نشط
                 </button>
               </div>
             </div>
 
             <div className="flex gap-2">
-              <button onClick={toggleListening}
-                className={cn("flex-1 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-[0.97]", isListening ? "bg-rose-600 hover:bg-rose-500 text-white shadow-lg" : "bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-900/30")}>
+              <button type="button" aria-pressed={isListening} onClick={toggleListening}
+                className={cn("flex-1 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-[0.97]", isListening ? "bg-rose-700 hover:bg-rose-800 text-white shadow-lg" : "bg-emerald-700 hover:bg-emerald-800 text-white shadow-lg shadow-emerald-900/30")}>
                 {isListening ? "⏹ إيقاف الاستماع" : "🎤 بدء الاستماع"}
               </button>
-              <button onClick={resetSim}
+              <button type="button" onClick={resetSim}
                 className="flex-1 py-2.5 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-white rounded-xl font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-2">
                 <RefreshCw size={16} /> إعادة ضبط
               </button>
@@ -165,22 +164,22 @@ export const AcousticWeevilSim = () => {
 
             <div className="grid grid-cols-3 gap-2">
               <div className="rounded-xl bg-slate-100 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600/50 p-2.5 text-center">
-                <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-300">قوة الإشارة</div>
-                <div className={cn("text-lg font-black font-mono", signalStrength > 70 ? "text-rose-400" : signalStrength > 30 ? "text-amber-400" : "text-emerald-400")}>
+                <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">قوة الإشارة</div>
+                <div className={cn("text-lg font-black font-mono", signalStrength > 70 ? "text-rose-700 dark:text-rose-400" : signalStrength > 30 ? "text-amber-700 dark:text-amber-400" : "text-emerald-700 dark:text-emerald-400")}>
                   {signalStrength.toFixed(0)}%
                 </div>
               </div>
               <div className="rounded-xl bg-slate-100 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600/50 p-2.5 text-center">
-                <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-300">الآفات المكتشفة</div>
-                <div className={cn("text-lg font-black font-mono", weevilCount > 3 ? "text-rose-400" : "text-emerald-400")}>{weevilCount}</div>
+                <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">الآفات المكتشفة</div>
+                <div className={cn("text-lg font-black font-mono", weevilCount > 0 ? "text-rose-700 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-400")}>{weevilCount}</div>
               </div>
               <div className="rounded-xl bg-slate-100 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600/50 p-2.5 text-center">
-                <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-300">الفلتر</div>
-                <div className={cn("text-lg font-black font-mono", noiseFilter ? "text-emerald-400" : "text-amber-400")}>{noiseFilter ? "ON" : "OFF"}</div>
+                <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">الفلتر</div>
+                <div className={cn("text-lg font-black font-mono", noiseFilter ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400")}>{noiseFilter ? "ON" : "OFF"}</div>
               </div>
             </div>
 
-            <motion.div key={`weevil-${noiseFilter}-${isListening}-${signalStrength.toFixed(0)}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+            <motion.div key={`weevil-${noiseFilter}-${isListening}-${signalStrength.toFixed(0)}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} aria-live="polite">
               {detected ? (
                 <Alert type="danger" title="🚨 إصابة بسوسة النخيل مكتشفة! — نمط مضغ منتظم!">
                   بعد فلترة ضوضاء الرياح والطيور، يظهر نمط "نبضات حمراء" منتظم — هذا صوت تغذية يرقات سوسة النخيل
@@ -196,7 +195,7 @@ export const AcousticWeevilSim = () => {
               ) : !noiseFilter ? (
                 <Alert type="info" title="📊 موجة خام — ضوضاء عالية">
                   الموجة فوضوية وغير منتظمة. فلتر AI يزيل ضوضاء الرياح والطيور والأصوات المحيطة.
-                  شغّل الفلتر لترى إن كانت هناك إصابة فعلاً أم مجرد ضوضاء بيئية. (التحليل الطيفي قد يميز جزئياً حتى دون فلتر.)
+                  شغّل الفلتر لترى إن كانت هناك إصابة فعلاً أم مجرد ضوضاء بيئية. بدون الفلتر الذكي لا يمكن الجزم بالإصابة؛ التحليل الخام وحده غير كافٍ (قد يساعد التحليل الطيفي في تضييق الاحتمال لكنه لا يعتمد عليه).
                 </Alert>
               ) : signalStrength < 40 ? (
                 <Alert type="info" title="⏳ جاري التحليل — الإشارة ضعيفة">

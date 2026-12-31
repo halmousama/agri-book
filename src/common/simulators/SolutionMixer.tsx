@@ -3,8 +3,11 @@ import { FlaskConical, Trash2, Beaker } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Alert } from "../components/ui/Alert";
+import { useTheme } from "../contexts/ThemeContext";
 
 export const SolutionMixer = () => {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [amount, setAmount] = useState(0);
   const [particles, setParticles] = useState<
     { id: number; x: number; y: number }[]
@@ -56,10 +59,10 @@ export const SolutionMixer = () => {
             className={cn(
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2",
               isSaturated
-                ? "bg-red-100 text-red-700 border-red-300"
+                ? "bg-red-100 text-red-700 border-red-300 dark:bg-red-900/40 dark:text-red-300 dark:border-red-700"
                 : amount === 0
-                  ? "bg-slate-100 text-slate-600 border-slate-200"
-                  : "bg-emerald-100 text-emerald-700 border-emerald-300"
+                  ? "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"
+                  : "bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-700"
             )}
             animate={isSaturated ? { scale: [1, 1.03, 1] } : {}}
             transition={{ duration: 1.5, repeat: Infinity }}
@@ -75,7 +78,7 @@ export const SolutionMixer = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== SVG Panel ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-80 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center relative">
-            <svg viewBox="0 0 200 250" className="w-full h-full drop-shadow-xl">
+            <svg viewBox="0 0 200 250" className="w-full h-full drop-shadow-xl" role="img" aria-label="رسم يوضح ذوبان السماد في الماء والراسب عند التشبع">
               <defs>
                 <linearGradient
                   id="waterGradSoln"
@@ -96,9 +99,9 @@ export const SolutionMixer = () => {
                   />
                 </linearGradient>
                 <linearGradient id="glassGrad" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#cbd5e1" stopOpacity="0.3" />
-                  <stop offset="50%" stopColor="#f1f5f9" stopOpacity="0.1" />
-                  <stop offset="100%" stopColor="#cbd5e1" stopOpacity="0.3" />
+                  <stop offset="0%" stopColor={isDark ? "#475569" : "#cbd5e1"} stopOpacity="0.3" />
+                  <stop offset="50%" stopColor={isDark ? "#1e293b" : "#f1f5f9"} stopOpacity="0.1" />
+                  <stop offset="100%" stopColor={isDark ? "#475569" : "#cbd5e1"} stopOpacity="0.3" />
                 </linearGradient>
                 <filter id="glowSoln">
                   <feGaussianBlur stdDeviation="1.5" result="blur" />
@@ -114,7 +117,7 @@ export const SolutionMixer = () => {
                 y="0"
                 width="200"
                 height="250"
-                fill="#f8fafc"
+                fill={isDark ? "#0f172a" : "#f8fafc"}
                 rx="8"
               />
 
@@ -124,7 +127,7 @@ export const SolutionMixer = () => {
                 <path
                   d="M-70,-10 L-70,190 Q-70,210 0,210 Q70,210 70,190 L70,-10"
                   fill="none"
-                  stroke="#cbd5e1"
+                  stroke={isDark ? "#475569" : "#cbd5e1"}
                   strokeWidth="3.5"
                 />
 
@@ -136,23 +139,19 @@ export const SolutionMixer = () => {
                 />
 
                 {/* Water body */}
-                <motion.path
+                <path
                   d={`M-65,${waterLevel} L-65,185 Q-65,205 0,205 Q65,205 65,185 L65,${waterLevel}`}
                   fill="url(#waterGradSoln)"
-                  animate={{ d: `M-65,${waterLevel} L-65,185 Q-65,205 0,205 Q65,205 65,185 L65,${waterLevel}` }}
-                  transition={{ type: "spring", stiffness: 40 }}
                 />
 
                 {/* Water surface */}
-                <motion.ellipse
+                <ellipse
                   cx="0"
                   cy={waterLevel}
                   rx="65"
                   ry="8"
                   fill="#5eead4"
                   fillOpacity={waterOpacity * 0.7}
-                  animate={{ cy: waterLevel }}
-                  transition={{ type: "spring", stiffness: 40 }}
                 />
 
                 {/* Dissolved particles falling */}
@@ -270,16 +269,16 @@ export const SolutionMixer = () => {
                   width="190"
                   height="14"
                   rx="4"
-                  fill="white"
+                  fill={isDark ? "#1e293b" : "white"}
                   opacity="0.85"
-                  stroke="#e2e8f0"
+                  stroke={isDark ? "#334155" : "#e2e8f0"}
                   strokeWidth="1"
                 />
                 <text
                   x="5"
                   y="10"
                   fontSize="6"
-                  fill="#64748b"
+                  fill={isDark ? "#94a3b8" : "#64748b"}
                   fontWeight="bold"
                 >
                   التركيز
@@ -290,7 +289,7 @@ export const SolutionMixer = () => {
                   width="95"
                   height="10"
                   rx="3"
-                  fill="#e2e8f0"
+                  fill={isDark ? "#334155" : "#e2e8f0"}
                 />
                 {/* Saturation threshold line */}
                 <line
@@ -302,21 +301,20 @@ export const SolutionMixer = () => {
                   strokeWidth="1.5"
                   strokeDasharray="2 1"
                 />
-                <motion.rect
+                <rect
                   x="48"
                   y="2"
                   height="10"
                   rx="3"
+                  width={(amount / 100) * 95}
                   fill={isSaturated ? "#ef4444" : "#14b8a6"}
-                  animate={{ width: `${(amount / 100) * 95}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
                 />
                 <text
                   x="148"
                   y="10"
                   fontSize="6"
                   fontFamily="monospace"
-                  fill="#1e293b"
+                  fill={isDark ? "#e2e8f0" : "#1e293b"}
                   fontWeight="bold"
                 >
                   {amount}%
@@ -328,8 +326,8 @@ export const SolutionMixer = () => {
           {/* ===== Controls Panel ===== */}
           <div className="flex-1 space-y-3">
             {/* Add powder button */}
-            <div className="bg-white rounded-xl border border-slate-200 p-4">
-              <label className="block text-sm font-bold text-slate-700 mb-3">
+            <div className="bg-white rounded-xl border border-slate-200 p-4 dark:bg-slate-800 dark:border-slate-700">
+              <label className="block text-sm font-bold text-slate-700 mb-3 dark:text-slate-200">
                 أضف السماد إلى الماء:
               </label>
               <button
@@ -338,7 +336,7 @@ export const SolutionMixer = () => {
                 className={cn(
                   "w-full py-3 rounded-xl font-bold text-sm transition-all active:scale-[0.97] flex items-center justify-center gap-2 shadow-md",
                   amount >= 100
-                    ? "bg-slate-300 text-slate-500 cursor-not-allowed"
+                    ? "bg-slate-300 text-slate-500 cursor-not-allowed dark:text-slate-400"
                     : "bg-gradient-to-r from-teal-500 to-cyan-600 text-white hover:from-teal-600 hover:to-cyan-700 shadow-teal-200"
                 )}
               >
@@ -349,16 +347,16 @@ export const SolutionMixer = () => {
               {/* Progress bar */}
               <div className="mt-4">
                 <div className="flex justify-between text-xs font-bold mb-1">
-                  <span className="text-slate-500">التركيز:</span>
+                  <span className="text-slate-500 dark:text-slate-400">التركيز:</span>
                   <span
                     className={cn(
-                      isSaturated ? "text-red-600" : "text-teal-600"
+                      isSaturated ? "text-red-700 dark:text-red-300" : "text-teal-700 dark:text-teal-300"
                     )}
                   >
                     {amount}%
                   </span>
                 </div>
-                <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden relative">
+                <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden relative dark:bg-slate-700">
                   {/* Saturation threshold indicator */}
                   <div
                     className="absolute top-0 h-full border-r-2 border-dashed border-red-500 z-10"
@@ -375,9 +373,9 @@ export const SolutionMixer = () => {
                     transition={{ type: "spring", stiffness: 60 }}
                   />
                 </div>
-                <div className="flex justify-between text-[9px] text-slate-400 mt-1">
+                <div className="flex justify-between text-[9px] text-slate-400 mt-1 dark:text-slate-400">
                   <span>0%</span>
-                  <span className="text-red-400 font-bold">
+                  <span className="text-red-700 font-bold dark:text-red-300">
                     تشبع {saturationPoint}%
                   </span>
                   <span>100%</span>
@@ -391,7 +389,7 @@ export const SolutionMixer = () => {
                 setAmount(0);
                 setParticles([]);
               }}
-              className="w-full py-2 bg-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:text-white rounded-xl font-bold text-xs transition-all active:scale-[0.97] flex items-center justify-center gap-1.5"
+              className="w-full py-2 bg-slate-700 hover:bg-slate-600 text-white dark:bg-slate-700 dark:hover:bg-slate-600 rounded-xl font-bold text-xs transition-all active:scale-[0.97] flex items-center justify-center gap-1.5"
             >
               <Trash2 size={14} />
               تفريغ وإعادة تعيين
@@ -403,17 +401,17 @@ export const SolutionMixer = () => {
                 className={cn(
                   "rounded-xl border p-2",
                   isSaturated
-                    ? "bg-red-50 border-red-200"
-                    : "bg-emerald-50 border-emerald-200"
+                    ? "bg-red-50 border-red-200 dark:bg-red-900/30 dark:border-red-800"
+                    : "bg-emerald-50 border-emerald-200 dark:bg-emerald-900/30 dark:border-emerald-800"
                 )}
               >
-                <div className="text-[9px] font-bold text-slate-600">
+                <div className="text-[9px] font-bold text-slate-600 dark:text-slate-300">
                   الحالة
                 </div>
                 <div
                   className={cn(
                     "text-sm font-black",
-                    isSaturated ? "text-red-600" : "text-teal-600"
+                    isSaturated ? "text-red-700 dark:text-red-300" : "text-teal-700 dark:text-teal-300"
                   )}
                 >
                   {isSaturated
@@ -423,11 +421,11 @@ export const SolutionMixer = () => {
                       : "ذائب"}
                 </div>
               </div>
-              <div className="bg-white rounded-xl border border-slate-200 p-2">
-                <div className="text-[9px] font-bold text-slate-600">
+              <div className="bg-white rounded-xl border border-slate-200 p-2 dark:bg-slate-800 dark:border-slate-700">
+                <div className="text-[9px] font-bold text-slate-600 dark:text-slate-300">
                   حد التشبع (نسبي)
                 </div>
-                <div className="text-sm font-black font-mono text-amber-600">
+                <div className="text-sm font-black font-mono text-amber-700 dark:text-amber-300">
                   {saturationPoint}%
                 </div>
               </div>
@@ -471,7 +469,7 @@ export const SolutionMixer = () => {
             </motion.div>
 
             {amount > 0 && !isSaturated && (
-              <div className="bg-gradient-to-r from-teal-50 to-cyan-50 border border-teal-200 rounded-xl p-2 text-center text-xs text-teal-700 font-bold">
+              <div className="bg-gradient-to-r from-teal-50 to-cyan-50 border border-teal-200 rounded-xl p-2 text-center text-xs text-teal-700 font-bold dark:from-teal-900/30 dark:to-cyan-900/30 dark:border-teal-800 dark:text-teal-300">
                 💡 السماد يذوب حتى {saturationPoint}% تقريباً في هذا النموذج المبسط —
                 عندها يبدأ الترسيب. حافظ على التركيز دون هذا الحد وبما يناسب EC المحصول.
               </div>

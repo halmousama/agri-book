@@ -4,8 +4,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
+import { useTheme } from "../contexts/ThemeContext";
 
 export const StateChange = () => {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [heat, setHeat] = useState(20); // 0°C -> 100°C (عند الضغط الجوي القياسي)
 
   // عدد الجزيئات المتطايرة (البخار) يزداد مع الحرارة
@@ -43,10 +46,10 @@ export const StateChange = () => {
             className={cn(
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2",
               isBoiling
-                ? "bg-red-50 border-red-300 text-red-700"
+                ? "bg-red-50 border-red-300 text-red-700 dark:bg-red-900/30 dark:border-red-700 dark:text-red-300"
                 : isEvaporating
-                  ? "bg-amber-50 border-amber-300 text-amber-700"
-                  : "bg-blue-50 border-blue-300 text-blue-700"
+                  ? "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-900/30 dark:border-amber-700 dark:text-amber-300"
+                  : "bg-blue-50 border-blue-300 text-blue-700 dark:bg-blue-900/30 dark:border-blue-700 dark:text-blue-300"
             )}
             animate={isBoiling ? { scale: [1, 1.03, 1] } : {}}
             transition={{ duration: 1.5, repeat: Infinity }}
@@ -64,7 +67,7 @@ export const StateChange = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== المشهد البصري ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center [&_svg]:w-full [&_svg]:h-full relative">
-            <svg viewBox="0 0 200 280" className="w-full h-full">
+            <svg viewBox="0 0 200 280" className="w-full h-full" role="img" aria-label="رسم يوضح حالات الماء صلبة وسائلة وغازية وتكثف البخار على السطح البارد">
               <defs>
                 <linearGradient id="waterGradState" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={waterColor} stopOpacity="0.6" />
@@ -75,11 +78,11 @@ export const StateChange = () => {
                 </filter>
               </defs>
 
-              <rect width="200" height="280" fill="#f8fafc" rx="8" />
+              <rect width="200" height="280" fill={isDark ? "#0f172a" : "#f8fafc"} rx="8" />
 
               {/* الغطاء الزجاجي (السقف) */}
-              <rect x="20" y="10" width="160" height="8" rx="4" fill="#cbd5e1" opacity="0.8" />
-              <text x="100" y="8" textAnchor="middle" fontSize="7" fill="#64748b" fontWeight="bold">سقف بارد (تكثف)</text>
+              <rect x="20" y="10" width="160" height="8" rx="4" fill={isDark ? "#475569" : "#cbd5e1"} opacity="0.8" />
+              <text x="100" y="8" textAnchor="middle" fontSize="7" fill={isDark ? "#94a3b8" : "#64748b"} fontWeight="bold">سقف بارد (تكثف)</text>
 
               {/* قطرات التكثف على السقف */}
               <AnimatePresence>
@@ -91,7 +94,7 @@ export const StateChange = () => {
                           size={10}
                           x={x}
                           y={16}
-                          className="text-blue-400"
+                          className="text-blue-700 dark:text-blue-300"
                           style={{ animationDelay: `${i * 0.5}s` }}
                         />
                       </motion.g>
@@ -132,9 +135,9 @@ export const StateChange = () => {
               {/* الماء السائل أو الجليد (القاع) */}
               {isFrozen ? (
                 <g>
-                  <rect x="34" y="196" width="132" height="78" rx="6" fill="#bae6fd" stroke="#7dd3fc" strokeWidth="2" />
-                  <path d="M50,215 L70,205 L90,215 L110,205 L130,215 L150,205" stroke="#e0f2fe" strokeWidth="2" fill="none" />
-                  <text x="100" y="240" textAnchor="middle" fontSize="10" fill="#0369a1" fontWeight="bold">جليد صلب</text>
+                  <rect x="34" y="196" width="132" height="78" rx="6" fill={isDark ? "#075985" : "#bae6fd"} stroke="#7dd3fc" strokeWidth="2" />
+                  <path d="M50,215 L70,205 L90,215 L110,205 L130,215 L150,205" stroke={isDark ? "#0c4a6e" : "#e0f2fe"} strokeWidth="2" fill="none" />
+                  <text x="100" y="240" textAnchor="middle" fontSize="10" fill={isDark ? "#7dd3fc" : "#0369a1"} fontWeight="bold">جليد صلب</text>
                 </g>
               ) : (
                 <>
@@ -166,7 +169,7 @@ export const StateChange = () => {
                         r="3"
                         fill="white"
                         opacity="0.6"
-                        animate={{ cy: [200, 170, 150], opacity: [0.6, 0.3, 0] }}
+                        animate={{ y: [0, -30, -50], opacity: [0.6, 0.3, 0] }}
                         transition={{ duration: 1, repeat: Infinity, delay: i * 0.2 }}
                       />
                     ))}
@@ -199,14 +202,13 @@ export const StateChange = () => {
 
               {/* مؤشر الحالة */}
               <g transform="translate(10, 250)">
-                <rect x="0" y="0" width="180" height="6" rx="3" fill="#e2e8f0" />
-                <motion.rect
+                <rect x="0" y="0" width="180" height="6" rx="3" fill={isDark ? "#334155" : "#e2e8f0"} />
+                <rect
                   x="0" y="0" height="6" rx="3"
+                  width={(heat / 100) * 180}
                   fill={isBoiling ? "#ef4444" : isActiveEvaporation ? "#f59e0b" : "#3b82f6"}
-                  animate={{ width: `${heat}%` }}
-                  transition={{ type: "spring", stiffness: 60 }}
                 />
-                <text x="90" y="-4" textAnchor="middle" fontSize="6" fill="#64748b">{heat}°C</text>
+                <text x="90" y="-4" textAnchor="middle" fontSize="6" fill={isDark ? "#94a3b8" : "#64748b"}>{heat}°C</text>
               </g>
             </svg>
           </div>
@@ -223,10 +225,10 @@ export const StateChange = () => {
               onChange={(e) => setHeat(Number(e.target.value))}
             />
 
-            <div className="flex justify-between text-[10px] text-slate-400 font-medium -mt-2 px-1">
-              <span className="text-blue-500">❄ 0°م تجمد</span>
-              <span className="text-amber-500">☀ تبخر بينهما</span>
-              <span className="text-red-500">♨ 100°م غليان</span>
+            <div className="flex justify-between text-[10px] text-slate-400 font-medium -mt-2 px-1 dark:text-slate-400">
+              <span className="text-blue-700 dark:text-blue-300">❄ 0°م تجمد</span>
+              <span className="text-amber-700 dark:text-amber-300">☀ تبخر بينهما</span>
+              <span className="text-red-700 dark:text-red-300">♨ 100°م غليان</span>
             </div>
 
             {/* التشخيص */}
@@ -264,7 +266,7 @@ export const StateChange = () => {
               )}
             </motion.div>
 
-            <div className="p-4 rounded-xl border text-sm bg-white shadow-sm text-slate-600">
+            <div className="p-4 rounded-xl border text-sm bg-white shadow-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               <p className="font-bold mb-1">💡 لاحظ:</p>
               <p>عندما يسخن الماء، يكتسب طاقة ويتبخر تدريجياً، وعند 100°م يغلي ويتحول
               لغاز خفي (بخار) ويطير للأعلى. عندما يلامس السطح البارد (السقف)، يفقد طاقته

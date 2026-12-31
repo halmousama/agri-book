@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
+import { useTheme } from "../contexts/ThemeContext";
 
 // إشعاع شمسي يومي تمثيلي على سطح الأرض: 6 كيلوواط·ساعة/م² ≈ 21.6 ميجاجول/م²/يوم
 const DAILY_SOLAR_MJ_PER_M2 = 21.6;
@@ -11,6 +12,8 @@ const DAILY_SOLAR_MJ_PER_M2 = 21.6;
 const MAX_EFFICIENCY = 6;
 
 export const EnergyTransform = () => {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [sunIntensity, setSunIntensity] = useState(50);
 
   // استجابة ضوئية متشبعة: النسبة من تشبع التمثيل الضوئي (ليست خطية حتى 100%)
@@ -52,10 +55,10 @@ export const EnergyTransform = () => {
             className={cn(
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2",
               isLow
-                ? "bg-red-50 border-red-300 text-red-700"
+                ? "bg-red-50 border-red-300 text-red-700 dark:bg-red-900/30 dark:border-red-700 dark:text-red-300"
                 : isGood
-                  ? "bg-emerald-50 border-emerald-300 text-emerald-700"
-                  : "bg-amber-50 border-amber-300 text-amber-700"
+                  ? "bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-900/30 dark:border-emerald-700 dark:text-emerald-300"
+                  : "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-900/30 dark:border-amber-700 dark:text-amber-300"
             )}
           >
             {isLow ? "☁ طاقة منخفضة" : isGood ? "☀ تدفق مثالي" : "☀ طاقة عالية"}
@@ -66,7 +69,7 @@ export const EnergyTransform = () => {
           {/* ===== المشهد البصري — سلسلة الطاقة ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center relative">
             <div className="absolute inset-3 rounded-2xl overflow-hidden border-4 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 shadow-inner">
-              <svg viewBox="0 0 240 280" className="w-full h-full">
+              <svg viewBox="0 0 240 280" className="w-full h-full" role="img" aria-label="رسم يوضح تحول طاقة الشمس إلى طاقة كيميائية في النبات ثم حركة في الإنسان">
                 <defs>
                   <linearGradient id="sunRayGrad" x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0%" stopColor="#fbbf24" stopOpacity="0.8" />
@@ -82,17 +85,15 @@ export const EnergyTransform = () => {
                 </defs>
 
                 {/* Background */}
-                <rect x="0" y="0" width="240" height="280" fill="#f8fafc" rx="12" />
+                <rect x="0" y="0" width="240" height="280" fill={isDark ? "#0f172a" : "#f8fafc"} rx="12" />
 
                 {/* === Stage 1: Sun === */}
                 <g transform="translate(120, 30)">
                   <motion.circle
-                    cx="0" cy="0" r="22"
+                    cx="0" cy="0" r="24"
                     fill={sunIntensity > 0 ? "#fbbf24" : "#94a3b8"}
-                    animate={{
-                      r: sunIntensity > 0 ? [22, 26, 22] : 22,
-                      boxShadow: sunIntensity > 0 ? "0 0 40px rgba(251,191,36,0.6)" : "none",
-                    }}
+                    animate={{ scale: sunIntensity > 0 ? [1, 1.12, 1] : 1 }}
+                    style={{ transformOrigin: "0px 0px" }}
                     transition={{ duration: 2, repeat: sunIntensity > 0 ? Infinity : 0 }}
                     filter="url(#energyGlow)"
                   />
@@ -111,7 +112,7 @@ export const EnergyTransform = () => {
                       ))}
                     </>
                   )}
-                  <text x="0" y="-32" textAnchor="middle" fontSize="9" fill="#d97706" fontWeight="bold">1. الشمس</text>
+                  <text x="0" y="-32" textAnchor="middle" fontSize="9" fill={isDark ? "#fbbf24" : "#d97706"} fontWeight="bold">1. الشمس</text>
                 </g>
 
                 {/* Arrow 1 */}
@@ -137,7 +138,7 @@ export const EnergyTransform = () => {
                     <path d="M0,-20 Q-20,-25 -22,-10 Q-24,5 0,20 Q24,5 22,-10 Q20,-25 0,-20" fill="#22c55e" filter="url(#energyGlow)" />
                     <path d="M0,-18 L0,18" stroke="#16a34a" strokeWidth="1.5" />
                   </motion.g>
-                  <text x="0" y="30" textAnchor="middle" fontSize="9" fill="#16a34a" fontWeight="bold">2. الورقة (سكر)</text>
+                  <text x="0" y="30" textAnchor="middle" fontSize="9" fill={isDark ? "#4ade80" : "#16a34a"} fontWeight="bold">2. الورقة (سكر)</text>
                 </g>
 
                 {/* Arrow 2 */}
@@ -167,7 +168,7 @@ export const EnergyTransform = () => {
                       transition={{ duration: 1, repeat: Infinity }}
                     />
                   </motion.g>
-                  <text x="0" y="30" textAnchor="middle" fontSize="9" fill="#ea580c" fontWeight="bold">3. الإنسان (حركة)</text>
+                  <text x="0" y="30" textAnchor="middle" fontSize="9" fill={isDark ? "#fb923c" : "#ea580c"} fontWeight="bold">3. الإنسان (حركة)</text>
                 </g>
 
                 {/* Energy particles flowing through the chain */}
@@ -199,14 +200,13 @@ export const EnergyTransform = () => {
 
                 {/* Efficiency meter */}
                 <g transform="translate(10, 255)">
-                  <rect x="0" y="0" width="220" height="8" rx="4" fill="#e2e8f0" />
-                  <motion.rect
+                  <rect x="0" y="0" width="220" height="8" rx="4" fill={isDark ? "#334155" : "#e2e8f0"} />
+                  <rect
                     x="0" y="0" height="8" rx="4"
+                    width={(efficiency / MAX_EFFICIENCY) * 220}
                     fill={efficiency >= 3.5 ? "#22c55e" : efficiency >= 2 ? "#f59e0b" : "#ef4444"}
-                    animate={{ width: `${(efficiency / MAX_EFFICIENCY) * 220}px` }}
-                    transition={{ type: "spring", stiffness: 40 }}
                   />
-                  <text x="110" y="20" textAnchor="middle" fontSize="7" fill="#64748b">كفاءة التحويل الضوئي: {efficiency}% (النظري الأقصى ~{MAX_EFFICIENCY}%)</text>
+                  <text x="110" y="20" textAnchor="middle" fontSize="7" fill={isDark ? "#94a3b8" : "#64748b"}>كفاءة التحويل الضوئي: {efficiency}% (النظري الأقصى ~{MAX_EFFICIENCY}%)</text>
                 </g>
               </svg>
             </div>
@@ -225,13 +225,13 @@ export const EnergyTransform = () => {
             />
 
             <div className="grid grid-cols-2 gap-2">
-              <div className="bg-amber-50 rounded-xl p-3 border border-amber-200">
-                <div className="text-[10px] font-bold text-amber-800 flex items-center gap-1.5">
+              <div className="bg-amber-50 rounded-xl p-3 border border-amber-200 dark:bg-amber-900/30 dark:border-amber-800">
+                <div className="text-[10px] font-bold text-amber-800 flex items-center gap-1.5 dark:text-amber-200">
                   <Sun size={12} /> التمثيل الضوئي
                 </div>
-                <div className="text-lg font-black font-mono text-amber-700">{photosynthesisRate}%</div>
-                <div className="text-[9px] font-bold text-amber-600">من تشبع التمثيل الضوئي</div>
-                <div className="w-full h-1.5 bg-amber-200 rounded-full mt-1 overflow-hidden">
+                <div className="text-lg font-black font-mono text-amber-700 dark:text-amber-300">{photosynthesisRate}%</div>
+                <div className="text-[9px] font-bold text-amber-700 dark:text-amber-300">من تشبع التمثيل الضوئي</div>
+                <div className="w-full h-1.5 bg-amber-200 rounded-full mt-1 overflow-hidden dark:bg-amber-900/40">
                   <motion.div
                     className="h-full rounded-full bg-amber-500"
                     animate={{ width: `${photosynthesisRate}%` }}
@@ -239,13 +239,13 @@ export const EnergyTransform = () => {
                   />
                 </div>
               </div>
-              <div className="bg-emerald-50 rounded-xl p-3 border border-emerald-200">
-                <div className="text-[10px] font-bold text-emerald-800 flex items-center gap-1.5">
+              <div className="bg-emerald-50 rounded-xl p-3 border border-emerald-200 dark:bg-emerald-900/30 dark:border-emerald-800">
+                <div className="text-[10px] font-bold text-emerald-800 flex items-center gap-1.5 dark:text-emerald-200">
                   <Leaf size={12} /> الطاقة المخزنة
                 </div>
-                <div className="text-lg font-black font-mono text-emerald-700">{energyStoredMJ.toFixed(2)} MJ</div>
-                <div className="text-[9px] font-bold text-emerald-600">طاقة كيميائية لكل م² يومياً (كفاءة {efficiency}%)</div>
-                <div className="w-full h-1.5 bg-emerald-200 rounded-full mt-1 overflow-hidden">
+                <div className="text-lg font-black font-mono text-emerald-700 dark:text-emerald-300">{energyStoredMJ.toFixed(2)} MJ</div>
+                <div className="text-[9px] font-bold text-emerald-700 dark:text-emerald-300">طاقة كيميائية لكل م² يومياً (كفاءة {efficiency}%)</div>
+                <div className="w-full h-1.5 bg-emerald-200 rounded-full mt-1 overflow-hidden dark:bg-emerald-900/40">
                   <motion.div
                     className="h-full rounded-full bg-emerald-500"
                     animate={{ width: `${(energyStoredMJ / maxStoredMJ) * 100}%` }}
@@ -258,9 +258,9 @@ export const EnergyTransform = () => {
             <div className="bg-slate-100 dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700">
               <div className="flex items-center justify-between mb-1">
                 <span className="text-xs text-slate-500 dark:text-slate-400 font-bold flex items-center gap-1.5">
-                  <BatteryCharging size={14} className="text-emerald-600 dark:text-emerald-400" /> إجمالي الطاقة
+                  <BatteryCharging size={14} className="text-emerald-700 dark:text-emerald-400" /> إجمالي الطاقة
                 </span>
-                <span className="font-mono font-black text-2xl text-emerald-600 dark:text-emerald-400">{energyStoredMJ.toFixed(2)} <span className="text-sm">MJ/م²/يوم</span></span>
+                <span className="font-mono font-black text-2xl text-emerald-700 dark:text-emerald-400">{energyStoredMJ.toFixed(2)} <span className="text-sm">MJ/م²/يوم</span></span>
               </div>
               <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                 <motion.div

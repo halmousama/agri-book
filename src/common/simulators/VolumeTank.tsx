@@ -19,7 +19,7 @@ export const VolumeTank = () => {
 
   // للمحاكاة البصرية
   const scaleX = width / 10;
-  const scaleY = depth / 5;
+  const scaleY = depth / 10; // الحد الأقصى للمنزلق 10 م
   const scaleZ = length / 20;
 
   const isSmall = volumeLiters < 50000;
@@ -43,10 +43,10 @@ export const VolumeTank = () => {
             className={cn(
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2",
               isLarge
-                ? "bg-blue-50 border-blue-300 text-blue-700"
+                ? "bg-blue-50 border-blue-300 text-blue-700 dark:bg-blue-900/30 dark:border-blue-700 dark:text-blue-300"
                 : isSmall
-                  ? "bg-amber-50 border-amber-300 text-amber-700"
-                  : "bg-emerald-50 border-emerald-300 text-emerald-700"
+                  ? "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-900/30 dark:border-amber-700 dark:text-amber-300"
+                  : "bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-900/30 dark:border-emerald-700 dark:text-emerald-300"
             )}
           >
             {isLarge ? "🏊 خزان كبير" : isSmall ? "🪣 خزان صغير" : "✅ حجم متوسط"}
@@ -56,7 +56,7 @@ export const VolumeTank = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== المشهد البصري (3D مبسط) ===== */}
           <div className="w-full lg:w-80 h-80 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center relative">
-            <div className="perspective-1000 w-full h-full flex items-center justify-center">
+            <div role="img" aria-label="تمثيل منظور ثلاثي الأبعاد لخزان المياه وأبعاده" className="perspective-1000 w-full h-full flex items-center justify-center">
               <motion.div
                 className="relative transform-style-3d"
                 animate={{

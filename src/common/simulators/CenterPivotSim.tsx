@@ -7,8 +7,10 @@ import { Alert } from "../components/ui/Alert";
 
 type NozzleMode = "uniform" | "graduated";
 
+const DEFAULT_SPEED = 50;
+
 export const CenterPivotSim = () => {
-  const [rotationSpeed, setRotationSpeed] = useState(50);
+  const [rotationSpeed, setRotationSpeed] = useState(DEFAULT_SPEED);
   const [nozzleMode, setNozzleMode] = useState<NozzleMode>("uniform");
   const [isAutoRotating, setIsAutoRotating] = useState(true);
 
@@ -24,14 +26,14 @@ export const CenterPivotSim = () => {
 
   const isCenterWaterlogged = nozzleMode === "uniform" && centerDepth > 30;
   const isEdgeDry = nozzleMode === "uniform" && edgeDepth < targetDepth * 0.6;
-  const isUniform = nozzleMode === "graduated";
+  const isEvenCoverage = nozzleMode === "graduated";
 
   const getFieldColor = (ratio: number) => {
-    if (ratio >= 1.25) return "#1e3a8a";
-    if (ratio >= 1.05) return "#3b82f6";
-    if (ratio >= 0.75) return "#22c55e";
-    if (ratio >= 0.5) return "#f59e0b";
-    return "#92400e";
+    if (ratio >= 1.25) return "var(--pv-flood)";
+    if (ratio >= 1.05) return "var(--pv-blue)";
+    if (ratio >= 0.75) return "var(--pv-green)";
+    if (ratio >= 0.5) return "var(--pv-amber)";
+    return "var(--pv-arid)";
   };
 
   const rings = Array.from({ length: 12 }).map((_, i) => {
@@ -47,7 +49,11 @@ export const CenterPivotSim = () => {
   const uniformityCu = Math.round((1 - meanAbsDev / meanRatio) * 100);
 
   const toggleRotation = useCallback(() => setIsAutoRotating((r) => !r), []);
-  const resetRotation = useCallback(() => setIsAutoRotating(true), []);
+  const resetSim = useCallback(() => {
+    setRotationSpeed(DEFAULT_SPEED);
+    setNozzleMode("uniform");
+    setIsAutoRotating(true);
+  }, []);
   const rotationDuration = Math.max(3, 20 - rotationSpeed / 7);
 
   return (
@@ -61,15 +67,15 @@ export const CenterPivotSim = () => {
             </div>
             <div>
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 leading-tight">الري المحوري — Center Pivot</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">نظام الرش المحوري الذكي لتوزيع المياه</p>
+              <p className="text-xs text-slate-600 dark:text-slate-300">نظام الرش المحوري الذكي لتوزيع المياه</p>
             </div>
           </div>
           <motion.div
             className={cn(
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2",
               nozzleMode === "graduated"
-                ? "bg-purple-50 border-purple-300 text-purple-700"
-                : "bg-amber-50 border-amber-300 text-amber-700"
+                ? "bg-purple-50 border-purple-300 text-purple-700 dark:bg-purple-950/40 dark:border-purple-700 dark:text-purple-300"
+                : "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-950/40 dark:border-amber-700 dark:text-amber-300"
             )}
           >
             {nozzleMode === "graduated" ? "رشاشات متدرجة ✅" : "رشاشات متساوية"}
@@ -78,30 +84,31 @@ export const CenterPivotSim = () => {
 
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== Visual Lab ===== */}
-          <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center [&_svg]:w-full [&_svg]:h-full relative">
-            <svg viewBox="0 0 200 280" className="w-full h-full">
+          <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center [&_svg]:w-full [&_svg]:h-full relative [--pv-bg:#f0f9ff] dark:[--pv-bg:#0f172a] [--pv-field:#fef3c7] dark:[--pv-field:#1e293b] [--pv-legend-bg:#ffffff] dark:[--pv-legend-bg:#1e293b] [--pv-flood:#1e3a8a] dark:[--pv-flood:#93c5fd] [--pv-blue:#3b82f6] dark:[--pv-blue:#60a5fa] [--pv-green:#16a34a] dark:[--pv-green:#4ade80] [--pv-amber:#d97706] dark:[--pv-amber:#fbbf24] [--pv-arid:#92400e] dark:[--pv-arid:#d97706]">
+            <svg viewBox="0 0 200 280" className="w-full h-full" role="img" aria-label={`حقل دائري للري المحوري: المركز ${centerDepth.toFixed(1)} مم، الأطراف ${edgeDepth.toFixed(1)} مم، معامل الانتظام ${uniformityCu}%`}>
+              <title>مخطط علوي للحقل الدائري وذراع الري المحوري وتوزيع عمق المياه</title>
               <defs>
                 <radialGradient id="fieldGrad" cx="50%" cy="46%" r="44%">
-                  <stop offset="0%" stopColor="#fef3c7" />
-                  <stop offset="100%" stopColor="#fbbf24" opacity="0.3" />
+                  <stop offset="0%" stopColor="var(--pv-field)" />
+                  <stop offset="100%" stopColor="var(--pv-amber)" stopOpacity="0.3" />
                 </radialGradient>
               </defs>
 
-              <rect width="200" height="280" fill="#f0f9ff" rx="8" />
+              <rect width="200" height="280" fill="var(--pv-bg)" rx="8" />
 
               {/* === Circular Field (top-down) === */}
               <g transform="translate(100, 130)">
-                <circle cx="0" cy="0" r="85" fill="#fef3c7" stroke="#d6d3d1" strokeWidth="1" />
+                <circle cx="0" cy="0" r="85" fill="var(--pv-field)" stroke="var(--pv-blue)" strokeOpacity="0.35" strokeWidth="1" />
 
                 {rings.map((ring) => (
                   <circle key={ring.index} cx="0" cy="0" r={ring.radius} fill="none" stroke={ring.color}
                     strokeWidth={ring.index === 0 ? 85 : 6} opacity={ring.index === 0 ? 0.35 : 0.6} />
                 ))}
 
-                <circle cx="0" cy="0" r={45} fill={nozzleMode === "uniform" && isCenterWaterlogged ? "#1e3a8a" : "#3b82f6"} opacity="0.25" />
+                <circle cx="0" cy="0" r={45} fill={nozzleMode === "uniform" && isCenterWaterlogged ? "var(--pv-flood)" : "var(--pv-blue)"} opacity="0.25" />
 
                 {nozzleMode === "uniform" && isEdgeDry && (
-                  <circle cx="0" cy="0" r="85" fill="none" stroke="#92400e" strokeWidth="3" strokeDasharray="4 4" opacity="0.5" />
+                  <circle cx="0" cy="0" r="85" fill="none" stroke="var(--pv-arid)" strokeWidth="3" strokeDasharray="4 4" opacity="0.5" />
                 )}
 
                 {/* === Pivot Arm === */}
@@ -110,32 +117,33 @@ export const CenterPivotSim = () => {
                   transition={{ duration: rotationDuration, repeat: isAutoRotating ? Infinity : 0, ease: "linear" }}
                   style={{ transformOrigin: "0px 0px" }}
                 >
-                  <line x1="0" y1="0" x2="85" y2="0" stroke="#64748b" strokeWidth="4" strokeLinecap="round" />
+                  <line x1="0" y1="0" x2="85" y2="0" stroke="#94a3b8" strokeWidth="4" strokeLinecap="round" />
                   {[20, 40, 60].map((dist) => (
-                    <line key={`truss-${dist}`} x1={dist} y1="0" x2={dist + 8} y2="-3" stroke="#475569" strokeWidth="1" />
+                    <line key={`truss-${dist}`} x1={dist} y1="0" x2={dist + 8} y2="-3" stroke="#94a3b8" strokeWidth="1" />
                   ))}
 
                   {[15, 30, 45, 60, 75].map((dist) => (
                     <g key={`sprinkler-${dist}`}>
                       <circle cx={dist} cy="0" r="3" fill="#38bdf8" stroke="#0284c7" strokeWidth="1" />
                       <motion.path d={`M${dist},-3 Q${dist + 4},-8 ${dist + 2},-12`} stroke="#60a5fa" strokeWidth="1" fill="none"
-                        opacity={nozzleMode === "graduated" ? 0.5 + (dist / 85) * 0.5 : 0.5}
+                        initial={{ opacity: 0.35 }}
                         animate={{ opacity: [0.2, 0.6, 0.2] }} transition={{ duration: 0.8, repeat: Infinity, delay: dist * 0.1 }} />
                       <motion.path d={`M${dist},3 Q${dist + 4},8 ${dist + 2},12`} stroke="#60a5fa" strokeWidth="1" fill="none"
-                        opacity={nozzleMode === "graduated" ? 0.5 + (dist / 85) * 0.5 : 0.5}
+                        initial={{ opacity: 0.35 }}
                         animate={{ opacity: [0.2, 0.6, 0.2] }} transition={{ duration: 0.8, repeat: Infinity, delay: dist * 0.15 }} />
                     </g>
                   ))}
 
                   <circle cx="85" cy="0" r="5" fill="#0ea5e9" stroke="#0284c7" strokeWidth="1.5" />
-                  <motion.path d="M85,-5 Q95,-15 90,-25" stroke="#60a5fa" strokeWidth="2" fill="none" opacity="0.6"
+                  <motion.path d="M85,-5 Q95,-15 90,-25" stroke="#60a5fa" strokeWidth="2" fill="none"
+                    initial={{ opacity: 0.4 }}
                     animate={{ opacity: [0.3, 0.7, 0.3] }} transition={{ duration: 0.6, repeat: Infinity }} />
                 </motion.g>
 
-                <circle cx="0" cy="0" r="6" fill="#1e293b" stroke="#475569" strokeWidth="2" />
+                <circle cx="0" cy="0" r="6" fill="#1e293b" stroke="#94a3b8" strokeWidth="2" />
                 <circle cx="0" cy="0" r="2" fill="#38bdf8" />
 
-                <motion.path d="M0,-12 L-4,-6 L4,-6 Z" fill="#64748b"
+                <motion.path d="M0,-12 L-4,-6 L4,-6 Z" fill="#94a3b8"
                   animate={{ rotate: isAutoRotating ? 360 : 0 }}
                   transition={{ duration: rotationDuration, repeat: isAutoRotating ? Infinity : 0, ease: "linear" }}
                   style={{ transformOrigin: "0px -12px" }} />
@@ -143,14 +151,14 @@ export const CenterPivotSim = () => {
 
               {/* === Legend === */}
               <g transform="translate(15, 235)">
-                <rect x="0" y="0" width="170" height="35" rx="6" fill="white" opacity="0.8" />
-                <circle cx="15" cy="15" r="4" fill="#1e3a8a" /><text x="23" y="18" fontSize="7" fill="#1e3a8a">غمر</text>
-                <circle cx="55" cy="15" r="4" fill="#22c55e" /><text x="63" y="18" fontSize="7" fill="#16a34a">مثالي</text>
-                <circle cx="100" cy="15" r="4" fill="#f59e0b" /><text x="108" y="18" fontSize="7" fill="#d97706">جاف</text>
-                <circle cx="140" cy="15" r="4" fill="#92400e" /><text x="148" y="18" fontSize="7" fill="#92400e">قاحل</text>
+                <rect x="0" y="0" width="170" height="35" rx="6" fill="var(--pv-legend-bg)" opacity="0.85" stroke="var(--pv-blue)" strokeOpacity="0.2" />
+                <circle cx="15" cy="15" r="4" fill="var(--pv-flood)" /><text x="23" y="18" fontSize="7" className="fill-sky-800 dark:fill-sky-300">غمر</text>
+                <circle cx="55" cy="15" r="4" fill="var(--pv-green)" /><text x="63" y="18" fontSize="7" className="fill-green-800 dark:fill-green-300">مثالي</text>
+                <circle cx="100" cy="15" r="4" fill="var(--pv-amber)" /><text x="108" y="18" fontSize="7" className="fill-amber-800 dark:fill-amber-300">جاف</text>
+                <circle cx="140" cy="15" r="4" fill="var(--pv-arid)" /><text x="148" y="18" fontSize="7" className="fill-amber-900 dark:fill-amber-400">قاحل</text>
               </g>
 
-              <text x="100" y="220" textAnchor="middle" fontSize="8" fill="#64748b" fontWeight="bold">
+              <text x="100" y="220" textAnchor="middle" fontSize="8" className="fill-slate-700 dark:fill-slate-200" fontWeight="bold">
                 💧 مياه مصروفة: {targetDepth.toFixed(1)} مم/تمريرة (≈ L/m²)
               </text>
             </svg>
@@ -158,67 +166,67 @@ export const CenterPivotSim = () => {
 
           {/* ===== Dashboard Controls ===== */}
           <div className="flex-1 space-y-3">
-            <div className="bg-purple-50 rounded-2xl p-4 border border-purple-200">
+            <div className="bg-purple-50 dark:bg-purple-950/40 rounded-2xl p-4 border border-purple-200 dark:border-purple-800/60">
               <div className="flex items-center justify-between mb-3">
-                <span className="text-sm font-bold text-purple-800 flex items-center gap-2">
+                <span className="text-sm font-bold text-purple-800 dark:text-purple-200 flex items-center gap-2">
                   <Droplets size={16} /> نوع الرشاشات
                 </span>
               </div>
               <div className="flex gap-2">
-                <button onClick={() => setNozzleMode("uniform")}
+                <button type="button" aria-pressed={nozzleMode === "uniform"} onClick={() => setNozzleMode("uniform")}
                   className={cn("flex-1 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-[0.97]",
-                    nozzleMode === "uniform" ? "bg-purple-600 text-white shadow-lg shadow-purple-200" : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-50")}>
+                    nozzleMode === "uniform" ? "bg-purple-700 text-white shadow-lg shadow-purple-200" : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600 dark:hover:bg-slate-700")}>
                   رشاشات متساوية
                 </button>
-                <button onClick={() => setNozzleMode("graduated")}
+                <button type="button" aria-pressed={nozzleMode === "graduated"} onClick={() => setNozzleMode("graduated")}
                   className={cn("flex-1 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-[0.97]",
-                    nozzleMode === "graduated" ? "bg-purple-600 text-white shadow-lg shadow-purple-200" : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-50")}>
+                    nozzleMode === "graduated" ? "bg-purple-700 text-white shadow-lg shadow-purple-200" : "bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600 dark:hover:bg-slate-700")}>
                   رشاشات متدرجة
                 </button>
               </div>
             </div>
 
-            <Slider label="سرعة الدوران" value={rotationSpeed} min={5} max={100} unit="%"
+            <Slider label="سرعة الدوران" aria-label="سرعة دوران ذراع الري المحوري" value={rotationSpeed} min={5} max={100} unit="%"
               color={rotationSpeed >= 70 ? "emerald" : rotationSpeed >= 40 ? "amber" : "rose"}
               onChange={(e) => setRotationSpeed(Number(e.target.value))} />
 
-            <div className="flex justify-between text-[10px] text-slate-400 font-medium -mt-2">
+            <div className="flex justify-between text-[11px] text-slate-600 dark:text-slate-300 font-medium -mt-2">
               <span>⬅ بطيء (ري غزير)</span>
-              <span className="text-purple-500">⬅ متوسط</span>
+              <span className="text-purple-700 dark:text-purple-300">⬅ متوسط</span>
               <span>سريع (ري خفيف) ➡</span>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <button onClick={toggleRotation}
+              <button type="button" aria-pressed={isAutoRotating} onClick={toggleRotation}
                 className={cn("py-3 rounded-xl font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-2",
-                  isAutoRotating ? "bg-rose-500 hover:bg-rose-600 text-white shadow-lg shadow-rose-200" : "bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-200")}>
+                  isAutoRotating ? "bg-rose-700 hover:bg-rose-800 text-white shadow-lg shadow-rose-200" : "bg-emerald-700 hover:bg-emerald-800 text-white shadow-lg shadow-emerald-200")}>
                 {isAutoRotating ? <RotateCcw size={18} /> : <Play size={18} />}
                 {isAutoRotating ? "إيقاف" : "تشغيل"}
               </button>
-              <button onClick={resetRotation}
-                className="py-3 bg-slate-700 hover:bg-slate-100 dark:bg-slate-800 dark:text-white rounded-xl font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-2">
+              <button type="button" onClick={resetSim}
+                className="py-3 bg-slate-700 hover:bg-slate-600 text-white dark:bg-slate-700 dark:text-white dark:hover:bg-slate-600 rounded-xl font-bold transition-all active:scale-[0.97] flex items-center justify-center gap-2">
                 <RefreshCw size={18} /> إعادة الضبط
               </button>
             </div>
 
             <div className="grid grid-cols-3 gap-3">
-              <div className={cn("rounded-xl p-3 border", isCenterWaterlogged ? "bg-blue-50 border-blue-200" : "bg-emerald-50 border-emerald-200")}>
-                <div className="text-[10px] font-bold text-slate-600">المركز (مم)</div>
-                <div className={cn("text-lg font-black font-mono", isCenterWaterlogged ? "text-blue-600" : "text-emerald-600")}>{centerDepth.toFixed(1)}</div>
+              <div className={cn("rounded-xl p-3 border", isCenterWaterlogged ? "bg-blue-50 border-blue-200 dark:bg-blue-950/40 dark:border-blue-800/60" : "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800/60")}>
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300">المركز (مم)</div>
+                <div className={cn("text-lg font-black font-mono", isCenterWaterlogged ? "text-blue-700 dark:text-blue-400" : "text-emerald-700 dark:text-emerald-400")}>{centerDepth.toFixed(1)}</div>
               </div>
-              <div className={cn("rounded-xl p-3 border", isUniform ? "bg-emerald-50 border-emerald-200" : "bg-amber-50 border-amber-200")}>
-                <div className="text-[10px] font-bold text-slate-600">الأطراف (مم)</div>
-                <div className={cn("text-lg font-black font-mono", isUniform ? "text-emerald-600" : "text-amber-600")}>{edgeDepth.toFixed(1)}</div>
+              <div className={cn("rounded-xl p-3 border", isEvenCoverage ? "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800/60" : "bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800/60")}>
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300">الأطراف (مم)</div>
+                <div className={cn("text-lg font-black font-mono", isEvenCoverage ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400")}>{edgeDepth.toFixed(1)}</div>
               </div>
-              <div className={cn("rounded-xl p-3 border", isUniform ? "bg-emerald-50 border-emerald-200" : "bg-amber-50 border-amber-200")}>
-                <div className="text-[10px] font-bold text-slate-600">السرعة</div>
-                <div className="text-lg font-black font-mono text-purple-600">{rotationSpeed}%</div>
+              <div className={cn("rounded-xl p-3 border", isEvenCoverage ? "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800/60" : "bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-800/60")}>
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300">السرعة</div>
+                <div className="text-lg font-black font-mono text-purple-700 dark:text-purple-300">{rotationSpeed}%</div>
               </div>
             </div>
 
             {/* Diagnosis */}
             <motion.div key={`pivot-${nozzleMode}-${rotationSpeed}-${isAutoRotating}`}
-              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} aria-live="polite">
               {isCenterWaterlogged ? (
                 <Alert type="danger" title="🚨 غمر في المركز — تصريف زائد!">
                   الرشاشات المتساوية توزع الماء بشكل متساوٍ على طول الذراع، لكن المساحة عند المركز أصغر بكثير!

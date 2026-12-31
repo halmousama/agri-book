@@ -11,11 +11,14 @@ import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
 import { GDD_APPLE_MOTH } from "../science/constants.ts";
-import { dailyGdd as calcDailyGdd } from "../science/models.ts";
+import { clamp, dailyGdd as calcDailyGdd } from "../science/models.ts";
+import { useTheme } from "../contexts/ThemeContext";
 
 const THRESHOLD = GDD_APPLE_MOTH.firstSprayDD; // عتبة أول رشة إرشادية؛ قد تُبكر إلى ~160 DD عند ضغط مرتفع
 
 export const GDDPestRadar = () => {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [tmax, setTmax] = useState(28);
   const [tmin, setTmin] = useState(14);
   const [gdd, setGdd] = useState(0);
@@ -46,6 +49,11 @@ export const GDDPestRadar = () => {
 
   const progress = Math.min((gdd / THRESHOLD) * 100, 100);
   const daysToHatch = dailyGdd > 0 && !hatched ? Math.ceil(Math.max(0, THRESHOLD - gdd) / dailyGdd) : null;
+  const statusSvgColor = hatched
+    ? isDark ? "#f87171" : "#b91c1c"
+    : progress > GDD_APPLE_MOTH.warnRatio * 100
+      ? isDark ? "#fbbf24" : "#b45309"
+      : isDark ? "#4ade80" : "#15803d";
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-rose-200 dark:border-rose-700/30 my-10 font-cairo relative">
@@ -57,24 +65,24 @@ export const GDDPestRadar = () => {
             </div>
             <div>
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 leading-tight">رادار الآفات (GDD)</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">تتبع درجات الحرارة للتنبؤ بفقس بيض الحشرات ومكافحتها</p>
+              <p className="text-xs text-slate-600 dark:text-slate-400">تتبع درجات الحرارة للتنبؤ بفقس بيض الحشرات ومكافحتها</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <motion.div className="px-3 py-1.5 rounded-xl text-xs font-bold border-2 bg-slate-100 border-slate-200 text-slate-600 flex items-center gap-1.5">
+            <motion.div className="px-3 py-1.5 rounded-xl text-xs font-bold border-2 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
               <Calendar size={14} /> اليوم {day}
             </motion.div>
             <motion.div
               className={cn(
                 "px-3 py-1.5 rounded-xl text-xs font-bold border-2",
                 hatched
-                  ? "bg-red-50 border-red-300 text-red-700"
+                  ? "bg-red-50 border-red-300 text-red-700 dark:bg-red-900/40 dark:border-red-700/60 dark:text-red-300"
                   : progress > GDD_APPLE_MOTH.warnRatio * 100
-                    ? "bg-amber-50 border-amber-300 text-amber-700"
-                    : "bg-emerald-50 border-emerald-300 text-emerald-700"
+                    ? "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-900/40 dark:border-amber-700/60 dark:text-amber-300"
+                    : "bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-900/40 dark:border-emerald-700/60 dark:text-emerald-300"
               )}
               animate={hatched ? { scale: [1, 1.03, 1] } : {}}
-              transition={{ duration: 1.5, repeat: Infinity }}
+              transition={hatched ? { duration: 1.5, repeat: Infinity } : undefined}
             >
               {hatched ? "🚨 فقس!" : progress > GDD_APPLE_MOTH.warnRatio * 100 ? "⚠ اقتربت من العتبة" : progress > 50 ? "⚠ اقتراب الخطر" : "✅ آمن"}
             </motion.div>
@@ -84,13 +92,19 @@ export const GDDPestRadar = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== المشهد البصري ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center relative">
-            <div className="absolute inset-3 rounded-2xl overflow-hidden border-4 border-slate-200 dark:border-slate-700 shadow-inner bg-gradient-to-b from-sky-100 to-sky-50">
+            <div className="absolute inset-3 rounded-2xl overflow-hidden border-4 border-slate-200 dark:border-slate-700 shadow-inner bg-gradient-to-b from-sky-100 to-sky-50 dark:from-sky-950 dark:to-slate-900">
               <div
                 className="absolute inset-0 opacity-[0.04]"
                 style={{ backgroundImage: "radial-gradient(circle, #000 1px, transparent 1px)", backgroundSize: "16px 16px" }}
               />
 
-              <svg viewBox="0 0 200 280" className="absolute bottom-0 w-full h-full">
+              <svg
+                viewBox="0 0 200 280"
+                className="absolute bottom-0 w-full h-full"
+                role="img"
+                aria-label={`رسم توضيحي لورقة تفاح وبيض حشرات ومؤشر تراكم درجات حرارة ${gdd.toFixed(0)} من ${THRESHOLD}`}
+              >
+                <title>رادار آفة دودة ثمار التفاح: بيض ثم يراقات عند بلوغ عتبة GDD</title>
                 <defs>
                   <filter id="pestGlow">
                     <feGaussianBlur stdDeviation="1.5" result="blur" />
@@ -157,11 +171,9 @@ export const GDDPestRadar = () => {
                             transition={{ duration: 0.5, delay: i * 0.15 }}
                             filter="url(#pestGlow)"
                           />
-                          <motion.path
+                          <path
                             d="M-12,0 Q-8,5 -4,0"
-                            stroke="#dc2626" strokeWidth="1" fill="none"
-                            animate={{ opacity: [0.3, 0.8, 0.3] }}
-                            transition={{ duration: 1, repeat: Infinity, delay: i * 0.2 }}
+                            stroke="#dc2626" strokeWidth="1" fill="none" opacity="0.7"
                           />
                         </motion.g>
                       ))}
@@ -188,21 +200,17 @@ export const GDDPestRadar = () => {
 
                 {/* GDD bar */}
                 <g transform="translate(10, 230)">
-                  <rect x="0" y="0" width="180" height="16" rx="8" fill="#e2e8f0" />
-                  <motion.rect
-                    x="0" y="0" width="180" height="16" rx="8"
+                  <rect x="0" y="0" width="180" height="16" rx="8" fill={isDark ? "#334155" : "#e2e8f0"} />
+                  <rect
+                    x="0" y="0" width={Math.max(0, Math.min(180, Math.min(Math.max(gdd / THRESHOLD, 0), 1) * 180))} height="16" rx="8"
                     fill={hatched ? "#ef4444" : progress > GDD_APPLE_MOTH.warnRatio * 100 ? "#f59e0b" : "#22c55e"}
-                    style={{ originX: "0px", originY: "0px" }}
-                    initial={false}
-                    animate={{ scaleX: Math.min(Math.max(gdd / THRESHOLD, 0), 1) }}
-                    transition={{ duration: 0.3, ease: "easeOut" }}
                   />
-                  <line x1={120} y1="-4" x2={120} y2="20" stroke="#dc2626" strokeWidth="2" strokeDasharray="4 2" />
-                  <text x={120} y="30" textAnchor="middle" fontSize="8" fill="#dc2626" fontWeight="bold">عتبة الفقس</text>
+                  <line x1={120} y1="-4" x2={120} y2="20" stroke={isDark ? "#f87171" : "#b91c1c"} strokeWidth="2" strokeDasharray="4 2" />
+                  <text x={120} y="30" textAnchor="middle" fontSize="9" fill={isDark ? "#f87171" : "#b91c1c"} fontWeight="bold">عتبة الفقس</text>
                 </g>
 
                 {/* Status label */}
-                <text x="100" y="18" textAnchor="middle" fontSize="10" fontWeight="bold" fill={hatched ? "#dc2626" : progress > GDD_APPLE_MOTH.warnRatio * 100 ? "#d97706" : "#16a34a"}>
+                <text x="100" y="18" textAnchor="middle" fontSize="10" fontWeight="bold" fill={statusSvgColor}>
                   {hatched ? "🚨 هجوم اليرقات!" : progress > GDD_APPLE_MOTH.warnRatio * 100 ? "⚠ اقتربت من العتبة" : progress > 50 ? "⚠ اقتراب الخطر" : "✅ آمن"}
                 </text>
               </svg>
@@ -219,7 +227,13 @@ export const GDDPestRadar = () => {
                 max={45}
                 unit="°C"
                 color={tmax > 35 ? "rose" : tmax > 30 ? "amber" : "emerald"}
-                onChange={(e) => setTmax(Math.max(Number(e.target.value), tmin))}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  if (!Number.isFinite(v)) return;
+                  const nextTmax = clamp(v, 10, 45);
+                  setTmax(nextTmax);
+                  if (nextTmax < tmin) setTmin(nextTmax);
+                }}
               />
               <Slider
                 label="الحرارة الصغرى (Tmin)"
@@ -228,16 +242,22 @@ export const GDDPestRadar = () => {
                 max={35}
                 unit="°C"
                 color={tmin > 25 ? "rose" : tmin > 20 ? "amber" : "emerald"}
-                onChange={(e) => setTmin(Math.min(Number(e.target.value), tmax))}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  if (!Number.isFinite(v)) return;
+                  const nextTmin = clamp(v, 0, 35);
+                  setTmin(nextTmin);
+                  if (nextTmin > tmax) setTmax(Math.min(45, nextTmin));
+                }}
               />
             </div>
-            <div className="text-[10px] text-slate-500 dark:text-slate-400">
-              الحساب: (Tmax′ + Tmin′)/2 − 10°C مع قصّ Tmax عند 31°C ورفع Tmin إلى 10°C؛ النموذج يبدأ من biofix (أول رصد للفراشة).
+            <div className="text-[10px] text-slate-600 dark:text-slate-400">
+              الحساب: (Tmax′ + Tmin′)/2 − 10°C مع قصّ Tmax عند 31°C ورفع Tmin إلى 10°C (تُعدَّل الصغرى/العظمى تلقائياً لتبقى Tmin ≤ Tmax)؛ النموذج يبدأ من biofix (أول رصد للفراشة).
             </div>
 
             <div className="bg-slate-100 dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs text-slate-500 dark:text-slate-400 font-bold">وحدات الحرارة المتراكمة (GDD)</span>
+                <span className="text-xs text-slate-600 dark:text-slate-400 font-bold">وحدات الحرارة المتراكمة (GDD)</span>
                 <span className="font-mono font-black text-2xl text-slate-800 dark:text-white">{gdd.toFixed(0)}</span>
               </div>
               <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
@@ -247,7 +267,7 @@ export const GDDPestRadar = () => {
                   transition={{ type: "spring", stiffness: 40 }}
                 />
               </div>
-              <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+              <div className="flex justify-between text-[10px] text-slate-600 dark:text-slate-400 mt-1">
                 <span>0</span>
                 <span>عتبة الفقس: {THRESHOLD}</span>
               </div>
@@ -256,20 +276,22 @@ export const GDDPestRadar = () => {
             <div className="grid grid-cols-2 gap-2">
               <div className={cn(
                 "rounded-xl p-3 border",
-                hatched ? "bg-red-50 border-red-200" : "bg-emerald-50 border-emerald-200"
+                hatched
+                  ? "bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800/60"
+                  : "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800/60"
               )}>
-                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-400 dark:text-slate-400 flex items-center gap-1">
+                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1">
                   <Calendar size={12} /> GDD اليوم
                 </div>
-                <div className="text-lg font-black font-mono text-slate-800 dark:text-slate-200">
+                <div className="text-lg font-black font-mono text-slate-800 dark:text-slate-100">
                   {dailyGdd.toFixed(1)}
                 </div>
               </div>
-              <div className="bg-amber-50 rounded-xl p-3 border border-amber-200">
-                <div className="text-[10px] font-bold text-amber-800 flex items-center gap-1">
+              <div className="bg-amber-50 dark:bg-amber-950/40 rounded-xl p-3 border border-amber-200 dark:border-amber-800/60">
+                <div className="text-[10px] font-bold text-amber-800 dark:text-amber-200 flex items-center gap-1">
                   <Bug size={12} /> الأيام المتبقية
                 </div>
-                <div className="text-lg font-black font-mono text-amber-700">
+                <div className="text-lg font-black font-mono text-amber-700 dark:text-amber-300">
                   {isActive ? (daysToHatch === null ? "—" : daysToHatch) : 0}
                 </div>
               </div>
@@ -282,8 +304,8 @@ export const GDDPestRadar = () => {
                 className={cn(
                   "py-2.5 rounded-xl font-bold transition-all active:scale-[0.97] shadow-md flex items-center justify-center gap-1.5 text-sm",
                   isActive
-                    ? "bg-amber-600 hover:bg-amber-500 text-white"
-                    : "bg-slate-200 text-slate-400 cursor-not-allowed"
+                    ? "bg-amber-700 hover:bg-amber-800 text-white"
+                    : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 cursor-not-allowed"
                 )}
               >
                 <Plus size={16} /> أضف يوماً

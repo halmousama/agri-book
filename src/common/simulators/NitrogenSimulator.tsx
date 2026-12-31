@@ -72,7 +72,9 @@ export const NitrogenSimulator = () => {
       : nLevel < 40
         ? "mild-deficiency"
         : nLevel <= 70
-          ? "optimal"
+          ? nh4Toxicity
+            ? "nh4-toxicity"
+            : "optimal"
           : nLevel <= 85
             ? "excess"
             : "toxicity";
@@ -82,6 +84,7 @@ export const NitrogenSimulator = () => {
     "severe-deficiency": "#fef08a",
     "mild-deficiency": "#a3e635",
     optimal: "#22c55e",
+    "nh4-toxicity": "#4ade80",
     excess: "#14532d",
     toxicity: "#052e16",
   };
@@ -110,6 +113,11 @@ export const NitrogenSimulator = () => {
         return {
           label: "🟡 نقص خفيف",
           color: "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800",
+        };
+      case "nh4-toxicity":
+        return {
+          label: "⚠ سمية أمونيوم محتملة",
+          color: "bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 border-purple-300 dark:border-purple-800",
         };
       case "optimal":
         return {
@@ -164,7 +172,7 @@ export const NitrogenSimulator = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== المشهد البصري المطور ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center [&_svg]:w-full [&_svg]:h-full relative">
-            <svg viewBox="0 0 260 320" className="w-full h-full">
+            <svg viewBox="0 0 260 320" className="w-full h-full" role="img" aria-label="رسم يوضح امتصاص النيتروجين وأشكاله في التربة وأثر الحموضة والغسيل">
               <defs>
                 <linearGradient id="nBg" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={C.svgBg} />
@@ -390,48 +398,39 @@ export const NitrogenSimulator = () => {
 
                 <text x="10" y="13" fontSize="5.5" fill={C.textMuted}>N</text>
                 <rect x="10" y="16" width="60" height="5" rx="2.5" fill={C.grid} />
-                <motion.rect
+                <rect
                   x="10" y="16" height="5" rx="2.5"
+                  width={(nLevel / 100) * 60}
                   fill={status === "optimal" ? C.barGreen : status.startsWith("defic") ? C.barAmber : C.barBlue}
-                  animate={{ width: `${(nLevel / 100) * 60}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
                 />
                 <text x="75" y="21" fontSize="5.5" fontFamily="monospace" fill={C.text}>{nLevel.toFixed(0)}%</text>
 
                 <text x="100" y="13" fontSize="5.5" fill={C.textMuted}>pH</text>
                 <rect x="100" y="16" width="50" height="5" rx="2.5" fill={C.grid} />
-                <motion.rect
+                <rect
                   x="100" y="16" height="5" rx="2.5"
+                  width={((soilPH - 5) / 3.5) * 50}
                   fill={soilPH >= 6.5 && soilPH <= 7.5 ? C.barGreen : soilPH >= 6.0 ? C.barAmber : C.barRed}
-                  animate={{ width: `${((soilPH - 5) / 3.5) * 50}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
                 />
                 <text x="155" y="21" fontSize="5.5" fontFamily="monospace" fill={C.text}>{soilPH.toFixed(1)}</text>
 
                 <text x="180" y="13" fontSize="5.5" fill={C.textMuted}>غسيل</text>
                 <rect x="180" y="16" width="50" height="5" rx="2.5" fill={C.grid} />
-                <motion.rect
+                <rect
                   x="180" y="16" height="5" rx="2.5"
+                  width={(leachingRisk / 100) * 50}
                   fill={isHighLeaching ? C.barRed : isMediumLeaching ? C.barAmber : C.barGreen}
-                  animate={{ width: `${(leachingRisk / 100) * 50}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
                 />
                 <text x="235" y="21" fontSize="5" fontFamily="monospace" fill={C.text}>{leachingRisk.toFixed(0)}%</text>
 
                 <text x="10" y="38" fontSize="5.5" fill={C.textMuted}>NH₄⁺</text>
                 <rect x="10" y="41" width="45" height="4" rx="2" fill={C.grid} />
-                <motion.rect x="10" y="41" height="4" rx="2" fill={C.nh4}
-                  animate={{ width: `${(nh4Level / 100) * 45}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
-                />
+                <rect x="10" y="41" height="4" rx="2" fill={C.nh4} width={(nh4Level / 100) * 45} />
                 <text x="58" y="45" fontSize="5" fontFamily="monospace" fill={C.text}>{nh4Level.toFixed(0)}</text>
 
                 <text x="90" y="38" fontSize="5.5" fill={C.textMuted}>NO₃⁻</text>
                 <rect x="90" y="41" width="45" height="4" rx="2" fill={C.grid} />
-                <motion.rect x="90" y="41" height="4" rx="2" fill={C.no3}
-                  animate={{ width: `${(no3Level / 100) * 45}px` }}
-                  transition={{ type: "spring", stiffness: 60 }}
-                />
+                <rect x="90" y="41" height="4" rx="2" fill={C.no3} width={(no3Level / 100) * 45} />
                 <text x="138" y="45" fontSize="5" fontFamily="monospace" fill={C.text}>{no3Level.toFixed(0)}</text>
 
                 <text x="170" y="38" fontSize="5.5" fill={C.textMuted}>مطر</text>
@@ -450,11 +449,13 @@ export const NitrogenSimulator = () => {
                 max={100}
                 unit="%"
                 color={
-                  status === "optimal"
-                    ? "emerald"
-                    : status.startsWith("defic")
-                      ? "amber"
-                      : "blue"
+                  nh4Toxicity
+                    ? "purple"
+                    : status === "optimal"
+                      ? "emerald"
+                      : status.startsWith("defic")
+                        ? "amber"
+                        : "blue"
                 }
                 onChange={(e) => setNLevel(Number(e.target.value))}
               />
@@ -492,10 +493,10 @@ export const NitrogenSimulator = () => {
                 <div className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
                   <Pill size={12} /> NH₄⁺ (أمونيوم)
                 </div>
-                <div className="text-xl font-black font-mono text-emerald-600 dark:text-emerald-400">
+                <div className="text-xl font-black font-mono text-emerald-700 dark:text-emerald-400">
                   {(nh4Ratio * 100).toFixed(0)}%
                 </div>
-                <div className="text-[8px] text-emerald-500 dark:text-emerald-400">
+                <div className="text-[8px] text-emerald-700 dark:text-emerald-400">
                   {nh4Ratio > 0.6
                     ? "يسود في التربة الحمضية"
                     : nh4Ratio > 0.3
@@ -519,10 +520,10 @@ export const NitrogenSimulator = () => {
                 <div className="text-[10px] font-bold text-blue-700 dark:text-blue-300 flex items-center gap-1">
                   <Droplets size={12} /> NO₃⁻ (نترات)
                 </div>
-                <div className="text-xl font-black font-mono text-blue-600 dark:text-blue-400">
+                <div className="text-xl font-black font-mono text-blue-700 dark:text-blue-400">
                   {(no3Ratio * 100).toFixed(0)}%
                 </div>
-                <div className="text-[8px] text-blue-500 dark:text-blue-400">
+                <div className="text-[8px] text-blue-700 dark:text-blue-400">
                   {no3Ratio > 0.6
                     ? "يسود في التربة القاعدية — عالي الغسيل!"
                     : no3Ratio > 0.3
@@ -553,7 +554,7 @@ export const NitrogenSimulator = () => {
                 <div
                   className={cn(
                     "text-base font-black font-mono",
-                    nh4Toxicity ? "text-purple-600 dark:text-purple-400" : "text-emerald-600 dark:text-emerald-400"
+                    nh4Toxicity ? "text-purple-700 dark:text-purple-400" : "text-emerald-700 dark:text-emerald-400"
                   )}
                 >
                   {nh4Level.toFixed(0)}
@@ -571,7 +572,7 @@ export const NitrogenSimulator = () => {
                 <div
                   className={cn(
                     "text-base font-black font-mono",
-                    isHighLeaching ? "text-red-600 dark:text-red-400" : "text-blue-600 dark:text-blue-400"
+                    isHighLeaching ? "text-red-700 dark:text-red-400" : "text-blue-700 dark:text-blue-400"
                   )}
                 >
                   {no3Level.toFixed(0)}
@@ -592,10 +593,10 @@ export const NitrogenSimulator = () => {
                   className={cn(
                     "text-base font-black font-mono",
                     isHighLeaching
-                      ? "text-red-600 dark:text-red-400"
+                      ? "text-red-700 dark:text-red-400"
                       : isMediumLeaching
-                        ? "text-amber-600 dark:text-amber-400"
-                        : "text-emerald-600 dark:text-emerald-400"
+                        ? "text-amber-700 dark:text-amber-400"
+                        : "text-emerald-700 dark:text-emerald-400"
                   )}
                 >
                   {leachingRisk.toFixed(0)}%
@@ -628,6 +629,13 @@ export const NitrogenSimulator = () => {
                   {(no3Ratio * 100).toFixed(0)}%. أضف سماداً غنياً بالنيتروجين
                   مثل (NPK 20-10-10) بمعدل محسوب من كغ N/هكتار حسب المحصول
                   والمرحلة. تجنب الإفراط لأن الزيادة تأتي سريعاً!
+                </Alert>
+              ) : status === "nh4-toxicity" ? (
+                <Alert type="warning" title="⚠ نيتروجين كافٍ لكن خطر سمية أمونيوم!">
+                  N عند {nLevel.toFixed(0)}% — النمو الخضري جيد، لكن NH₄⁺ عند{" "}
+                  {nh4Level.toFixed(0)} مع pH {soilPH.toFixed(1)} (أقل من 6.0) يرفع
+                  خطر سمية الأمونيوم للجذور ويبطئ تحوله إلى NO₃⁻. الوسيلة: ارفع pH
+                  تدريجياً بالجير، حسّن التهوية، وقلل الاعتماد على سماد الأمونيوم.
                 </Alert>
               ) : status === "optimal" ? (
                 <Alert type="success" title="✅ نيتروجين متوازن — نمو مثالي!">

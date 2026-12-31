@@ -41,7 +41,6 @@ interface ToggleItem {
   cost: number;
   revenue: number;
   description: string;
-  stage: number;
 }
 
 // Illustrative exchange rates (1 EUR = ...); replace with live rates for production.
@@ -51,16 +50,17 @@ const CURRENCY_INFO: Record<Currency, { symbol: string; rate: number }> = {
   tnd: { symbol: "د.ت", rate: 3.3 },
 };
 
-// Illustrative fixed cost per production batch (same unit scale as stage values).
+// Illustrative fixed cost per production batch and batch size (used to allocate fixed cost per unit).
 const FIXED_COST_EUR = 100;
+const BATCH_UNITS = 50;
 
 const TOGGLES: ToggleItem[] = [
-  { key: "sorting", label: "فرز وتدريج", labelEn: "Sorting", icon: CheckCircle2, cost: 2, revenue: 4, description: "يزيد التوحيد والجودة", stage: 1 },
-  { key: "coldPress", label: "عصر بارد سريع", labelEn: "Cold Press", icon: Droplets, cost: 3, revenue: 6, description: "يحافظ على الجودة والطعم", stage: 2 },
-  { key: "premiumPackaging", label: "تعبئة زجاجية فاخرة", labelEn: "Premium Packaging", icon: Package, cost: 5, revenue: 12, description: "يزيد القيمة السوقية", stage: 3 },
-  { key: "organicCert", label: "شهادة عضوية", labelEn: "Organic Cert", icon: ScrollText, cost: 8, revenue: 25, description: "يفتح أسواقاً أوروبية", stage: 4 },
-  { key: "branding", label: "تسويق وعلامة تجارية", labelEn: "Branding", icon: Award, cost: 6, revenue: 18, description: "يبني ولاء للعلامة", stage: 5 },
-  { key: "logistics", label: "سلسلة تبريد مبردة", labelEn: "Cold Chain", icon: Truck, cost: 7, revenue: 14, description: "يوسع نطاق التوزيع", stage: 6 },
+  { key: "sorting", label: "فرز وتدريج", labelEn: "Sorting", icon: CheckCircle2, cost: 2, revenue: 4, description: "يزيد التوحيد والجودة" },
+  { key: "coldPress", label: "عصر بارد سريع", labelEn: "Cold Press", icon: Droplets, cost: 3, revenue: 6, description: "يحافظ على الجودة والطعم" },
+  { key: "premiumPackaging", label: "تعبئة زجاجية فاخرة", labelEn: "Premium Packaging", icon: Package, cost: 5, revenue: 12, description: "يزيد القيمة السوقية" },
+  { key: "organicCert", label: "شهادة عضوية", labelEn: "Organic Cert", icon: ScrollText, cost: 8, revenue: 25, description: "يفتح أسواقاً أوروبية" },
+  { key: "branding", label: "تسويق وعلامة تجارية", labelEn: "Branding", icon: Award, cost: 6, revenue: 18, description: "يبني ولاء للعلامة" },
+  { key: "logistics", label: "سلسلة تبريد مبردة", labelEn: "Cold Chain", icon: Truck, cost: 7, revenue: 14, description: "يوسع نطاق التوزيع" },
 ];
 
 const BASE_COST = 10;
@@ -75,12 +75,25 @@ const MARKET_MULTIPLIER: Record<MarketLevel, { label: string; costMul: number; r
 const COLORS = { cost: "#ef4444", revenue: "#22c55e", roi: "#0ea5e9", profit: "#8b5cf6" };
 const PIE_COLORS = ["#ef4444", "#f97316", "#f59e0b", "#eab308", "#22c55e", "#10b981", "#06b6d4", "#3b82f6"];
 
-const QUALITY_SCORE = {
-  all: { label: "عضوي فاخر — جاهز للتصدير ✨", stars: 5, minToggles: 6 },
-  high: { label: "ممتاز — قيمة مضافة عالية 📈", stars: 4, minToggles: 4 },
-  medium: { label: "جيد — تحسّن ملحوظ 👍", stars: 3, minToggles: 2 },
-  low: { label: "خام — هامش ربح منخفض ⚠", stars: 1, minToggles: 0 },
+type Tier = "loss" | "low" | "medium" | "high" | "premium";
+
+const TIER_QUALITY: Record<Tier, { label: string; stars: number }> = {
+  premium: { label: "عضوي فاخر — جاهز للتصدير ✨", stars: 5 },
+  high: { label: "ممتاز — قيمة مضافة عالية 📈", stars: 4 },
+  medium: { label: "جيد — تحسّن ملحوظ 👍", stars: 3 },
+  low: { label: "خام — هامش ربح منخفض ⚠", stars: 1 },
+  loss: { label: "خاسر — التكلفة أعلى من الإيراد ❌", stars: 1 },
 };
+
+const TIER_BADGE: Record<Tier, { label: string; className: string }> = {
+  premium: { label: "🌟 قيمة مضافة فائقة", className: "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700" },
+  high: { label: "✅ قيمة مضافة عالية", className: "bg-indigo-100 dark:bg-indigo-900/40 text-indigo-800 dark:text-indigo-200 border-indigo-300 dark:border-indigo-700" },
+  medium: { label: "📈 ربحية جيدة", className: "bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-200 border-blue-300 dark:border-blue-700" },
+  low: { label: "⚠ هامش منخفض", className: "bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-700" },
+  loss: { label: "❌ خاسر — راجع التكاليف", className: "bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-200 border-rose-300 dark:border-rose-700" },
+};
+
+const money = (v: number, symbol: string) => `${(Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1))}${symbol}`;
 
 export const ValueAdditionRoiSim = () => {
   const [activeToggles, setActiveToggles] = useState<Set<string>>(new Set());
@@ -100,7 +113,7 @@ export const ValueAdditionRoiSim = () => {
   const { symbol, rate } = CURRENCY_INFO[currency];
   const market = MARKET_MULTIPLIER[marketLevel];
 
-  const { totalCost, totalRevenue, roi, margin, profit, costBreakdown } = useMemo(() => {
+  const { totalCost, totalRevenue, roi, margin, profit, variableCost, fixedPerUnit, costBreakdown } = useMemo(() => {
     const baseCost = BASE_COST * market.costMul;
     const baseRevenue = BASE_REVENUE * market.revMul;
     let cost = baseCost;
@@ -121,19 +134,29 @@ export const ValueAdditionRoiSim = () => {
       }
     }
 
-    const profitEur = revenue - cost;
-    const roiVal = cost > 0 ? (profitEur / cost) * 100 : 0; // return on variable cost
+    // Fixed cost per batch is allocated over BATCH_UNITS units.
+    const fixedPerUnitEur = FIXED_COST_EUR / BATCH_UNITS;
+    const totalCostEur = cost + fixedPerUnitEur;
+    const profitEur = revenue - totalCostEur;
+    const roiVal = totalCostEur > 0 ? (profitEur / totalCostEur) * 100 : 0; // return on total cost (variable + allocated fixed)
     const marginVal = revenue > 0 ? (profitEur / revenue) * 100 : 0; // profit margin
+    breakdown.push({ name: "تكاليف ثابتة", value: fixedPerUnitEur, color: PIE_COLORS[7] });
 
     return {
-      totalCost: cost * rate,
+      totalCost: totalCostEur * rate,
       totalRevenue: revenue * rate,
       roi: roiVal,
       margin: marginVal,
       profit: profitEur * rate,
+      variableCost: cost * rate,
+      fixedPerUnit: fixedPerUnitEur * rate,
       costBreakdown: breakdown.map((b) => ({ ...b, value: b.value * rate })),
     };
   }, [activeToggles, marketLevel, rate, market.costMul, market.revMul]);
+
+  const tier: Tier = margin >= 50 ? "premium" : margin >= 35 ? "high" : margin >= 20 ? "medium" : margin > 0 ? "low" : "loss";
+  const quality = TIER_QUALITY[tier];
+  const badge = TIER_BADGE[tier];
 
   const barData = [
     { name: "التكلفة", value: totalCost, fill: COLORS.cost },
@@ -142,7 +165,6 @@ export const ValueAdditionRoiSim = () => {
   ];
 
   const toggleCount = activeToggles.size;
-  const quality = toggleCount >= 6 ? QUALITY_SCORE.all : toggleCount >= 4 ? QUALITY_SCORE.high : toggleCount >= 2 ? QUALITY_SCORE.medium : QUALITY_SCORE.low;
 
   const stages = [
     { key: "raw", label: "خام", icon: CircleDot, active: true },
@@ -155,7 +177,7 @@ export const ValueAdditionRoiSim = () => {
     { key: "market", label: "السوق", icon: ShoppingCart, active: true },
   ];
 
-  const variableCostPerUnit = totalCost;
+  const variableCostPerUnit = variableCost;
   const pricePerUnit = totalRevenue;
   const fixedCost = FIXED_COST_EUR * rate;
   const breakEvenUnits = pricePerUnit > variableCostPerUnit
@@ -175,11 +197,23 @@ export const ValueAdditionRoiSim = () => {
     });
   }, [breakEvenValid, breakEvenUnits, fixedCost, variableCostPerUnit, pricePerUnit]);
 
-  // Classification follows profit margin (profit / revenue), not ROI on cost.
-  const isProfitable = profit > 0;
-  const isHighValue = margin >= 35;
-  const isPremium = margin >= 50;
   const barMax = Math.max(totalCost, totalRevenue, Math.max(0, profit), 1);
+  const barWidth = (value: number) => {
+    if (value <= 0) return 0;
+    return Math.max(2, Math.min(250, (value / barMax) * 250));
+  };
+
+  const roiColor = tier === "premium" || tier === "medium"
+    ? "var(--svg-accent)"
+    : tier === "high"
+      ? "var(--svg-info)"
+      : tier === "low"
+        ? "var(--svg-warn)"
+        : "var(--svg-bad)";
+
+  const chartVars = "text-slate-600 dark:text-slate-300 [--tooltip-bg:#ffffff] dark:[--tooltip-bg:#1e293b] [--tooltip-fg:#0f172a] dark:[--tooltip-fg:#f1f5f9] [--tooltip-border:#cbd5e1] dark:[--tooltip-border:#475569] [--chart-warn:#b45309] dark:[--chart-warn:#fbbf24] [&_.recharts-text]:fill-current";
+
+  const alertType: "success" | "danger" | "warning" | "info" = tier === "loss" ? "danger" : tier === "premium" || tier === "high" ? "success" : tier === "medium" ? "info" : "warning";
 
   return (
     <div className="overflow-x-hidden bg-white dark:bg-slate-900 p-6 md:p-8 rounded-3xl shadow-xl border border-indigo-200 dark:border-indigo-700/30 my-10 font-cairo relative">
@@ -198,35 +232,22 @@ export const ValueAdditionRoiSim = () => {
               <h3 className="text-xl font-bold text-slate-800 dark:text-slate-200 leading-tight">
                 القيمة المضافة — ROI وسلسلة التوريد
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">من زيتون خام إلى علامة تجارية عالمية</p>
+              <p className="text-xs text-slate-600 dark:text-slate-300">من زيتون خام إلى علامة تجارية عالمية — القيم لكل وحدة (دفعة 50 وحدة)</p>
             </div>
           </div>
           <motion.div
-            className={cn("px-3 py-1.5 rounded-xl text-xs font-bold border-2 flex items-center gap-1.5",
-              isPremium ? "bg-emerald-100 text-emerald-700 border-emerald-300" :
-              isHighValue ? "bg-indigo-100 text-indigo-700 border-indigo-300" :
-              isProfitable ? "bg-blue-100 text-blue-700 border-blue-300" : "bg-amber-100 text-amber-700 border-amber-300")}
+            className={cn("px-3 py-1.5 rounded-xl text-xs font-bold border-2 flex items-center gap-1.5", badge.className)}
           >
-            {isPremium ? "🌟 قيمة مضافة فائقة" : isHighValue ? "✅ قيمة مضافة عالية" : isProfitable ? "📈 ربحية جيدة" : "⚠ هامش منخفض"}
+            {badge.label}
           </motion.div>
         </div>
 
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== المشهد البصري المطور ===== */}
-          <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center [&_svg]:w-full [&_svg]:h-full relative">
-            <svg viewBox="0 0 260 350" className="w-full h-full">
-              <defs>
-                <linearGradient id="stageActive" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#f0fdf4" stopOpacity="1" />
-                  <stop offset="100%" stopColor="#dcfce7" stopOpacity="1" />
-                </linearGradient>
-                <linearGradient id="stageInactive" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#f8fafc" stopOpacity="1" />
-                  <stop offset="100%" stopColor="#f1f5f9" stopOpacity="1" />
-                </linearGradient>
-              </defs>
-
-              <rect width="260" height="350" fill="#f8fafc" rx="12" />
+          <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 shadow-md p-3 flex items-center justify-center [&_svg]:w-full [&_svg]:h-full relative [--svg-bg:#f8fafc] dark:[--svg-bg:#1e293b] [--svg-panel:#ffffff] dark:[--svg-panel:#0f172a] [--svg-ink:#334155] dark:[--svg-ink:#e2e8f0] [--svg-muted:#475569] dark:[--svg-muted:#cbd5e1] [--svg-accent:#15803d] dark:[--svg-accent:#86efac] [--svg-warn:#b45309] dark:[--svg-warn:#fbbf24] [--svg-bad:#b91c1c] dark:[--svg-bad:#fca5a5] [--svg-info:#0369a1] dark:[--svg-info:#7dd3fc] [--svg-stage-on:#dcfce7] dark:[--svg-stage-on:#14532d] [--svg-stage-off:#f1f5f9] dark:[--svg-stage-off:#1e293b] [--svg-border:#cbd5e1] dark:[--svg-border:#475569]">
+            <svg viewBox="0 0 260 350" className="w-full h-full" role="img" aria-label="سلسلة مراحل القيمة المضافة وتكلفتها وإيرادها وربحها">
+              <title>سلسلة القيمة المضافة: المراحل، التكلفة، الإيراد، الربح وROI</title>
+              <rect width="260" height="350" fill="var(--svg-bg)" rx="12" />
 
               {/* === سلسلة التوريد === */}
               {stages.map((stage, i) => {
@@ -235,33 +256,30 @@ export const ValueAdditionRoiSim = () => {
 
                 return (
                   <g key={stage.key} transform={`translate(${x}, 20)`}>
-                    <motion.rect
+                    <rect
                       x="0" y="0" width="28" height="28" rx="6"
-                      fill={isActive ? "url(#stageActive)" : "url(#stageInactive)"}
-                      stroke={isActive ? "#22c55e" : "#cbd5e1"}
+                      fill={isActive ? "var(--svg-stage-on)" : "var(--svg-stage-off)"}
+                      stroke={isActive ? "#22c55e" : "var(--svg-border)"}
                       strokeWidth={isActive ? 2 : 1.5}
-                      animate={{
-                        boxShadow: isActive ? "0 0 12px rgba(34,197,94,0.25)" : "0 0 0px rgba(0,0,0,0)",
-                      }}
                     />
 
-                    {stage.key === "raw" && <ellipse cx="14" cy="14" rx="8" ry="10" fill={isActive ? "#16a34a" : "#94a3b8"} />}
-                    {stage.key === "sorting" && <g transform="translate(8, 8)"><circle cx="6" cy="6" r="4" fill={isActive ? "#22c55e" : "#94a3b8"} /><circle cx="6" cy="6" r="1.5" fill="white" /></g>}
-                    {stage.key === "coldPress" && <g transform="translate(7, 7)"><rect x="0" y="3" width="14" height="14" rx="2" fill={isActive ? "#0ea5e9" : "#94a3b8"} opacity="0.5" /><line x1="7" y1="0" x2="7" y2="17" stroke={isActive ? "#0284c7" : "#94a3b8"} strokeWidth="2" /></g>}
-                    {stage.key === "packaging" && <g transform="translate(8, 6)"><rect x="0" y="0" width="12" height="16" rx="2" fill="none" stroke={isActive ? "#22c55e" : "#94a3b8"} strokeWidth="2" /><rect x="1" y="2" width="10" height="3" fill={isActive ? "#22c55e" : "#94a3b8"} /></g>}
-                    {stage.key === "cert" && <g transform="translate(8, 6)"><rect x="0" y="0" width="12" height="16" rx="2" fill={isActive ? "#fbbf24" : "#94a3b8"} /><text x="6" y="12" textAnchor="middle" fontSize="8" fill="white" fontWeight="bold">✓</text></g>}
-                    {stage.key === "branding" && <g transform="translate(8, 7)"><polygon points="6,0 12,4 12,12 6,16 0,12 0,4" fill={isActive ? "#8b5cf6" : "#94a3b8"} /><text x="6" y="11" textAnchor="middle" fontSize="6" fill="white" fontWeight="bold">★</text></g>}
-                    {stage.key === "logistics" && <g transform="translate(9, 8)"><rect x="0" y="2" width="10" height="7" rx="1" fill={isActive ? "#3b82f6" : "#94a3b8"} /><circle cx="3" cy="12" r="2" fill={isActive ? "#3b82f6" : "#94a3b8"} /><circle cx="7" cy="12" r="2" fill={isActive ? "#3b82f6" : "#94a3b8"} /></g>}
-                    {stage.key === "market" && <g transform="translate(7, 7)"><rect x="0" y="0" width="14" height="14" rx="2" fill={isActive ? "#f97316" : "#94a3b8"} /><text x="7" y="11" textAnchor="middle" fontSize="8" fill="white" fontWeight="bold">{symbol}</text></g>}
+                    {stage.key === "raw" && <ellipse cx="14" cy="14" rx="8" ry="10" fill={isActive ? "#16a34a" : "var(--svg-muted)"} />}
+                    {stage.key === "sorting" && <g transform="translate(8, 8)"><circle cx="6" cy="6" r="4" fill={isActive ? "#22c55e" : "var(--svg-muted)"} /><circle cx="6" cy="6" r="1.5" fill="var(--svg-panel)" /></g>}
+                    {stage.key === "coldPress" && <g transform="translate(7, 7)"><rect x="0" y="3" width="14" height="14" rx="2" fill={isActive ? "#0ea5e9" : "var(--svg-muted)"} opacity="0.5" /><line x1="7" y1="0" x2="7" y2="17" stroke={isActive ? "#0284c7" : "var(--svg-muted)"} strokeWidth="2" /></g>}
+                    {stage.key === "packaging" && <g transform="translate(8, 6)"><rect x="0" y="0" width="12" height="16" rx="2" fill="none" stroke={isActive ? "#22c55e" : "var(--svg-muted)"} strokeWidth="2" /><rect x="1" y="2" width="10" height="3" fill={isActive ? "#22c55e" : "var(--svg-muted)"} /></g>}
+                    {stage.key === "cert" && <g transform="translate(8, 6)"><rect x="0" y="0" width="12" height="16" rx="2" fill={isActive ? "#f59e0b" : "var(--svg-stage-off)"} stroke="var(--svg-border)" strokeWidth="1" /><text x="6" y="12" textAnchor="middle" fontSize="8" fill={isActive ? "#0f172a" : "var(--svg-muted)"} fontWeight="bold">✓</text></g>}
+                    {stage.key === "branding" && <g transform="translate(8, 7)"><polygon points="6,0 12,4 12,12 6,16 0,12 0,4" fill={isActive ? "#8b5cf6" : "var(--svg-muted)"} /><text x="6" y="11" textAnchor="middle" fontSize="6" fill={isActive ? "#ffffff" : "var(--svg-panel)"} fontWeight="bold">★</text></g>}
+                    {stage.key === "logistics" && <g transform="translate(9, 8)"><rect x="0" y="2" width="10" height="7" rx="1" fill={isActive ? "#3b82f6" : "var(--svg-muted)"} /><circle cx="3" cy="12" r="2" fill={isActive ? "#3b82f6" : "var(--svg-muted)"} /><circle cx="7" cy="12" r="2" fill={isActive ? "#3b82f6" : "var(--svg-muted)"} /></g>}
+                    {stage.key === "market" && <g transform="translate(7, 7)"><rect x="0" y="0" width="14" height="14" rx="2" fill={isActive ? "#f97316" : "var(--svg-muted)"} /><text x="7" y="11" textAnchor="middle" fontSize="8" fill={isActive ? "#0f172a" : "var(--svg-panel)"} fontWeight="bold">{symbol}</text></g>}
 
-                    <text x="14" y="38" textAnchor="middle" fontSize="5" fill={isActive ? "#16a34a" : "#94a3b8"} fontWeight="bold">
+                    <text x="14" y="38" textAnchor="middle" fontSize="5.5" fill={isActive ? "var(--svg-accent)" : "var(--svg-muted)"} fontWeight="bold">
                       {stage.label}
                     </text>
 
                     {i < stages.length - 1 && (
                       <g transform="translate(28, 12)">
-                        <line x1="0" y1="2" x2="3" y2="2" stroke="#94a3b8" strokeWidth="1.5" />
-                        <polygon points="3,0 5,2 3,4" fill="#94a3b8" />
+                        <line x1="0" y1="2" x2="3" y2="2" stroke="var(--svg-muted)" strokeWidth="1.5" />
+                        <polygon points="3,0 5,2 3,4" fill="var(--svg-muted)" />
                       </g>
                     )}
                   </g>
@@ -272,82 +290,74 @@ export const ValueAdditionRoiSim = () => {
               <g transform="translate(5, 77)">
                 {TOGGLES.filter((t) => activeToggles.has(t.key)).map((t, i) => (
                   <g key={`value-${t.key}`} transform={`translate(${i * 35}, 0)`}>
-                    <rect x="0" y="0" width="32" height="16" rx="4" fill="#d1fae5" stroke="#22c55e" strokeWidth="1" />
-                    <text x="16" y="11" textAnchor="middle" fontSize="5" fill="#16a34a" fontWeight="bold">+{symbol}{(t.revenue * market.revMul * rate).toFixed(0)}</text>
+                    <rect x="0" y="0" width="32" height="16" rx="4" fill="var(--svg-stage-on)" stroke="#22c55e" strokeWidth="1" />
+                    <text x="16" y="11" textAnchor="middle" fontSize="5" fill="var(--svg-accent)" fontWeight="bold">+{money(t.revenue * market.revMul * rate, symbol)}</text>
                   </g>
                 ))}
               </g>
 
               {/* === شريط التكلفة === */}
               <g transform="translate(5, 110)">
-                <text x="0" y="0" fontSize="7" fill="#64748b" fontWeight="bold">التكلفة: {totalCost.toFixed(0)}{symbol}</text>
-                <rect x="0" y="5" width="250" height="10" rx="5" fill="#e2e8f0" />
-                <motion.rect x="0" y="5" height="10" rx="5" fill={COLORS.cost}
-                  animate={{ width: `${Math.min(100, (totalCost / barMax) * 100)}%` }} transition={{ type: "spring", stiffness: 60 }}
-                />
+                <text x="0" y="0" fontSize="7" fill="var(--svg-ink)" fontWeight="bold">التكلفة الكلية: {money(totalCost, symbol)}</text>
+                <rect x="0" y="5" width="250" height="10" rx="5" fill="var(--svg-border)" />
+                <rect x="0" y="5" width={barWidth(totalCost)} height="10" rx="5" fill={COLORS.cost} />
               </g>
 
               {/* === شريط الإيراد === */}
               <g transform="translate(5, 140)">
-                <text x="0" y="0" fontSize="7" fill="#64748b" fontWeight="bold">الإيراد: {totalRevenue.toFixed(0)}{symbol}</text>
-                <rect x="0" y="5" width="250" height="10" rx="5" fill="#e2e8f0" />
-                <motion.rect x="0" y="5" height="10" rx="5" fill={COLORS.revenue}
-                  animate={{ width: `${Math.min(100, (totalRevenue / barMax) * 100)}%` }} transition={{ type: "spring", stiffness: 60 }}
-                />
+                <text x="0" y="0" fontSize="7" fill="var(--svg-ink)" fontWeight="bold">الإيراد: {money(totalRevenue, symbol)}</text>
+                <rect x="0" y="5" width="250" height="10" rx="5" fill="var(--svg-border)" />
+                <rect x="0" y="5" width={barWidth(totalRevenue)} height="10" rx="5" fill={COLORS.revenue} />
               </g>
 
               {/* === الربح وصافي === */}
               <g transform="translate(5, 170)">
-                <text x="0" y="0" fontSize="7" fill="#64748b" fontWeight="bold">الربح الصافي: {profit.toFixed(0)}{symbol}</text>
-                <rect x="0" y="5" width="250" height="10" rx="5" fill="#e2e8f0" />
-                <motion.rect x="0" y="5" height="10" rx="5" fill={COLORS.profit}
-                  animate={{ width: `${Math.max(2, Math.min(100, (Math.max(0, profit) / barMax) * 100))}%` }} transition={{ type: "spring", stiffness: 60 }}
-                />
+                <text x="0" y="0" fontSize="7" fill="var(--svg-ink)" fontWeight="bold">الربح الصافي: {money(profit, symbol)}</text>
+                <rect x="0" y="5" width="250" height="10" rx="5" fill="var(--svg-border)" />
+                <rect x="0" y="5" width={barWidth(profit)} height="10" rx="5" fill={COLORS.profit} />
               </g>
 
               {/* === ROI كبير === */}
               <g transform="translate(5, 205)">
-                <motion.text
+                <text
                   x="125" y="0" textAnchor="middle"
                   fontSize="28" fontWeight="bold"
-                  fill={isPremium ? "#16a34a" : isHighValue ? "#0ea5e9" : isProfitable ? "#f59e0b" : "#ef4444"}
-                  animate={{ scale: [1, 1.03, 1] }}
-                  transition={{ duration: 0.6 }}
+                  fill={roiColor}
                 >
                   {roi.toFixed(0)}%
-                </motion.text>
-                <text x="125" y="16" textAnchor="middle" fontSize="7" fill="#64748b">ROI على التكلفة</text>
+                </text>
+                <text x="125" y="16" textAnchor="middle" fontSize="7" fill="var(--svg-ink)">ROI على التكلفة الكلية</text>
               </g>
 
               {/* === تقييم الجودة === */}
               <g transform="translate(5, 245)">
-                <rect x="0" y="0" width="250" height="22" rx="6" fill="white" opacity="0.9" stroke="#e2e8f0" strokeWidth="1" />
-                <text x="8" y="15" fontSize="7" fill="#64748b" fontWeight="bold">{quality.label}</text>
-                <text x="245" y="15" textAnchor="end" fontSize="7">
+                <rect x="0" y="0" width="250" height="22" rx="6" fill="var(--svg-panel)" stroke="var(--svg-border)" strokeWidth="1" />
+                <text x="8" y="15" fontSize="7" fill="var(--svg-ink)" fontWeight="bold">{quality.label}</text>
+                <text x="245" y="15" textAnchor="end" fontSize="7" fill="var(--svg-ink)">
                   {Array.from({ length: 5 }).map((_, i) => i < quality.stars ? "⭐" : "☆").join("")}
                 </text>
               </g>
 
               {/* === السوق المستهدف === */}
               <g transform="translate(5, 275)">
-                <rect x="0" y="0" width="250" height="18" rx="6" fill="white" opacity="0.85" stroke="#e2e8f0" strokeWidth="1" />
-                <text x="8" y="12" fontSize="6" fill="#64748b">السوق: {market.label}</text>
-                <text x="245" y="12" textAnchor="end" fontSize="6" fill="#64748b">معامل الإيراد: ×{market.revMul.toFixed(1)}</text>
+                <rect x="0" y="0" width="250" height="18" rx="6" fill="var(--svg-panel)" stroke="var(--svg-border)" strokeWidth="1" />
+                <text x="8" y="12" fontSize="6.5" fill="var(--svg-ink)">السوق: {market.label}</text>
+                <text x="245" y="12" textAnchor="end" fontSize="6.5" fill="var(--svg-muted)">معامل الإيراد: ×{market.revMul.toFixed(1)}</text>
               </g>
 
               {/* === تلميحات === */}
               <g transform="translate(5, 310)">
                 {toggleCount === 0 && (
-                  <text x="0" y="0" fontSize="6" fill="#f59e0b">⬆ شغّل خيارات القيمة المضافة لترى الفرق!</text>
+                  <text x="0" y="0" fontSize="6" fill="var(--svg-warn)">⬆ شغّل خيارات القيمة المضافة لترى الفرق!</text>
                 )}
                 {toggleCount > 0 && toggleCount < 4 && (
-                  <text x="0" y="0" fontSize="6" fill="#0ea5e9">💡 جرّب إضافة المزيد من المراحل لزيادة الـ ROI</text>
+                  <text x="0" y="0" fontSize="6" fill="var(--svg-info)">💡 جرّب إضافة المزيد من المراحل لزيادة الـ ROI</text>
                 )}
                 {toggleCount >= 4 && toggleCount < 6 && (
-                  <text x="0" y="0" fontSize="6" fill="#16a34a">🔥 أنت قريب من القيمة القصوى! فعّل الكل للوصول لـ Premium</text>
+                  <text x="0" y="0" fontSize="6" fill="var(--svg-accent)">🔥 أنت قريب من القيمة القصوى! فعّل الكل للوصول لـ Premium</text>
                 )}
                 {toggleCount === 6 && (
-                  <text x="0" y="0" fontSize="6" fill="#8b5cf6" fontWeight="bold">🏆 سلسلة كاملة! هذا هو معيار التصدير العالمي</text>
+                  <text x="0" y="0" fontSize="6" fill="var(--svg-accent)" fontWeight="bold">🏆 سلسلة كاملة! هذا هو معيار التصدير العالمي</text>
                 )}
               </g>
             </svg>
@@ -357,15 +367,16 @@ export const ValueAdditionRoiSim = () => {
           <div className="flex-1 space-y-3">
             {/* شريط أدوات — العملة والسوق */}
             <div className="grid grid-cols-2 gap-2">
-              <div className="bg-white rounded-xl border border-slate-200 p-2">
-                <label className="text-xs font-bold text-slate-600 block mb-1.5 px-1">العملة</label>
+              <div className="bg-white dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700 p-2">
+                <span className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1.5 px-1">العملة</span>
                 <div className="flex gap-1">
                   {(["eur", "usd", "tnd"] as Currency[]).map((c) => (
                     <button
                       key={c}
                       onClick={() => setCurrency(c)}
+                      aria-pressed={currency === c}
                       className={cn("flex-1 py-1.5 rounded-lg text-xs font-bold border-2 transition-all",
-                        currency === c ? "bg-indigo-50 border-indigo-400 text-indigo-700" : "bg-slate-50 border-slate-200 text-slate-500"
+                        currency === c ? "bg-indigo-50 dark:bg-indigo-900/40 border-indigo-400 text-indigo-800 dark:text-indigo-200" : "bg-slate-50 dark:bg-slate-700/60 border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300"
                       )}
                     >
                       {CURRENCY_INFO[c].symbol}
@@ -373,15 +384,16 @@ export const ValueAdditionRoiSim = () => {
                   ))}
                 </div>
               </div>
-              <div className="bg-white rounded-xl border border-slate-200 p-2">
-                <label className="text-xs font-bold text-slate-600 block mb-1.5 px-1">السوق</label>
+              <div className="bg-white dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700 p-2">
+                <span className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1.5 px-1">السوق</span>
                 <div className="flex gap-1">
                   {(["local", "regional", "export"] as MarketLevel[]).map((m) => (
                     <button
                       key={m}
                       onClick={() => setMarketLevel(m)}
+                      aria-pressed={marketLevel === m}
                       className={cn("flex-1 py-1.5 rounded-lg text-[9px] font-bold border-2 transition-all leading-tight",
-                        marketLevel === m ? "bg-emerald-50 border-emerald-400 text-emerald-700" : "bg-slate-50 border-slate-200 text-slate-500"
+                        marketLevel === m ? "bg-emerald-50 dark:bg-emerald-900/40 border-emerald-400 text-emerald-800 dark:text-emerald-200" : "bg-slate-50 dark:bg-slate-700/60 border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300"
                       )}
                     >
                       {MARKET_MULTIPLIER[m].label.substring(0, 6)}
@@ -392,8 +404,8 @@ export const ValueAdditionRoiSim = () => {
             </div>
 
             {/* مفاتيح القيمة المضافة */}
-            <div className="bg-indigo-50 rounded-2xl p-3 border border-indigo-200">
-              <h4 className="text-sm font-bold text-indigo-800 mb-2 flex items-center gap-2">
+            <div className="bg-indigo-50 dark:bg-indigo-900/30 rounded-2xl p-3 border border-indigo-200 dark:border-indigo-500/30">
+              <h4 className="text-sm font-bold text-indigo-800 dark:text-indigo-200 mb-2 flex items-center gap-2">
                 <Star size={14} /> مراحل القيمة المضافة ({toggleCount}/6)
               </h4>
               <div className="space-y-1.5">
@@ -404,27 +416,28 @@ export const ValueAdditionRoiSim = () => {
                     <button
                       key={item.key}
                       onClick={() => toggleItem(item.key)}
+                      aria-pressed={isActive}
                       className={cn(
                         "w-full flex items-center justify-between p-2.5 rounded-xl border-2 transition-all active:scale-[0.98]",
-                        isActive ? "bg-white border-indigo-400 shadow-md shadow-indigo-100" : "bg-slate-50 border-slate-200 hover:border-slate-300"
+                        isActive ? "bg-white dark:bg-slate-800 border-indigo-400 shadow-md shadow-indigo-100 dark:shadow-none" : "bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-slate-400"
                       )}
                     >
                       <div className="flex items-center gap-2.5">
                         <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center",
-                          isActive ? "bg-indigo-100 text-indigo-600" : "bg-slate-200 text-slate-400")}>
+                          isActive ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300" : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300")}>
                           <Icon size={14} />
                         </div>
                         <div className="text-right">
-                          <div className={cn("text-xs font-bold", isActive ? "text-indigo-800" : "text-slate-600")}>
+                          <div className={cn("text-xs font-bold", isActive ? "text-indigo-800 dark:text-indigo-200" : "text-slate-700 dark:text-slate-200")}>
                             {item.label}
                           </div>
-                          <div className="text-[9px] text-slate-500">{item.description}</div>
+                          <div className="text-[9px] text-slate-600 dark:text-slate-400">{item.description}</div>
                         </div>
                       </div>
                       <div className="flex gap-2 text-xs font-bold">
-                        <span className="text-red-500">+{(item.cost * market.costMul * rate).toFixed(0)}{symbol}</span>
+                        <span className="text-red-700 dark:text-red-400">+{money(item.cost * market.costMul * rate, symbol)}</span>
                         <ArrowIcon />
-                        <span className="text-emerald-500">+{(item.revenue * market.revMul * rate).toFixed(0)}{symbol}</span>
+                        <span className="text-emerald-700 dark:text-emerald-400">+{money(item.revenue * market.revMul * rate, symbol)}</span>
                       </div>
                     </button>
                   );
@@ -432,44 +445,67 @@ export const ValueAdditionRoiSim = () => {
               </div>
             </div>
 
-            {/* جدول ملخص التكاليف والإيرادات والأرباح */}
+            {/* جدول ملخص التكاليف والإيرادات والأرباح (لكل وحدة، شاملاً التكلفة الثابتة الموزّعة) */}
             <div className="grid grid-cols-4 gap-2">
-              <div className="rounded-xl p-2.5 border border-red-200 bg-red-50">
-                <div className="text-[9px] font-bold text-slate-600">التكلفة</div>
-                <div className="text-base font-black font-mono text-red-600">
-                  {totalCost.toFixed(0)}{symbol}
+              <div className="rounded-xl p-2.5 border border-red-200 dark:border-red-700/50 bg-red-50 dark:bg-red-900/30">
+                <div className="text-[9px] font-bold text-slate-600 dark:text-slate-300">التكلفة/وحدة</div>
+                <div className="text-base font-black font-mono text-red-700 dark:text-red-300">
+                  {money(totalCost, symbol)}
                 </div>
               </div>
-              <div className="rounded-xl p-2.5 border border-emerald-200 bg-emerald-50">
-                <div className="text-[9px] font-bold text-slate-600">الإيراد</div>
-                <div className="text-base font-black font-mono text-emerald-600">
-                  {totalRevenue.toFixed(0)}{symbol}
+              <div className="rounded-xl p-2.5 border border-emerald-200 dark:border-emerald-700/50 bg-emerald-50 dark:bg-emerald-900/30">
+                <div className="text-[9px] font-bold text-slate-600 dark:text-slate-300">الإيراد/وحدة</div>
+                <div className="text-base font-black font-mono text-emerald-700 dark:text-emerald-300">
+                  {money(totalRevenue, symbol)}
                 </div>
               </div>
-              <div className={cn("rounded-xl p-2.5 border", profit > 0 ? "border-purple-200 bg-purple-50" : "border-slate-200 bg-slate-50")}>
-                <div className="text-[9px] font-bold text-slate-600">الربح</div>
-                <div className={cn("text-base font-black font-mono", profit > 0 ? "text-purple-600" : "text-slate-500")}>
-                  {profit.toFixed(0)}{symbol}
+              <div className={cn("rounded-xl p-2.5 border", profit > 0 ? "border-purple-200 dark:border-purple-700/50 bg-purple-50 dark:bg-purple-900/30" : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60")}>
+                <div className="text-[9px] font-bold text-slate-600 dark:text-slate-300">الربح/وحدة</div>
+                <div className={cn("text-base font-black font-mono", profit > 0 ? "text-purple-700 dark:text-purple-300" : "text-slate-600 dark:text-slate-300")}>
+                  {money(profit, symbol)}
                 </div>
               </div>
-              <div className={cn("rounded-xl p-2.5 border", isHighValue ? "border-emerald-200 bg-emerald-50" : "border-blue-200 bg-blue-50")}>
-                <div className="text-[9px] font-bold text-slate-600">ROI</div>
-                <div className={cn("text-base font-black font-mono", isHighValue ? "text-emerald-600" : "text-blue-600")}>
+              <div className={cn("rounded-xl p-2.5 border",
+                tier === "premium" || tier === "high" || tier === "medium"
+                  ? "border-emerald-200 dark:border-emerald-700/50 bg-emerald-50 dark:bg-emerald-900/30"
+                  : tier === "low"
+                    ? "border-amber-200 dark:border-amber-700/50 bg-amber-50 dark:bg-amber-900/30"
+                    : "border-rose-200 dark:border-rose-700/50 bg-rose-50 dark:bg-rose-900/30")}>
+                <div className="text-[9px] font-bold text-slate-600 dark:text-slate-300">ROI على التكلفة</div>
+                <div className={cn("text-base font-black font-mono",
+                  tier === "premium" || tier === "high" || tier === "medium"
+                    ? "text-emerald-700 dark:text-emerald-300"
+                    : tier === "low"
+                      ? "text-amber-700 dark:text-amber-300"
+                      : "text-rose-700 dark:text-rose-300")}>
                   {roi.toFixed(0)}%
                 </div>
               </div>
             </div>
 
             {/* BarChart */}
-            <div className="bg-white rounded-xl border border-slate-200 p-2.5">
-              <h5 className="text-xs font-bold text-slate-600 mb-1.5">مقارنة التكلفة vs الإيراد vs الربح</h5>
-              <div className="w-full h-36">
+            <div className={cn("bg-white dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700 p-2.5", chartVars)}>
+              <h5 className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">مقارنة التكلفة الكلية vs الإيراد vs الربح (لكل وحدة)</h5>
+              <div
+                className="w-full h-36"
+                role="img"
+                aria-label={`مخطط أعمدة يقارن التكلفة الكلية (${money(totalCost, symbol)}) والإيراد (${money(totalRevenue, symbol)}) والربح (${money(profit, symbol)}) لكل وحدة في ${market.label}`}
+              >
                 <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 144 }}>
-                  <BarChart data={barData} layout="vertical">
-                    <XAxis type="number" tick={{ fontSize: 9 }} />
-                    <YAxis type="category" dataKey="name" tick={{ fontSize: 9 }} width={50} />
-                    <Tooltip contentStyle={{ borderRadius: "8px", fontSize: "11px" }}
-                      formatter={(value) => `${Number(value).toFixed(0)}${symbol}`} />
+                  <BarChart
+                    data={barData}
+                    layout="vertical"
+                    accessibilityLayer={false}
+                    role="presentation"
+                    title="مقارنة التكلفة والإيراد والربح لكل وحدة"
+                    desc={`التكلفة الكلية ${money(totalCost, symbol)}، الإيراد ${money(totalRevenue, symbol)}، الربح ${money(profit, symbol)} في ${market.label}`}
+                  >
+                    <XAxis type="number" tick={{ fontSize: 10, fill: "currentColor" }} />
+                    <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: "currentColor" }} width={50} />
+                    <Tooltip
+                      contentStyle={{ borderRadius: "8px", fontSize: "11px", backgroundColor: "var(--tooltip-bg)", color: "var(--tooltip-fg)", borderColor: "var(--tooltip-border)" }}
+                      formatter={(value) => money(Number(value), symbol)}
+                    />
                     <Bar dataKey="value" radius={[0, 6, 6, 0]} barSize={24}>
                       {barData.map((entry) => <Cell key={entry.name} fill={entry.fill} />)}
                     </Bar>
@@ -480,73 +516,98 @@ export const ValueAdditionRoiSim = () => {
 
             {/* PieChart + Break-even toggle */}
             <div className="grid grid-cols-2 gap-2">
-              <div className="bg-white rounded-xl border border-slate-200 p-2.5">
-                <h5 className="text-xs font-bold text-slate-600 mb-1.5">توزيع التكاليف</h5>
-                <div className="w-full h-48">
+              <div className={cn("bg-white dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700 p-2.5", chartVars, "[&_.recharts-pie-label-text]:fill-current")}>
+                <h5 className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">توزيع التكاليف لكل وحدة</h5>
+                <div
+                  className="w-full h-48"
+                  role="img"
+                  aria-label={`مخطط دائري لتوزيع التكلفة لكل وحدة: ${costBreakdown.map((b) => `${b.name} ${money(b.value, symbol)}`).join("، ")}`}
+                >
                   <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 240, height: 192 }}>
-                    <PieChart>
+                    <PieChart
+                      accessibilityLayer={false}
+                      role="presentation"
+                      title="توزيع التكلفة لكل وحدة"
+                      desc={costBreakdown.map((b) => `${b.name} ${money(b.value, symbol)}`).join("، ")}
+                    >
                       <Pie
                         data={costBreakdown}
                         cx="50%" cy="50%" innerRadius={40} outerRadius={60}
                         paddingAngle={3} dataKey="value"
-                        label={({ name, value }) => `${String(name ?? "").substring(0, 8)} ${Number(value).toFixed(0)}${symbol}`}
-                        labelLine={{ strokeWidth: 1 }}
+                        label={({ value }) => `${Math.round((Number(value) / Math.max(1, totalCost)) * 100)}%`}
+                        labelLine={{ strokeWidth: 1, stroke: "currentColor", strokeOpacity: 0.4 }}
                       >
                         {costBreakdown.map((entry, index) => (
                           <Cell key={`pie-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
-                      <Tooltip formatter={(value) => `${Number(value).toFixed(0)}${symbol}`} />
+                      <Tooltip
+                        contentStyle={{ borderRadius: "8px", fontSize: "11px", backgroundColor: "var(--tooltip-bg)", color: "var(--tooltip-fg)", borderColor: "var(--tooltip-border)" }}
+                        formatter={(value) => money(Number(value), symbol)}
+                      />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
               </div>
 
-              <div className="bg-white rounded-xl border border-slate-200 p-2.5">
-                <h5 className="text-xs font-bold text-slate-600 mb-1.5 flex items-center gap-1">
+              <div className={cn("bg-white dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700 p-2.5", chartVars)}>
+                <h5 className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5 flex items-center gap-1">
                   <ShoppingCart size={10} /> نقطة التعادل
                   <button
                     onClick={() => setShowBreakEven(!showBreakEven)}
+                    aria-pressed={showBreakEven}
                     className={cn("px-2 py-0.5 rounded text-[9px] font-bold border",
-                      showBreakEven ? "bg-indigo-100 border-indigo-300 text-indigo-700" : "bg-slate-100 border-slate-200 text-slate-500")}
+                      showBreakEven ? "bg-indigo-100 dark:bg-indigo-900/40 border-indigo-400 text-indigo-800 dark:text-indigo-200" : "bg-slate-100 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-300")}
                   >
                     {showBreakEven ? "إخفاء" : "عرض"}
                   </button>
                 </h5>
-                <div className="w-full h-48">
+                <div
+                  className="w-full h-48"
+                  role={showBreakEven && breakEvenValid ? "img" : undefined}
+                  aria-label={showBreakEven && breakEvenValid ? `منحنى نقطة التعادل: التكلفة الكلية والإيراد مقابل عدد الوحدات؛ نقطة التعادل ${breakEvenUnits.toFixed(1)} وحدة` : undefined}
+                >
                   {showBreakEven ? (
                     breakEvenValid ? (
                       <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 240, height: 192 }}>
-                        <LineChart data={breakEvenData}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                          <XAxis type="number" dataKey="units" domain={[0, "dataMax"]} tick={{ fontSize: 8 }} label={{ value: 'وحدات', position: 'bottom', fontSize: 8 }} />
-                          <YAxis tick={{ fontSize: 8 }} label={{ value: symbol, angle: -90, position: 'insideLeft', fontSize: 8 }} />
-                          <Tooltip contentStyle={{ fontSize: "10px" }}
-                            formatter={(value) => `${Number(value).toFixed(0)}${symbol}`} />
+                        <LineChart
+                          data={breakEvenData}
+                          accessibilityLayer={false}
+                          role="presentation"
+                          title="منحنى نقطة التعادل"
+                          desc={`التكلفة والإيراد مقابل عدد الوحدات؛ نقطة التعادل ${breakEvenUnits.toFixed(1)} وحدة`}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" stroke="currentColor" strokeOpacity={0.15} />
+                          <XAxis type="number" dataKey="units" domain={[0, "dataMax"]} tick={{ fontSize: 10, fill: "currentColor" }} label={{ value: 'وحدات', position: 'bottom', fontSize: 10, fill: "currentColor" }} />
+                          <YAxis tick={{ fontSize: 10, fill: "currentColor" }} label={{ value: symbol, angle: -90, position: 'insideLeft', fontSize: 10, fill: "currentColor" }} />
+                          <Tooltip
+                            contentStyle={{ borderRadius: "8px", fontSize: "11px", backgroundColor: "var(--tooltip-bg)", color: "var(--tooltip-fg)", borderColor: "var(--tooltip-border)" }}
+                            formatter={(value) => money(Number(value), symbol)}
+                          />
                           <ReferenceLine
                             x={breakEvenUnits}
-                            stroke="#f59e0b"
+                            stroke="var(--chart-warn)"
                             strokeDasharray="4 4"
-                            label={{ value: `التعادل ${breakEvenUnits.toFixed(1)} وحدة`, position: 'top', fontSize: 8, fill: '#f59e0b' }}
+                            label={{ value: `التعادل ${breakEvenUnits.toFixed(1)} وحدة`, position: 'top', fontSize: 9, fill: 'var(--chart-warn)' }}
                           />
                           <Line type="monotone" dataKey="cost" stroke={COLORS.cost} strokeWidth={2} dot={false} name="تكلفة" />
                           <Line type="monotone" dataKey="revenue" stroke={COLORS.revenue} strokeWidth={2} dot={false} name="إيراد" />
                         </LineChart>
                       </ResponsiveContainer>
                     ) : (
-                      <div className="h-full flex items-center justify-center text-slate-400 text-xs text-center px-2">
+                      <div className="h-full flex items-center justify-center text-slate-600 dark:text-slate-400 text-xs text-center px-2">
                         سعر الوحدة ≤ التكلفة المتغيرة — لا توجد نقطة تعادل
                       </div>
                     )
                   ) : (
-                    <div className="h-full flex items-center justify-center text-slate-400 text-xs">
+                    <div className="h-full flex items-center justify-center text-slate-600 dark:text-slate-400 text-xs">
                       اضغط "عرض" لرؤية منحنى التعادل
                     </div>
                   )}
                 </div>
-                <p className="text-[10px] text-slate-400 leading-relaxed">
-                  نموذج مبسّط: تكلفة ثابتة توضيحية {fixedCost.toFixed(0)}{symbol} + تكلفة متغيرة للوحدة.
-                  التعادل = الثابت ÷ (سعر الوحدة − التكلفة المتغيرة).
+                <p className="text-[10px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                  نموذج مبسّط: تكلفة ثابتة توضيحية {money(fixedCost, symbol)} لكل دفعة (50 وحدة) = {money(fixedPerUnit, symbol)}/وحدة،
+                  + تكلفة متغيرة للوحدة. التعادل = الثابت ÷ (سعر الوحدة − التكلفة المتغيرة).
                 </p>
               </div>
             </div>
@@ -557,30 +618,34 @@ export const ValueAdditionRoiSim = () => {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
             >
-              {toggleCount === 0 ? (
-                <Alert type="info" title="ℹ الوضع الخام — أقل هامش ربح">
-                  السوق: {market.label}. التكلفة: {totalCost.toFixed(0)}{symbol} ← الإيراد: {totalRevenue.toFixed(0)}{symbol} ← الربح: {profit.toFixed(0)}{symbol} ← ROI على التكلفة: {roi.toFixed(0)}% (هامش الربح: {margin.toFixed(0)}%).
-                  هامش الربح ضئيل جداً. فعّل مراحل القيمة المضافة لترى كيف يرتفع الـ ROI!
-                </Alert>
-              ) : toggleCount >= 6 ? (
-                <Alert type="success" title="🏆 القيمة المضافة القصوى — سلسلة كاملة!">
-                  جميع المراحل ({toggleCount}/6) مفعلة! التكلفة: {totalCost.toFixed(0)}{symbol} ← الإيراد: {totalRevenue.toFixed(0)}{symbol} ← الربح: {profit.toFixed(0)}{symbol} ← ROI على التكلفة: {roi.toFixed(0)}% (هامش الربح: {margin.toFixed(0)}%).
-                  {marketLevel === "export" ? " سوق التصدير يضاعف الإيراد تقريباً (مع تكلفة أعلى ×1.4). " : " جرّب سوق التصدير لرفع الإيراد (بتكلفة أعلى)."}
-                  {isPremium ? " هذا هو معيار المنتج العالمي الفاخر 🌟" : ""}
-                </Alert>
-              ) : (
-                <Alert
-                  type={isPremium ? "success" : isHighValue ? "success" : isProfitable ? "warning" : "warning"}
-                  title={isPremium ? "🌟 قيمة مضافة فائقة!" : isHighValue ? "✅ قيمة مضافة ممتازة!" : isProfitable ? "📈 ربحية جيدة — يمكن تحسينها" : "⚠ تحتاج المزيد من القيمة المضافة"}
-                >
-                  {isPremium
-                    ? `ROI ${roi.toFixed(0)}% — أداء استثنائي! فعّلت ${toggleCount}/6 مراحل.`
-                    : isHighValue
-                      ? `ROI ${roi.toFixed(0)}% — أداء ممتاز! فعّلت ${toggleCount}/6 مراحل. جرّب تفعيل الباقي للوصول للقمة.`
-                      : `ROI ${roi.toFixed(0)}% — ${toggleCount}/6 مراحل مفعلة. ${marketLevel !== "export" ? "سوق التصدير يضاعف الإيراد مع تكلفة أعلى!" : "أضف المزيد من مراحل القيمة!"}`}
-                  {' '}الربح الصافي: {profit.toFixed(0)}{symbol}.
-                </Alert>
-              )}
+              <Alert
+                type={toggleCount === 0 && tier !== "loss" ? (tier === "low" ? "warning" : "info") : toggleCount === 0 ? "danger" : toggleCount >= 6 ? (tier === "loss" ? "danger" : "success") : alertType}
+                title={
+                  toggleCount === 0
+                    ? (tier === "loss" ? "⚠ الوضع الخام — خاسر بعد التكلفة الثابتة" : `ℹ الوضع الخام — ${tier === "low" ? "هامش منخفض" : tier === "medium" ? "هامش معقول" : tier === "high" ? "هامش قوي" : "هامش ممتاز"}`)
+                    : toggleCount >= 6
+                      ? "🏆 القيمة المضافة القصوى — سلسلة كاملة!"
+                      : tier === "premium"
+                        ? "🌟 قيمة مضافة فائقة!"
+                        : tier === "high"
+                          ? "✅ قيمة مضافة ممتازة!"
+                          : tier === "medium"
+                            ? "📈 ربحية جيدة — يمكن تحسينها"
+                            : tier === "low"
+                              ? "⚠ هامش منخفض — أضف قيمة مضافة"
+                              : "❌ خاسر — راجع التكلفة أو السوق"
+                }
+              >
+                السوق: {market.label}. القيم لكل وحدة (تشمل {money(fixedPerUnit, symbol)} تكلفة ثابتة موزعة من {money(fixedCost, symbol)} على 50 وحدة):
+                التكلفة الكلية {money(totalCost, symbol)} ← الإيراد {money(totalRevenue, symbol)} ← الربح {money(profit, symbol)} ← ROI على التكلفة الكلية {roi.toFixed(0)}% (هامش الربح {margin.toFixed(0)}%).
+                {toggleCount === 0
+                  ? (tier === "loss"
+                    ? " التكلفة الكلية أعلى من الإيراد؛ فعّل مراحل القيمة المضافة أو غيّر السوق."
+                    : " فعّل مراحل القيمة المضافة لترى كيف يرتفع الـ ROI والهامش.")
+                  : toggleCount >= 6
+                    ? (marketLevel === "export" ? " سوق التصدير يضاعف الإيراد تقريباً (مع تكلفة أعلى ×1.4)." : " جرّب سوق التصدير لرفع الإيراد (بتكلفة أعلى).") + (tier === "premium" ? " هذا هو معيار المنتج العالمي الفاخر 🌟" : "")
+                    : ` ${toggleCount}/6 مراحل مفعلة.${marketLevel !== "export" ? " سوق التصدير يضاعف الإيراد مع تكلفة أعلى!" : ""} ${tier === "loss" || tier === "low" ? "أضف مراحل أو غيّر السوق لتحسين الهامش." : "جرّب تفعيل الباقي للوصول للقمة."}`}
+              </Alert>
             </motion.div>
           </div>
         </div>
@@ -590,7 +655,7 @@ export const ValueAdditionRoiSim = () => {
 };
 
 const ArrowIcon = () => (
-  <svg width="12" height="12" viewBox="0 0 12 12" className="text-slate-300 inline" style={{ transform: "rotate(180deg)" }}>
+  <svg width="12" height="12" viewBox="0 0 12 12" className="text-slate-500 dark:text-slate-400 inline" style={{ transform: "rotate(180deg)" }} aria-hidden="true">
     <path d="M2,6 L10,6 M7,3 L10,6 L7,9" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );

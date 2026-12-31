@@ -6,15 +6,18 @@ import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
+import { useTheme } from "../contexts/ThemeContext";
 
 export const OsmosisSimulator = () => {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   // مؤشر نسبي لتركيز محلول التربة (0-100) وليس ppm أو EC فعلياً
   const rootSalt = 50;
   const [soilSalt, setSoilSalt] = useState(20);
 
   const isBurn = soilSalt > rootSalt;
   const isStarvation = soilSalt < 10;
-  const isEqual = Math.abs(soilSalt - rootSalt) < 2;
+  const isEqual = !isBurn && !isStarvation && Math.abs(soilSalt - rootSalt) < 2;
   const isOptimal = !isBurn && !isStarvation && !isEqual;
 
   const waterDirection = isBurn ? "out" : isStarvation ? "in" : isEqual ? "none" : "in";
@@ -33,21 +36,21 @@ export const OsmosisSimulator = () => {
     if (isBurn)
       return {
         label: "🔴 احتراق الجذور!",
-        color: "bg-red-100 text-red-700 border-red-300",
+        color: "bg-red-100 text-red-700 border-red-300 dark:bg-red-900/40 dark:text-red-300 dark:border-red-700",
       };
     if (isStarvation)
       return {
         label: "🟡 نقص غذاء",
-        color: "bg-amber-100 text-amber-700 border-amber-300",
+        color: "bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700",
       };
     if (isEqual)
       return {
         label: "⚪ توقف امتصاص",
-        color: "bg-slate-100 text-slate-600 border-slate-300",
+        color: "bg-slate-100 text-slate-600 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600",
       };
     return {
       label: "✅ توازن مثالي",
-      color: "bg-emerald-100 text-emerald-700 border-emerald-300",
+      color: "bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-700",
     };
   };
   const status = getStatus();
@@ -89,7 +92,7 @@ export const OsmosisSimulator = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== المشهد البصري ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center [&_svg]:w-full [&_svg]:h-full relative">
-            <svg viewBox="0 0 260 320" className="w-full h-full">
+            <svg viewBox="0 0 260 320" className="w-full h-full" role="img" aria-label="رسم يوضح حركة الماء بين الجذر والتربة عبر غشاء شبه منفذ">
               <defs>
                 <linearGradient id="waterBlue" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.6" />
@@ -108,12 +111,12 @@ export const OsmosisSimulator = () => {
                 </filter>
               </defs>
 
-              <rect width="260" height="320" rx="12" fill="#f0f9ff" />
+              <rect width="260" height="320" rx="12" fill={isDark ? "#0f172a" : "#f0f9ff"} />
 
               {/* ===== وعاء الجذر (يسار) ===== */}
               <g transform="translate(15, 20)">
-                <rect x="0" y="0" width="100" height="260" rx="12" fill="#f0fdf4" stroke="#86efac" strokeWidth="2" />
-                <text x="50" y="18" textAnchor="middle" fontSize="8" fill="#166534" fontWeight="bold">
+                <rect x="0" y="0" width="100" height="260" rx="12" fill={isDark ? "#052e16" : "#f0fdf4"} stroke="#86efac" strokeWidth="2" />
+                <text x="50" y="18" textAnchor="middle" fontSize="8" fill={isDark ? "#86efac" : "#166534"} fontWeight="bold">
                   داخل الجذر
                 </text>
 
@@ -130,23 +133,23 @@ export const OsmosisSimulator = () => {
                 ))}
 
                 {/* مستوى الماء في الجذر */}
-                <motion.rect
+                <rect
                   x="5"
-                  animate={{ y: 260 - (rootWaterLevel / 100) * 240, height: (rootWaterLevel / 100) * 240 }}
+                  y={260 - (rootWaterLevel / 100) * 240}
+                  height={(rootWaterLevel / 100) * 240}
                   width="90"
                   rx="6"
                   fill="url(#waterBlue)"
-                  transition={{ type: "spring", stiffness: 40, damping: 10 }}
                 />
-                <text x="50" y="250" textAnchor="middle" fontSize="7" fill="#1e40af" fontWeight="bold">
+                <text x="50" y="250" textAnchor="middle" fontSize="7" fill={isDark ? "#93c5fd" : "#1e40af"} fontWeight="bold">
                   مؤشر {rootSalt}
                 </text>
               </g>
 
               {/* ===== الغشاء بينهما ===== */}
               <g transform="translate(115, 20)">
-                <rect x="0" y="0" width="30" height="260" rx="4" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="1" strokeDasharray="4 3" />
-                <text x="15" y="135" textAnchor="middle" fontSize="6" fill="#64748b" transform="rotate(-90, 15, 135)" fontWeight="bold">
+                <rect x="0" y="0" width="30" height="260" rx="4" fill={isDark ? "#334155" : "#e2e8f0"} stroke="#94a3b8" strokeWidth="1" strokeDasharray="4 3" />
+                <text x="15" y="135" textAnchor="middle" fontSize="6" fill={isDark ? "#94a3b8" : "#64748b"} transform="rotate(-90, 15, 135)" fontWeight="bold">
                   غشاء شبه منفذ
                 </text>
               </g>
@@ -193,18 +196,18 @@ export const OsmosisSimulator = () => {
                     <>
                       <line x1="-35" y1="0" x2="10" y2="0" stroke="#22c55e" strokeWidth="4" strokeLinecap="round" />
                       <polygon points="10,0 0,-8 0,8" fill="#22c55e" />
-                      <text x="30" y="5" fontSize="7" fill="#059669" fontWeight="bold">ماء → جذر</text>
+                      <text x="30" y="5" fontSize="7" fill={isDark ? "#34d399" : "#059669"} fontWeight="bold">ماء → جذر</text>
                     </>
                   )}
                   {waterDirection === "out" && (
                     <>
                       <line x1="35" y1="0" x2="-10" y2="0" stroke="#ef4444" strokeWidth="4" strokeLinecap="round" />
                       <polygon points="-10,0 0,-8 0,8" fill="#ef4444" />
-                      <text x="-50" y="5" fontSize="7" fill="#dc2626" fontWeight="bold">ماء → تربة</text>
+                      <text x="-50" y="5" fontSize="7" fill={isDark ? "#f87171" : "#dc2626"} fontWeight="bold">ماء → تربة</text>
                     </>
                   )}
                   {waterDirection === "none" && (
-                    <text x="0" y="5" textAnchor="middle" fontSize="8" fill="#64748b" fontWeight="bold">
+                    <text x="0" y="5" textAnchor="middle" fontSize="8" fill={isDark ? "#94a3b8" : "#64748b"} fontWeight="bold">
                       = متوازن
                     </text>
                   )}
@@ -213,8 +216,8 @@ export const OsmosisSimulator = () => {
 
               {/* ===== وعاء التربة (يمين) ===== */}
               <g transform="translate(145, 20)">
-                <rect x="0" y="0" width="100" height="260" rx="12" fill="#fffbeb" stroke="#fde68a" strokeWidth="2" />
-                <text x="50" y="18" textAnchor="middle" fontSize="8" fill="#92400e" fontWeight="bold">
+                <rect x="0" y="0" width="100" height="260" rx="12" fill={isDark ? "#1e293b" : "#fffbeb"} stroke="#fde68a" strokeWidth="2" />
+                <text x="50" y="18" textAnchor="middle" fontSize="8" fill={isDark ? "#fbbf24" : "#92400e"} fontWeight="bold">
                   التربة
                 </text>
 
@@ -243,13 +246,13 @@ export const OsmosisSimulator = () => {
                 ))}
 
                 {/* مستوى الماء في التربة */}
-                <motion.rect
+                <rect
                   x="5"
-                  animate={{ y: 260 - (soilWaterLevel / 100) * 240, height: (soilWaterLevel / 100) * 240 }}
+                  y={260 - (soilWaterLevel / 100) * 240}
+                  height={(soilWaterLevel / 100) * 240}
                   width="90"
                   rx="6"
                   fill={isBurn ? "url(#waterRed)" : "url(#waterBlue)"}
-                  transition={{ type: "spring", stiffness: 40, damping: 10 }}
                 />
                 <text x="50" y="250" textAnchor="middle" fontSize="7" fill={isBurn ? "#dc2626" : "#1e40af"} fontWeight="bold">
                   مؤشر {soilSalt}
@@ -258,17 +261,17 @@ export const OsmosisSimulator = () => {
 
               {/* مؤشرات */}
               <g transform="translate(10, 285)">
-                <rect x="0" y="0" width="240" height="28" rx="6" fill="white" opacity="0.9" stroke="#e2e8f0" strokeWidth="1" />
+                <rect x="0" y="0" width="240" height="28" rx="6" fill={isDark ? "#1e293b" : "white"} opacity="0.9" stroke={isDark ? "#334155" : "#e2e8f0"} strokeWidth="1" />
 
-                <text x="10" y="10" fontSize="5.5" fill="#64748b">مؤشر الجذر</text>
-                <text x="10" y="21" fontSize="7" fontFamily="monospace" fill="#16a34a" fontWeight="bold">{rootSalt}</text>
+                <text x="10" y="10" fontSize="5.5" fill={isDark ? "#94a3b8" : "#64748b"}>مؤشر الجذر</text>
+                <text x="10" y="21" fontSize="7" fontFamily="monospace" fill={isDark ? "#4ade80" : "#16a34a"} fontWeight="bold">{rootSalt}</text>
 
-                <text x="85" y="10" fontSize="5.5" fill="#64748b">اتجاه الماء</text>
+                <text x="85" y="10" fontSize="5.5" fill={isDark ? "#94a3b8" : "#64748b"}>اتجاه الماء</text>
                 <text x="85" y="21" fontSize="7" fontFamily="monospace" fill={isBurn ? "#dc2626" : "#059669"} fontWeight="bold">
                   {waterFlowLabel}
                 </text>
 
-                <text x="180" y="10" fontSize="5.5" fill="#64748b">مؤشر التربة</text>
+                <text x="180" y="10" fontSize="5.5" fill={isDark ? "#94a3b8" : "#64748b"}>مؤشر التربة</text>
                 <text x="180" y="21" fontSize="7" fontFamily="monospace" fill={isBurn ? "#dc2626" : "#d97706"} fontWeight="bold">
                   {soilSalt}
                 </text>
@@ -292,13 +295,13 @@ export const OsmosisSimulator = () => {
 
             {/* مقاييس سريعة */}
             <div className="grid grid-cols-2 gap-2">
-              <div className="bg-green-50 rounded-xl p-3 border border-green-200">
-                <div className="text-[10px] font-bold text-green-700">داخل الجذر</div>
-                <div className="text-xl font-black font-mono text-green-600">
+              <div className="bg-green-50 rounded-xl p-3 border border-green-200 dark:bg-green-900/30 dark:border-green-800">
+                <div className="text-[10px] font-bold text-green-700 dark:text-green-300">داخل الجذر</div>
+                <div className="text-xl font-black font-mono text-green-700 dark:text-green-300">
                   {rootSalt}{" "}
                   <span className="text-xs">مؤشر</span>
                 </div>
-                <div className="w-full h-1.5 bg-green-200 rounded-full mt-1 overflow-hidden">
+                <div className="w-full h-1.5 bg-green-200 rounded-full mt-1 overflow-hidden dark:bg-green-900/40">
                   <motion.div
                     className="h-full bg-green-500 rounded-full"
                     animate={{ width: `${rootSalt}%` }}
@@ -310,23 +313,23 @@ export const OsmosisSimulator = () => {
                 className={cn(
                   "rounded-xl p-3 border",
                   isBurn
-                    ? "bg-red-50 border-red-200"
+                    ? "bg-red-50 border-red-200 dark:bg-red-900/30 dark:border-red-800"
                     : isStarvation
-                      ? "bg-amber-50 border-amber-200"
-                      : "bg-amber-50 border-amber-200"
+                      ? "bg-amber-50 border-amber-200 dark:bg-amber-900/30 dark:border-amber-800"
+                      : "bg-amber-50 border-amber-200 dark:bg-amber-900/30 dark:border-amber-800"
                 )}
               >
-                <div className="text-[10px] font-bold text-amber-700">التربة</div>
+                <div className="text-[10px] font-bold text-amber-700 dark:text-amber-300">التربة</div>
                 <div
                   className={cn(
                     "text-xl font-black font-mono",
-                    isBurn ? "text-red-600" : "text-amber-600"
+                    isBurn ? "text-red-700 dark:text-red-300" : "text-amber-700 dark:text-amber-300"
                   )}
                 >
                   {soilSalt}{" "}
                   <span className="text-xs">مؤشر</span>
                 </div>
-                <div className="w-full h-1.5 bg-amber-200 rounded-full mt-1 overflow-hidden">
+                <div className="w-full h-1.5 bg-amber-200 rounded-full mt-1 overflow-hidden dark:bg-amber-900/40">
                   <motion.div
                     className={cn(
                       "h-full rounded-full",
@@ -340,31 +343,31 @@ export const OsmosisSimulator = () => {
             </div>
 
             {/* منطقة النطاق الأمثل */}
-            <div className="bg-white rounded-xl border border-slate-200 p-3">
-              <div className="text-xs font-bold text-slate-600 mb-2">النطاقات:</div>
+            <div className="bg-white rounded-xl border border-slate-200 p-3 dark:bg-slate-800 dark:border-slate-700">
+              <div className="text-xs font-bold text-slate-600 mb-2 dark:text-slate-300">النطاقات:</div>
               <div className="flex gap-1 text-[10px]">
-                <div className="flex-1 bg-amber-100 text-amber-800 rounded-lg p-1.5 text-center font-bold">
+                <div className="flex-1 bg-amber-100 text-amber-800 rounded-lg p-1.5 text-center font-bold dark:bg-amber-900/40 dark:text-amber-200">
                   🟡 مجاعة
                   <br />
-                  <span className="text-[8px] font-normal">0-10</span>
+                  <span className="text-[8px] font-normal">0-9</span>
                 </div>
-                <div className="flex-1 bg-emerald-100 text-emerald-800 rounded-lg p-1.5 text-center font-bold">
+                <div className="flex-1 bg-emerald-100 text-emerald-800 rounded-lg p-1.5 text-center font-bold dark:bg-emerald-900/40 dark:text-emerald-200">
                   🟢 مثالي
                   <br />
                   <span className="text-[8px] font-normal">10-48</span>
                 </div>
-                <div className="flex-1 bg-blue-100 text-blue-800 rounded-lg p-1.5 text-center font-bold">
+                <div className="flex-1 bg-blue-100 text-blue-800 rounded-lg p-1.5 text-center font-bold dark:bg-blue-900/40 dark:text-blue-200">
                   🔵 توازن
                   <br />
-                  <span className="text-[8px] font-normal">48-50</span>
+                  <span className="text-[8px] font-normal">49-50</span>
                 </div>
-                <div className="flex-1 bg-red-100 text-red-800 rounded-lg p-1.5 text-center font-bold">
+                <div className="flex-1 bg-red-100 text-red-800 rounded-lg p-1.5 text-center font-bold dark:bg-red-900/40 dark:text-red-200">
                   🔴 بلزمة
                   <br />
-                  <span className="text-[8px] font-normal">&gt;50</span>
+                  <span className="text-[8px] font-normal">51+</span>
                 </div>
               </div>
-              <div className="text-[9px] text-slate-400 mt-2">
+              <div className="text-[9px] text-slate-400 mt-2 dark:text-slate-400">
                 القيم مؤشر نسبي توضيحي لتركيز محلول التربة، وليست ppm أو EC محددة.
               </div>
             </div>
@@ -406,7 +409,7 @@ export const OsmosisSimulator = () => {
 
             {/* تلميح */}
             {isOptimal && (
-              <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl p-2 text-center text-xs text-emerald-700 font-bold">
+              <div className="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl p-2 text-center text-xs text-emerald-700 font-bold dark:from-emerald-900/30 dark:to-teal-900/30 dark:border-emerald-800 dark:text-emerald-300">
                 💡 الخاصية الأسموزية: الماء يتحرك عبر الغشاء من الجهد المائي الأعلى
                 (التركيز الأقل) إلى الأقل؛ وفي النبات يتدخل الضغط أيضاً في تحديد الاتجاه.
               </div>

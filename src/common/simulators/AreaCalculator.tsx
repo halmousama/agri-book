@@ -4,8 +4,46 @@ import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Slider } from "../components/ui/Slider";
 import { Alert } from "../components/ui/Alert";
+import { useTheme } from "../contexts/ThemeContext";
+
+const NumberField = ({
+  id,
+  value,
+  onChange,
+  min,
+  className,
+}: {
+  id: string;
+  value: number;
+  onChange: (v: number) => void;
+  min: number;
+  className: string;
+}) => {
+  const [draft, setDraft] = useState(String(value));
+  return (
+    <input
+      id={id}
+      type="number"
+      value={draft}
+      min={min}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        const n = Number(e.target.value);
+        if (e.target.value !== "" && Number.isFinite(n) && n >= min) onChange(n);
+      }}
+      onBlur={(e) => {
+        const raw = e.currentTarget.value;
+        const n = Number(raw);
+        if (raw === "" || !Number.isFinite(n) || n < min) setDraft(String(value));
+      }}
+      className={className}
+    />
+  );
+};
 
 export const AreaCalculator = () => {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [area, setArea] = useState(10000);
   const [rowSpace, setRowSpace] = useState(6);
   const [plantSpace, setPlantSpace] = useState(6);
@@ -41,8 +79,8 @@ export const AreaCalculator = () => {
             className={cn(
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2",
               isDense
-                ? "bg-amber-50 border-amber-300 text-amber-700"
-                : "bg-emerald-50 border-emerald-300 text-emerald-700"
+                ? "bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-900/30 dark:border-amber-700 dark:text-amber-300"
+                : "bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-900/30 dark:border-emerald-700 dark:text-emerald-300"
             )}
           >
             {maxTrees.toLocaleString()} شتلة
@@ -52,11 +90,11 @@ export const AreaCalculator = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== المشهد البصري ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center relative">
-            <svg viewBox="0 0 200 280" className="w-full h-full">
+            <svg viewBox="0 0 200 280" className="w-full h-full" role="img" aria-label="رسم توضيحي لشبكة أشجار الفاكهة في قطعة الأرض حسب المسافات">
               <defs>
                 <linearGradient id="fieldGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#fefce8" />
-                  <stop offset="100%" stopColor="#fef9c3" />
+                  <stop offset="0%" stopColor={isDark ? "#1e293b" : "#fefce8"} />
+                  <stop offset="100%" stopColor={isDark ? "#2a2a12" : "#fef9c3"} />
                 </linearGradient>
                 <filter id="treeGlow">
                   <feGaussianBlur stdDeviation="1" result="blur" />
@@ -93,28 +131,29 @@ export const AreaCalculator = () => {
               )}
 
               <g transform="translate(10, 255)">
-                <rect x="0" y="0" width="180" height="20" rx="6" fill="white" opacity="0.85" stroke="#e2e8f0" strokeWidth="1" />
+                <rect x="0" y="0" width="180" height="20" rx="6" fill={isDark ? "#1e293b" : "white"} opacity="0.85" stroke={isDark ? "#334155" : "#e2e8f0"} strokeWidth="1" />
                 <Ruler size={8} className="inline" />
-                <text x="20" y="14" fontSize="7" fill="#64748b">شجرة في كل </text>
+                <text x="20" y="14" fontSize="7" fill={isDark ? "#94a3b8" : "#64748b"}>شجرة في كل </text>
                 <text x="74" y="14" fontSize="7" fill="#047857" fontWeight="bold">{treeArea} م²</text>
-                <text x="130" y="14" fontSize="8" fill="#22c55e" fontWeight="bold">{displayTrees}</text>
+                <text x="118" y="14" fontSize="6" fill={isDark ? "#94a3b8" : "#64748b"}>عرض {displayTrees} (≤100)</text>
               </g>
             </svg>
           </div>
 
           {/* ===== لوحة التحكم ===== */}
           <div className="flex-1 space-y-3">
-            <div className="bg-emerald-50 rounded-xl border border-emerald-200 p-4">
-              <label className="block text-sm font-bold text-emerald-800 mb-2">
+            <div className="bg-emerald-50 rounded-xl border border-emerald-200 p-4 dark:bg-emerald-900/30 dark:border-emerald-800">
+              <label htmlFor="area-calc-area" className="block text-sm font-bold text-emerald-800 mb-2 dark:text-emerald-200">
                 المساحة الإجمالية (متر مربع):
               </label>
-              <input
-                type="number"
+              <NumberField
+                id="area-calc-area"
                 value={area}
-                onChange={(e) => setArea(Math.max(100, Number(e.target.value)))}
+                min={100}
+                onChange={setArea}
                 className="w-full p-3 rounded-xl border border-emerald-200 dark:border-emerald-700 font-mono text-lg focus:ring-2 focus:ring-emerald-500 bg-white dark:bg-slate-800 dark:text-white"
               />
-              <span className="text-xs text-emerald-600 mt-1 block">1 هكتار = 10,000 م²</span>
+              <span className="text-xs text-emerald-700 mt-1 block dark:text-emerald-300">1 هكتار = 10,000 م²</span>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -140,25 +179,26 @@ export const AreaCalculator = () => {
 
             <div className="bg-slate-100 dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 flex items-center justify-between shadow-lg">
               <div>
-                <span className="block text-emerald-600 dark:text-emerald-400 text-xs font-bold mb-1">الاحتياج النظري للشتلات:</span>
+                <span className="block text-emerald-700 dark:text-emerald-400 text-xs font-bold mb-1">الاحتياج النظري للشتلات:</span>
                 <span className="text-2xl font-black font-mono text-slate-800 dark:text-white">{maxTrees.toLocaleString()}</span>
                 <span className="text-slate-500 dark:text-slate-400 text-sm mr-2">شتلة</span>
                 <span className="block text-[10px] text-slate-500 dark:text-slate-400 mt-1">
-                  هذا العدد نظري (المساحة ÷ مساحة الشجرة): اطرح مساحات الطرق والحدود والأعمام،
+                  هذا العدد نظري (المساحة ÷ مساحة الشجرة): اطرح مساحات الطرق والحدود والأعمدة،
                   واضبط نحو {requiredWithBuffer.toLocaleString()} شتلة بهامش استبدال ~5–10%.
+                  الرسم التوضيحي يعرض حتى 100 شجرة فقط.
                 </span>
               </div>
-              <Trees size={32} className="text-emerald-500 opacity-50 shrink-0" />
+              <Trees size={32} className="text-emerald-700 opacity-50 shrink-0 dark:text-emerald-300" />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <div className="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 dark:bg-slate-800/60 dark:border-slate-700">
                 <div className="text-xs font-bold text-slate-600 dark:text-slate-400">مساحة الشجرة الواحدة</div>
-                <div className="text-lg font-black font-mono text-emerald-600">{treeArea} م²</div>
+                <div className="text-lg font-black font-mono text-emerald-700 dark:text-emerald-300">{treeArea} م²</div>
               </div>
-              <div className="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 dark:bg-slate-800/60 dark:border-slate-700">
                 <div className="text-xs font-bold text-slate-600 dark:text-slate-400">الكثافة</div>
-                <div className="text-lg font-black font-mono text-emerald-600">{density.toFixed(0)}/هكتار</div>
+                <div className="text-lg font-black font-mono text-emerald-700 dark:text-emerald-300">{density.toFixed(0)}/هكتار</div>
               </div>
             </div>
 

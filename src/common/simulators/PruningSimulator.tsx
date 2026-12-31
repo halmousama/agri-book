@@ -7,8 +7,11 @@ import {
 import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 import { Alert } from "../components/ui/Alert";
+import { useTheme } from "../contexts/ThemeContext";
 
 export const PruningSimulator = () => {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [isPruned, setIsPruned] = useState(false);
 
   return (
@@ -37,8 +40,8 @@ export const PruningSimulator = () => {
             className={cn(
               "px-3 py-1.5 rounded-xl text-xs font-bold border-2",
               isPruned
-                ? "bg-emerald-100 text-emerald-700 border-emerald-300"
-                : "bg-amber-100 text-amber-700 border-amber-300"
+                ? "bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-700"
+                : "bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700"
             )}
             animate={!isPruned ? { scale: [1, 1.02, 1] } : {}}
             transition={{ duration: 2, repeat: Infinity }}
@@ -50,7 +53,7 @@ export const PruningSimulator = () => {
         <div className="flex flex-col lg:flex-row gap-6 items-stretch lg:items-start">
           {/* ===== SVG Panel ===== */}
           <div className="w-full lg:w-80 h-auto sm:h-96 shrink-0 overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-md p-3 flex items-center justify-center relative">
-            <svg viewBox="0 0 200 280" className="w-full h-full">
+            <svg viewBox="0 0 200 280" className="w-full h-full" role="img" aria-label="رسم يوضح نمو الشجرة قبل التقليم وبعده وتحرر البراعم الجانبية">
               <defs>
                 <linearGradient id="soilPrune" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#78350f" stopOpacity="0.3" />
@@ -70,7 +73,7 @@ export const PruningSimulator = () => {
                 y="0"
                 width="200"
                 height="280"
-                fill="#f0f9ff"
+                fill={isDark ? "#0f172a" : "#f0f9ff"}
                 rx="8"
               />
 
@@ -249,7 +252,7 @@ export const PruningSimulator = () => {
                 y="275"
                 textAnchor="middle"
                 fontSize="7"
-                fill="#78350f"
+                fill={isDark ? "#fcd34d" : "#78350f"}
                 fontWeight="bold"
                 opacity="0.6"
               >
@@ -266,7 +269,7 @@ export const PruningSimulator = () => {
               className={cn(
                 "w-full py-4 rounded-2xl font-bold text-base transition-all active:scale-[0.97] flex items-center justify-center gap-2 shadow-lg",
                 isPruned
-                  ? "bg-emerald-100 text-emerald-700 border-2 border-emerald-300 hover:bg-emerald-200"
+                  ? "bg-emerald-100 text-emerald-700 border-2 border-emerald-300 hover:bg-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-700"
                   : "bg-gradient-to-r from-red-500 to-red-600 text-white hover:from-red-600 hover:to-red-700 shadow-red-200"
               )}
             >
@@ -314,8 +317,8 @@ export const PruningSimulator = () => {
             </motion.div>
 
             {/* Tip */}
-            <div className="bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-600 leading-relaxed">
-              <strong className="text-slate-800">نصيحة هندسية:</strong> هذا
+            <div className="bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-600 leading-relaxed dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300">
+              <strong className="text-slate-800 dark:text-slate-100">نصيحة هندسية:</strong> هذا
               المبدأ يستخدم لتشكيل أشجار الفاكهة (النظام الكأسي — Open Center)
               وتكثيف شجيرات الزينة والريحان، لكن الحاجة للتقليم ونظامه تختلفان
               حسب النوع والصنف والغرض؛ والتقليم المفرط قد يضر.
@@ -323,19 +326,19 @@ export const PruningSimulator = () => {
 
             {/* Quick stats */}
             <div className="grid grid-cols-2 gap-2">
-              <div className="bg-white rounded-xl border border-slate-200 p-2">
-                <div className="text-[9px] font-bold text-slate-600">
+              <div className="bg-white rounded-xl border border-slate-200 p-2 dark:bg-slate-800 dark:border-slate-700">
+                <div className="text-[9px] font-bold text-slate-600 dark:text-slate-300">
                   عدد الفروع
                 </div>
-                <div className="text-sm font-black font-mono text-emerald-600">
+                <div className="text-sm font-black font-mono text-emerald-700 dark:text-emerald-300">
                   {isPruned ? "عدة فروع (تختلف)" : "فرع رئيسي واحد"}
                 </div>
               </div>
-              <div className="bg-white rounded-xl border border-slate-200 p-2">
-                <div className="text-[9px] font-bold text-slate-600">
+              <div className="bg-white rounded-xl border border-slate-200 p-2 dark:bg-slate-800 dark:border-slate-700">
+                <div className="text-[9px] font-bold text-slate-600 dark:text-slate-300">
                   التعرض للضوء
                 </div>
-                <div className="text-sm font-black font-mono text-amber-600">
+                <div className="text-sm font-black font-mono text-amber-700 dark:text-amber-300">
                   {isPruned ? "ممتاز" : "ضعيف"}
                 </div>
               </div>
