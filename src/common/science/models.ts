@@ -36,7 +36,11 @@ export const mmToLitersPerHa = (mm: number): number => mm * WATER.litersPerMmPer
 /** Conversion check: 7 mm over 1 ha = 70,000 L. */
 export const mmToCubicMetersPerHa = (mm: number): number => mm * WATER.cubicMetersPerMmPerHa;
 
-/** Leaching fraction required to hold root-zone salinity at ECe for water salinity ECw. */
+/**
+ * Leaching fraction required to hold root-zone salinity at ECe for water salinity ECw.
+ * Note: ECe = ECw(1 + 1/LF)/5 can fall below ECw when LF > 25% (e.g. tomato at
+ * ECe 2.5 with ECw 5 needs LF ~67%), but it never reaches zero.
+ */
 export const leachingFraction = (ecw: number, ece: number): number => {
   const denom = 5 * ece - ecw;
   if (denom <= 0) return Number.NaN;

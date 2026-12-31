@@ -1,4 +1,4 @@
-// Auto-generated mapping: chapter route -> simulator component files (re-run tools script if imports change).
+// Auto-generated mapping: chapter route -> simulator component files. Regenerate with: node tools/generate-chapter-simulators.mjs
 export const CHAPTER_SIMULATORS: Record<string, string[]> = {
   "book-01-nature-logic/chapter01": ["TurgorSimulator"],
   "book-01-nature-logic/chapter02": ["OsmosisSimulator"],
