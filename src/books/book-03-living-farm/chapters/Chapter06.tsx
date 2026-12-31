@@ -209,7 +209,7 @@ export default function Chapter06() {
         <h4>الأعلاف الخضراء — مطعم الحيوانات الدائم</h4>
 
         <p>
-          لضمان أن علف حيواناتنا منتج محليًا 100%، نزرع مساحات مخصصة للأعلاف:
+          نزرع مساحات مخصصة للأعلاف والحبوب (10 هكتارات مروية ضمن بند المراعي والأعلاف، مع 30 هكتارًا مراعٍ مظللة) لتغطية جزء من الاحتياج، ونستورد الباقي (علف مركز، كسب، حبوب، مكمّلات معدنية) وفق ميزان العلف التالي:
         </p>
 
         <ul className="list-disc list-inside space-y-2 mb-6">
@@ -217,6 +217,30 @@ export default function Chapter06() {
           <li className="text-lg"><strong>البرسيم/النفل (Clover)</strong>: غطاء أرضي بقولي نيتروجيني، علف ناعم ممتاز للدواجن والأرانب.</li>
           <li className="text-lg"><strong>نجيل رودس (Rhodes Grass)</strong>: عشب صيفي يتحمل الحرارة الشديدة، ممتاز للأبقار والجمال.</li>
         </ul>
+
+        <div className="overflow-x-auto my-6">
+          <table className="w-full text-sm text-right border-collapse">
+            <thead>
+              <tr className="bg-amber-50 dark:bg-amber-900/30">
+                <th className="p-3 border border-slate-200 dark:border-slate-700 font-bold">بند ميزان العلف (مادة جافة)</th>
+                <th className="p-3 border border-slate-200 dark:border-slate-700 font-bold">الكمية التقديرية</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td className="p-3 border border-slate-200 dark:border-slate-700">احتياج الماشية والدواجن</td><td className="p-3 border border-slate-200 dark:border-slate-700">~170 طن/سنة (30 بقرة × 6 + 20 جملًا × 8 + 500 دجاجة × 0.12 كغ/يوم + أنواع أخرى ~60 كغ/يوم)</td></tr>
+              <tr className="bg-slate-50 dark:bg-slate-800/50"><td className="p-3 border border-slate-200 dark:border-slate-700">المراعي المطرية (30 هكتارًا)</td><td className="p-3 border border-slate-200 dark:border-slate-700">~15–30 طن/سنة</td></tr>
+              <tr><td className="p-3 border border-slate-200 dark:border-slate-700">الأعلاف والحبوب المروية (10 هكتارات)</td><td className="p-3 border border-slate-200 dark:border-slate-700">~70–110 طن/سنة</td></tr>
+              <tr className="bg-slate-50 dark:bg-slate-800/50"><td className="p-3 border border-slate-200 dark:border-slate-700">يرقات الجندي الأسود من مخلفات المزرعة</td><td className="p-3 border border-slate-200 dark:border-slate-700">~5–10 طن/سنة</td></tr>
+              <tr><td className="p-3 border border-slate-200 dark:border-slate-700"><strong>مجموع العلف المحلي</strong></td><td className="p-3 border border-slate-200 dark:border-slate-700"><strong>~90–150 طن/سنة (نحو 53–88% من الاحتياج)</strong></td></tr>
+              <tr className="bg-slate-50 dark:bg-slate-800/50"><td className="p-3 border border-slate-200 dark:border-slate-700"><strong>المستورد (علف مركز، كسب، حبوب، مكمّلات)</strong></td><td className="p-3 border border-slate-200 dark:border-slate-700"><strong>~20–80 طن/سنة (نحو 12–47% من الاحتياج)</strong></td></tr>
+              <tr><td className="p-3 border border-slate-200 dark:border-slate-700">علف الأسماك (80 طن بلطي شبه مكثف، معامل تحويل 1.3–1.8)</td><td className="p-3 border border-slate-200 dark:border-slate-700">~100–145 طن/سنة؛ يغطي محليًا من يرقات BSF نحو 5–10% فقط، والباقي علف تجاري مستورد</td></tr>
+              <tr className="bg-slate-50 dark:bg-slate-800/50"><td className="p-3 border border-slate-200 dark:border-slate-700">ماء الأعلاف المروية</td><td className="p-3 border border-slate-200 dark:border-slate-700">~100–200 ألف م³/سنة تُضاف إلى ميزان الماء</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          المدى مدى سيناريوهات متقابلة لا يُجمع طرفاه: المحلي 90–150 طن يقابله مستورد 80–20 طن، والمجموع ≈170 طن/سنة (المحلي 53–88% والمستورد 12–47%). الأرقام تصميمية وتحتاج معايرة بوزن العلف الفعلي؛ المستورد يعني أن الحلقة ليست مغلقة تمامًا وأن النيتروجين والفوسفور يدخلان من الخارج ويجب حساب ما يخرج مع المبيعات.
+        </p>
 
         <h4>الغطاء الأرضي الحي — درع التربة</h4>
 

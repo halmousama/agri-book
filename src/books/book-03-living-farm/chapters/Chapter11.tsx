@@ -28,7 +28,7 @@ export default function Chapter11() {
       <hr className="my-8 border-slate-200 dark:border-slate-700" />
 
       <div
-        className="prose prose-slate dark:prose-invert max-w-none
+        className="prose prose-slate dark:prose-invert max-w-none min-w-0 overflow-x-auto
         prose-headings:scroll-mt-20
         prose-h1:text-3xl prose-h1:font-extrabold prose-h1:text-slate-900 dark:prose-h1:text-slate-100 prose-h1:border-b prose-h1:border-slate-200 dark:prose-h1:border-slate-700 prose-h1:pb-4 prose-h1:mb-6
         prose-h2:text-2xl prose-h2:font-bold prose-h2:text-slate-800 dark:prose-h2:text-slate-200 prose-h2:border-b prose-h2:border-slate-100 dark:prose-h2:border-slate-800 prose-h2:pb-2 prose-h2:mb-4
@@ -40,10 +40,10 @@ export default function Chapter11() {
         prose-ol:list-decimal prose-ol:pr-6
         prose-li:text-slate-600 dark:prose-li:text-slate-400 prose-li:my-1
         prose-table:w-full prose-table:border-collapse prose-table:text-sm prose-table:my-6
-        prose-th:bg-amber-600 prose-th:text-white prose-th:p-3 prose-th:text-right
+        prose-th:bg-amber-700 prose-th:text-white prose-th:p-3 prose-th:text-right
         prose-td:p-3 prose-td:border-b prose-td:border-slate-100 dark:prose-td:border-slate-800
         prose-tr:bg-white dark:prose-tr:bg-slate-900
-        prose-tr:even:bg-amber-50 dark:prose-tr:even:bg-amber-900/10
+        prose-tr:even:bg-amber-50 dark:prose-tr:even:bg-slate-800/40
         prose-code:bg-slate-100 dark:prose-code:bg-slate-800 prose-code:text-amber-700 dark:prose-code:text-amber-300 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-sm
         prose-hr:border-slate-200 dark:prose-hr:border-slate-700 prose-hr:my-8
         prose-blockquote:border-r-4 prose-blockquote:border-amber-400 prose-blockquote:bg-amber-50 dark:prose-blockquote:bg-amber-900/20 prose-blockquote:pr-4 prose-blockquote:py-2 prose-blockquote:my-4 prose-blockquote:text-slate-600 dark:prose-blockquote:text-slate-400

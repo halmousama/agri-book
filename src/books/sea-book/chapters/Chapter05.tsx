@@ -20,13 +20,13 @@ export default function Chapter05() {
       <div className="prose-custom">
         <p>
           هذا الفصل هو <strong>مرجعك السريع</strong> في الميدان. ثلاثة أقسام مستقلة:
-          قاموس للمصطلحات البحرية، دليل لأشهر الأسماك في المتوسط والمياه العربية، ودليل مصوّر لعقد الصيد الطرفية (مع تحذير: عقد الربط البحرية كربطة الونش والمرساة شيء منفصل).
+          قاموس للمصطلحات البحرية (مغاربي بالأساس مع مقابلات خليجية حيث توفرت)، دليل لأشهر الأسماك حسب المنطقة، ودليل مصوّر لعقد الصيد الطرفية (مع تحذير: عقد الربط البحرية كربطة الونش والمرساة شيء منفصل).
         </p>
 
         <h2>📖 القسم الأول: قاموس المصطلحات البحرية</h2>
         <p>
           لغة البحر عالم خاص. معرفة المصطلحات تخولك فهم حديث الصيادين القدامى، وقراءة التقارير الجوية،
-          والتواصل مع الصيادين الآخرين.
+          والتواصل مع الصيادين الآخرين. معظم المصطلحات هنا مغاربية (تونس/الجزائر/المغرب) مع مقابلات خليجية حيث وُجدت؛ اسأل صيادي منطقتك عن المقابل المحلي.
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 my-6">
@@ -72,16 +72,17 @@ export default function Chapter05() {
           </div>
         </div>
 
-        <h2>🐟 القسم الثاني: دليل أشهر الأسماك في المتوسط والمياه العربية</h2>
+        <h2>🐟 القسم الثاني: دليل أشهر الأسماك — حسب المنطقة</h2>
         <p>
-          مياه البحر المتوسط غنية بأنواع متعددة من الأسماك، ويشترك الكثير منها بين سواحل المغرب العربي والمشرق والخليج. لكل نوع سلوكه الخاص، طعمه المفضل، وموسمه. الأسماء المحلية تختلف من بلد إلى آخر، لذا اعتمد الاسم العلمي عند التحقق أو البيع أو الشراء.
+          تختلف الأنواع بين المتوسط والمغرب العربي من جهة والخليج والبحر الأحمر من جهة أخرى. تشترك بعض الأنواع (مثل البوري وبعض أسماك السريولا/الكنعد حسب البلد)، بينما تختص أنواع القاروص الأوروبي والورقة والدنيس والحبار بالمتوسط والأطلسي ولا توجد طبيعياً في الخليج أو البحر الأحمر. الأسماء المحلية تختلف من بلد إلى آخر، لذا اعتمد الاسم العلمي والمنطقة عند التحقق أو البيع أو الشراء.
         </p>
 
         <div className="overflow-x-auto my-6">
           <table className="w-full text-sm border-collapse rounded-xl overflow-hidden">
             <thead>
-              <tr className="bg-blue-600 text-white">
+              <tr className="bg-blue-700 text-white">
                 <th className="p-3 text-right">الاسم</th>
+                <th className="p-3 text-right">المنطقة/الانتشار</th>
                 <th className="p-3 text-right">الاسم العلمي</th>
                 <th className="p-3 text-right">الطعم</th>
                 <th className="p-3 text-right">الموسم</th>
@@ -90,43 +91,87 @@ export default function Chapter05() {
             <tbody className="divide-y divide-blue-100 dark:divide-blue-800">
               <tr className="bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-900/20">
                 <td className="p-3 font-bold text-slate-800 dark:text-slate-200">القاروص (Sea Bass)</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">المتوسط والأطلسي (ليس من أسماك الخليج/البحر الأحمر الشائعة)</td>
                 <td className="p-3 text-slate-600 dark:text-slate-400">Dicentrarchus labrax</td>
                 <td className="p-3 text-slate-600 dark:text-slate-400">سردين، حبار، دود</td>
                 <td className="p-3"><span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] rounded-full font-bold">طوال السنة (ذروة الخريف–الربيع)</span></td>
               </tr>
               <tr className="bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-900/20">
-                <td className="p-3 font-bold text-slate-800 dark:text-slate-200">الكنعد/الدراك (Greater Amberjack)</td>
-                <td className="p-3 text-slate-600 dark:text-slate-400">Seriola dumerili</td>
+                <td className="p-3 font-bold text-slate-800 dark:text-slate-200">الكنعد/الدراك (المغرب العربي)</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">المتوسط والمغرب العربي</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">Seriola dumerili (Greater Amberjack / Sériole)</td>
                 <td className="p-3 text-slate-600 dark:text-slate-400">سمك حي، إصبعيات لامعة</td>
                 <td className="p-3"><span className="px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] rounded-full font-bold">ماي–أكتوبر</span></td>
               </tr>
               <tr className="bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-900/20">
+                <td className="p-3 font-bold text-slate-800 dark:text-slate-200">الكنعد/الدراك (الخليج وبحر العرب)</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">الخليج والبحر الأحمر</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">Scomberomorus commerson (Kingfish / Spanish Mackerel)</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">سمك حي، إصبعيات لامعة (جَرّ سريع)</td>
+                <td className="p-3"><span className="px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] rounded-full font-bold">موسمي (ربيع–خريف محليًا)</span></td>
+              </tr>
+              <tr className="bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-900/20">
                 <td className="p-3 font-bold text-slate-800 dark:text-slate-200">البوري (Mullet)</td>
-                <td className="p-3 text-slate-600 dark:text-slate-400">Mugil cephalus</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">المتوسط ومعظم المياه العربية (أنواع Mugilidae)</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">Mugil cephalus (وأنواع قريبة)</td>
                 <td className="p-3 text-slate-600 dark:text-slate-400">خبز، عجين، دود</td>
                 <td className="p-3"><span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] rounded-full font-bold">طوال العام</span></td>
               </tr>
               <tr className="bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-900/20">
                 <td className="p-3 font-bold text-slate-800 dark:text-slate-200">الورقة/الوراطة (Sea Bream)</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">المتوسط والأطلسي (ليست من أسماك الخليج/البحر الأحمر الشائعة)</td>
                 <td className="p-3 text-slate-600 dark:text-slate-400">Sparus aurata</td>
                 <td className="p-3 text-slate-600 dark:text-slate-400">سردين، جمبري، بلح</td>
                 <td className="p-3"><span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] rounded-full font-bold">سبتمبر–ديسمبر</span></td>
               </tr>
               <tr className="bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-900/20">
                 <td className="p-3 font-bold text-slate-800 dark:text-slate-200">الدنيس/الجغالي (Red Porgy)</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">المتوسط والأطلسي</td>
                 <td className="p-3 text-slate-600 dark:text-slate-400">Pagrus pagrus</td>
                 <td className="p-3 text-slate-600 dark:text-slate-400">حبار، جمبري، أخطبوط</td>
                 <td className="p-3"><span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] rounded-full font-bold">الربيع–الصيف</span></td>
               </tr>
               <tr className="bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-900/20">
                 <td className="p-3 font-bold text-slate-800 dark:text-slate-200">الحبار (Squid)</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">المتوسط والأطلسي</td>
                 <td className="p-3 text-slate-600 dark:text-slate-400">Loligo vulgaris</td>
                 <td className="p-3 text-slate-600 dark:text-slate-400">إصبعيات (Jigs)، جيج رأسي (Vertical Jigging)</td>
                 <td className="p-3"><span className="px-2 py-0.5 bg-purple-100 text-purple-700 text-[10px] rounded-full font-bold">الخريف–الشتاء</span></td>
               </tr>
+              <tr className="bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-900/20">
+                <td className="p-3 font-bold text-slate-800 dark:text-slate-200">الهامور</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">الخليج والبحر الأحمر</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">Epinephelus coioides وأنواع Epinephelus/Plectropomus</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">سمك حي كبير، جمبري</td>
+                <td className="p-3"><span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] rounded-full font-bold">طوال العام</span></td>
+              </tr>
+              <tr className="bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-900/20">
+                <td className="p-3 font-bold text-slate-800 dark:text-slate-200">الشعري</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">الخليج والبحر الأحمر</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">Lethrinus nebulosus</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">جمبري، حبار</td>
+                <td className="p-3"><span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] rounded-full font-bold">طوال العام</span></td>
+              </tr>
+              <tr className="bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-900/20">
+                <td className="p-3 font-bold text-slate-800 dark:text-slate-200">الفرش/الصبّي</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">الخليج</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">Acanthopagrus bifasciatus</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">جمبري، دود</td>
+                <td className="p-3"><span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] rounded-full font-bold">الخريف–الشتاء</span></td>
+              </tr>
+              <tr className="bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-blue-900/20">
+                <td className="p-3 font-bold text-slate-800 dark:text-slate-200">الصافي/السيجان</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">الخليج والبحر الأحمر</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">Siganus canaliculatus</td>
+                <td className="p-3 text-slate-600 dark:text-slate-400">طحالب، عجين</td>
+                <td className="p-3"><span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] rounded-full font-bold">طوال العام</span></td>
+              </tr>
             </tbody>
           </table>
         </div>
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          تنبيه: القاروص الأوروبي والورقة والدنيس والحبار أنواع متوسطية/أطلسية ولا تُعدّ من أسماك الخليج والبحر الأحمر الشائعة؛ تحقق من المنطقة والنوع قبل اختيار الطعم.
+        </p>
 
         <h3>المشابك الدوارة والخرز المضيء</h3>
         <p>
@@ -181,11 +226,18 @@ export default function Chapter05() {
             <ArrowRight size={18} /> السابق: التجهيزات
           </Button>
         </Link>
-        <Link to="/sea/book-sea">
-          <Button className="flex items-center gap-2">
-            العودة إلى مقدمة الكتاب <ArrowLeft size={18} />
-          </Button>
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link to="/sea/book-sea">
+            <Button variant="outline" className="flex items-center gap-2">
+              العودة إلى مقدمة الكتاب
+            </Button>
+          </Link>
+          <Link to="/sea/book-sea/chapter06">
+            <Button className="flex items-center gap-2">
+              التالي: الدليل المرجعي الشامل <ArrowLeft size={18} />
+            </Button>
+          </Link>
+        </div>
       </div>
     </div>
   );

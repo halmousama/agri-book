@@ -16,14 +16,14 @@ const features = [
 ];
 
 const colorMap: Record<string, string> = {
-  amber: "from-amber-500/20 to-amber-600/10 border-amber-500/30 text-amber-300",
-  yellow: "from-yellow-500/20 to-yellow-600/10 border-yellow-500/30 text-yellow-300",
-  cyan: "from-cyan-500/20 to-cyan-600/10 border-cyan-500/30 text-cyan-300",
-  emerald: "from-emerald-500/20 to-emerald-600/10 border-emerald-500/30 text-emerald-300",
-  purple: "from-purple-500/20 to-purple-600/10 border-purple-500/30 text-purple-300",
-  rose: "from-rose-500/20 to-rose-600/10 border-rose-500/30 text-rose-300",
-  blue: "from-blue-500/20 to-blue-600/10 border-blue-500/30 text-blue-300",
-  green: "from-green-500/20 to-green-600/10 border-green-500/30 text-green-300",
+  amber: "bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300",
+  yellow: "bg-yellow-50 dark:bg-yellow-500/10 border-yellow-200 dark:border-yellow-500/30 text-yellow-800 dark:text-yellow-300",
+  cyan: "bg-cyan-50 dark:bg-cyan-500/10 border-cyan-200 dark:border-cyan-500/30 text-cyan-700 dark:text-cyan-300",
+  emerald: "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300",
+  purple: "bg-purple-50 dark:bg-purple-500/10 border-purple-200 dark:border-purple-500/30 text-purple-700 dark:text-purple-300",
+  rose: "bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300",
+  blue: "bg-blue-50 dark:bg-blue-500/10 border-blue-200 dark:border-blue-500/30 text-blue-700 dark:text-blue-300",
+  green: "bg-green-50 dark:bg-green-500/10 border-green-200 dark:border-green-500/30 text-green-700 dark:text-green-300",
 };
 
 const chapterLinks = [
@@ -50,25 +50,25 @@ export default function FarmBookIntro() {
         className="text-center space-y-8 mt-12"
       >
         {/* Hero Icon */}
-        <div className="inline-flex justify-center p-1 rounded-full bg-gradient-to-tr from-amber-500/20 to-emerald-500/20 ring-1 ring-white/10 backdrop-blur-md shadow-2xl">
-          <div className="flex items-center justify-center w-24 h-24 rounded-full bg-slate-800/80 border border-slate-700/50 shadow-inner">
+        <div className="inline-flex justify-center p-1 rounded-full bg-gradient-to-tr from-amber-100 to-emerald-100 dark:from-amber-500/20 dark:to-emerald-500/20 ring-1 ring-amber-200 dark:ring-white/10 backdrop-blur-md shadow-2xl">
+          <div className="flex items-center justify-center w-24 h-24 rounded-full bg-white dark:bg-slate-800/80 border border-amber-200 dark:border-slate-700/50 shadow-inner">
             <Sprout
               size={48}
-              className="text-amber-400 drop-shadow-[0_0_15px_rgba(251,191,36,0.5)]"
+              className="text-amber-600 dark:text-amber-400 drop-shadow-[0_0_15px_rgba(251,191,36,0.5)]"
             />
           </div>
         </div>
 
         {/* Title */}
-        <h1 className="text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-white to-emerald-300 drop-shadow-sm">
+        <h1 className="text-4xl md:text-5xl font-extrabold text-amber-800 dark:text-transparent dark:bg-clip-text dark:bg-gradient-to-r dark:from-amber-300 dark:via-white dark:to-emerald-300 drop-shadow-sm">
           المزرعة الحية
         </h1>
-        <p className="text-2xl text-amber-400/80 font-bold -mt-2">
+        <p className="text-2xl text-amber-700 dark:text-amber-400/80 font-bold -mt-2">
           نظام بيئي واحد لا ينام
         </p>
 
         {/* Description */}
-        <p className="text-lg text-slate-300 max-w-3xl mx-auto leading-relaxed font-medium">
+        <p className="text-lg text-slate-600 dark:text-slate-300 max-w-3xl mx-auto leading-relaxed font-medium">
           رحلة متكاملة لبناء مزرعة ذكية في قلب الصحراء — من حبة رمل إلى نظام بيئي يكتفي ذاتيًا.
           تربة حية، طاقة شمسية، ماء معاد تدويره، تنوع حيوي، وعقل رقمي يدير كل شيء.
         </p>
@@ -76,7 +76,7 @@ export default function FarmBookIntro() {
         {/* CTA Button */}
         <div className="mt-8">
           <Link to="/farm/book-03-living-farm/chapter01">
-            <Button className="px-8 py-4 text-lg flex items-center gap-2 mx-auto bg-gradient-to-r from-amber-600 to-emerald-600 hover:from-amber-700 hover:to-emerald-700 border-0 shadow-lg shadow-amber-600/20">
+            <Button className="px-8 py-4 text-lg flex items-center gap-2 mx-auto bg-gradient-to-r from-amber-700 to-emerald-700 hover:from-amber-800 hover:to-emerald-800 text-white border-0 shadow-lg shadow-amber-600/20">
               ابدأ الرحلة: الفصل الأول <ArrowLeft size={20} />
             </Button>
           </Link>
@@ -92,11 +92,11 @@ export default function FarmBookIntro() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4, delay: 0.1 * i }}
-                className={`p-5 rounded-2xl bg-gradient-to-br ${colorMap[feat.color]} backdrop-blur-xl border text-right`}
+                className={`p-5 rounded-2xl border ${colorMap[feat.color]} text-right`}
               >
                 <Icon size={28} className="mb-3" />
-                <h3 className="text-base font-bold text-white mb-1">{feat.title}</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">{feat.desc}</p>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1">{feat.title}</h3>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{feat.desc}</p>
               </motion.div>
             );
           })}
@@ -104,15 +104,15 @@ export default function FarmBookIntro() {
 
         {/* Chapter Links */}
         <div className="mt-16">
-          <h2 className="text-2xl font-bold text-white mb-6">فصول الكتاب</h2>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-6">فصول الكتاب</h2>
           <div className="flex flex-wrap justify-center gap-3">
             {chapterLinks.map((ch) => (
               <Link
                 key={ch.num}
                 to={ch.path}
-                className="group px-4 py-2.5 bg-white/5 backdrop-blur-sm rounded-full border border-white/10 text-sm text-slate-300 hover:bg-amber-500/10 hover:border-amber-500/30 hover:text-amber-200 transition-all duration-300"
+                className="group px-4 py-2.5 bg-white border-slate-200 dark:bg-white/5 dark:border-white/10 rounded-full border text-sm text-slate-700 dark:text-slate-300 hover:bg-amber-50 hover:border-amber-400 hover:text-amber-800 dark:hover:bg-amber-500/10 dark:hover:border-amber-500/30 dark:hover:text-amber-200 transition-all duration-300"
               >
-                <span className="font-bold text-amber-400/70 group-hover:text-amber-300 ml-1.5">
+                <span className="font-bold text-amber-700 dark:text-amber-400/70 group-hover:text-amber-800 dark:group-hover:text-amber-300 ml-1.5">
                   {String(ch.num).padStart(2, "0")}
                 </span>
                 {ch.title}
@@ -122,19 +122,19 @@ export default function FarmBookIntro() {
         </div>
 
         {/* Stats Banner */}
-        <div className="mt-12 p-6 rounded-2xl bg-gradient-to-r from-amber-500/10 via-emerald-500/10 to-amber-500/10 border border-amber-500/20 text-center max-w-3xl mx-auto">
+        <div className="mt-12 p-6 rounded-2xl bg-amber-50 dark:bg-slate-900 dark:bg-gradient-to-r dark:from-amber-500/10 dark:via-emerald-500/10 dark:to-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-center max-w-3xl mx-auto">
           <div className="grid grid-cols-3 gap-6">
             <div>
-              <div className="text-2xl font-extrabold text-amber-400">11</div>
-              <div className="text-xs text-slate-400 mt-1">فصول</div>
+              <div className="text-2xl font-extrabold text-amber-700 dark:text-amber-400">11</div>
+              <div className="text-xs text-slate-600 dark:text-slate-400 mt-1">فصول</div>
             </div>
             <div>
-              <div className="text-2xl font-extrabold text-emerald-400">9</div>
-              <div className="text-xs text-slate-400 mt-1">محاكيات تفاعلية</div>
+              <div className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400">9</div>
+              <div className="text-xs text-slate-600 dark:text-slate-400 mt-1">محاكيات تفاعلية</div>
             </div>
             <div>
-              <div className="text-2xl font-extrabold text-amber-400">∞</div>
-              <div className="text-xs text-slate-400 mt-1">حلقة شبه مغلقة</div>
+              <div className="text-2xl font-extrabold text-amber-700 dark:text-amber-400">∞</div>
+              <div className="text-xs text-slate-600 dark:text-slate-400 mt-1">حلقة شبه مغلقة</div>
             </div>
           </div>
         </div>

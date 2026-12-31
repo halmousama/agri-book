@@ -40,7 +40,7 @@ export default function Chapter06() {
         prose-ol:list-decimal prose-ol:pr-6
         prose-li:text-slate-600 dark:prose-li:text-slate-400 prose-li:my-1
         prose-table:w-full prose-table:border-collapse prose-table:text-sm prose-table:my-6
-        prose-th:bg-blue-600 prose-th:text-white prose-th:p-3 prose-th:text-right
+        prose-th:bg-blue-700 prose-th:text-white prose-th:p-3 prose-th:text-right
         prose-td:p-3 prose-td:border-b prose-td:border-slate-100 dark:prose-td:border-slate-800
         prose-tr:bg-white dark:prose-tr:bg-slate-900
         prose-tr:even:bg-blue-50 dark:prose-tr:even:bg-blue-900/10
