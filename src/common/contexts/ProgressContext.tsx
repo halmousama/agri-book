@@ -1,15 +1,52 @@
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, type ReactNode } from "react";
 import type { ProgressData, ChapterProgressData } from "../types/progress";
 import { makeChapterKey } from "../types/progress";
 
 const STORAGE_KEY = "agribooks_progress";
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function sanitizeProgress(raw: unknown): ProgressData {
+  if (!isRecord(raw) || !isRecord(raw.chapters)) {
+    return { chapters: {}, lastVisited: null };
+  }
+
+  const chapters: Record<string, ChapterProgressData> = {};
+  for (const [key, value] of Object.entries(raw.chapters)) {
+    if (!key || !isRecord(value)) continue;
+    chapters[key] = {
+      visited: typeof value.visited === "boolean" ? value.visited : false,
+      completed: typeof value.completed === "boolean" ? value.completed : false,
+      lastVisit:
+        typeof value.lastVisit === "number" && Number.isFinite(value.lastVisit)
+          ? value.lastVisit
+          : 0,
+    };
+  }
+
+  let lastVisited: ProgressData["lastVisited"] = null;
+  if (
+    isRecord(raw.lastVisited) &&
+    typeof raw.lastVisited.bookId === "string" &&
+    typeof raw.lastVisited.chapterId === "string"
+  ) {
+    lastVisited = {
+      bookId: raw.lastVisited.bookId,
+      chapterId: raw.lastVisited.chapterId,
+    };
+  }
+
+  return { chapters, lastVisited };
+}
+
 function loadProgress(): ProgressData {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as ProgressData;
+    if (raw) return sanitizeProgress(JSON.parse(raw));
   } catch {
-    /* empty */
+    /* corrupted or unavailable storage falls back to empty progress */
   }
   return { chapters: {}, lastVisited: null };
 }
@@ -18,7 +55,7 @@ function saveProgress(data: ProgressData) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch {
-    /* localStorage might be full */
+    /* localStorage might be full or unavailable */
   }
 }
 
@@ -52,7 +89,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
           ...prev.chapters,
           [key]: {
             visited: true,
-            completed: existing ? existing.completed : true,
+            completed: existing?.completed ?? false,
             lastVisit: Date.now(),
           },
         },
@@ -108,19 +145,31 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     [data],
   );
 
+  const value = useMemo<ProgressContextValue>(
+    () => ({
+      lastVisited: data.lastVisited,
+      markVisited,
+      toggleCompleted,
+      isCompleted,
+      isVisited,
+      getCompletedCount,
+      getVisitedCount,
+      getChapterProgress,
+    }),
+    [
+      data.lastVisited,
+      markVisited,
+      toggleCompleted,
+      isCompleted,
+      isVisited,
+      getCompletedCount,
+      getVisitedCount,
+      getChapterProgress,
+    ],
+  );
+
   return (
-    <ProgressContext.Provider
-      value={{
-        lastVisited: data.lastVisited,
-        markVisited,
-        toggleCompleted,
-        isCompleted,
-        isVisited,
-        getCompletedCount,
-        getVisitedCount,
-        getChapterProgress,
-      }}
-    >
+    <ProgressContext.Provider value={value}>
       {children}
     </ProgressContext.Provider>
   );

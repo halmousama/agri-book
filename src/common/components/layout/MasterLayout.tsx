@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useLayoutEffect } from "react";
+import { useState, useEffect } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -16,12 +16,15 @@ import {
   CheckCircle2,
   Ship,
   Lightbulb,
+  Leaf,
+  X,
 } from "lucide-react";
 import { LIBRARY } from "../../constants/books";
 import { cn } from "../../utils/cn";
 import { useProgress } from "../../contexts/ProgressContext";
 import { ThemeToggle } from "../ui/ThemeToggle";
 import { ChapterSources } from "../science/ChapterSources.tsx";
+import { SkipLink } from "../SkipLink.tsx";
 
 const PART_ICONS: Record<string, React.ReactNode> = {
   "book-01-nature-logic": <Sprout size={20} className="text-emerald-600 dark:text-emerald-400" />,
@@ -30,6 +33,7 @@ const PART_ICONS: Record<string, React.ReactNode> = {
   "book-04-hardware-ai": <Cpu size={20} className="text-purple-600 dark:text-purple-400" />,
   "book-05-ecosystems-export": <Globe size={20} className="text-teal-600 dark:text-teal-400" />,
   "book-sea": <Ship size={20} className="text-blue-600 dark:text-blue-400" />,
+  "book-03-living-farm": <Leaf size={20} className="text-amber-600 dark:text-amber-400" />,
 };
 
 const PART_COLORS: Record<string, string> = {
@@ -39,6 +43,7 @@ const PART_COLORS: Record<string, string> = {
   "book-04-hardware-ai": "purple",
   "book-05-ecosystems-export": "teal",
   "book-sea": "blue",
+  "book-03-living-farm": "amber",
 };
 
 const COLOR_CLASSES: Record<string, Record<string, string>> = {
@@ -58,8 +63,7 @@ export const MasterLayout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [openParts, setOpenParts] = useState<Record<string, boolean>>({});
   const location = useLocation();
-  const mainRef = useRef<HTMLElement>(null);
-  const { markVisited, isCompleted, lastVisited } = useProgress();
+  const { markVisited, toggleCompleted, isCompleted, lastVisited } = useProgress();
 
   const currentPath = location.pathname;
 
@@ -74,26 +78,6 @@ export const MasterLayout = () => {
   const currentChapter = currentBook
     ? currentBook.chapters.find((c) => currentPath.includes(c.path))
     : null;
-
-  useLayoutEffect(() => {
-    const main = mainRef.current;
-    if (!main) return;
-    main.scrollTop = 0;
-    main.scrollTo(0, 0);
-  }, [location.pathname]);
-
-  useEffect(() => {
-    const main = mainRef.current;
-    if (!main) return;
-    const onNavClick = (e: MouseEvent) => {
-      const link = (e.target as HTMLElement).closest("a");
-      if (link && link.getAttribute("href")?.startsWith("#")) {
-        main.scrollTop = 0;
-      }
-    };
-    main.addEventListener("click", onNavClick);
-    return () => main.removeEventListener("click", onNavClick);
-  }, []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- close the mobile sidebar after navigation
@@ -110,9 +94,17 @@ export const MasterLayout = () => {
     }
   }, [currentBook]);
 
+  useEffect(() => {
+    if (!isSidebarOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsSidebarOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isSidebarOpen]);
+
   const onSidebarLinkClick = () => {
     setIsSidebarOpen(false);
-    mainRef.current?.scrollTo(0, 0);
   };
 
   const togglePart = (id: string) => {
@@ -120,10 +112,12 @@ export const MasterLayout = () => {
   };
 
   const totalChapters = currentBook?.chapters.length ?? 0;
-  const currentChapterIndex = currentChapter
-    ? (currentBook?.chapters.findIndex((c) => c.id === currentChapter.id) ?? 0) + 1
+  const completedChapters = currentBook
+    ? currentBook.chapters.filter((c) => isCompleted(currentBook.id, c.id)).length
     : 0;
-  const progressPct = totalChapters > 0 ? (currentChapterIndex / totalChapters) * 100 : 0;
+  const currentChapterCompleted =
+    currentBook && currentChapter ? isCompleted(currentBook.id, currentChapter.id) : false;
+  const progressPct = totalChapters > 0 ? (completedChapters / totalChapters) * 100 : 0;
 
   const color = currentBook
     ? PART_COLORS[currentBook.id] ?? "emerald"
@@ -132,8 +126,10 @@ export const MasterLayout = () => {
 
   return (
     <div className="min-h-screen bg-surface-50 dark:bg-slate-950 font-cairo flex isolate overflow-hidden">
+      <SkipLink />
       {isSidebarOpen && (
         <div
+          aria-hidden="true"
           className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm transition-opacity lg:hidden"
           onClick={() => setIsSidebarOpen(false)}
         />
@@ -141,24 +137,34 @@ export const MasterLayout = () => {
 
       {/* ===== Sidebar ===== */}
       <aside
+        id="app-sidebar"
+        aria-label="قائمة التنقل"
         className={cn(
-          "fixed inset-y-0 right-0 z-40 flex w-72 flex-col bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-xl transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:shadow-none",
-          !isSidebarOpen && "translate-x-full",
+          "fixed inset-y-0 right-0 z-40 flex w-72 flex-col bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-xl transition-transform duration-300 ease-in-out lg:translate-x-0 lg:visible lg:static lg:shadow-none",
+          !isSidebarOpen && "translate-x-full max-lg:invisible",
         )}
       >
         {/* Sidebar Header */}
         <div className="flex items-center gap-3 px-6 h-16 border-b border-slate-100 dark:border-slate-800 shrink-0">
           <div className={`p-2 bg-gradient-to-br ${libColors.iconGrad} rounded-lg`}>
-            <BookOpen size={20} className={libColors.iconColor} />
+            <BookOpen size={20} className={libColors.iconColor} aria-hidden="true" />
           </div>
-          <div>
-            <h2 className="font-bold text-slate-800 dark:text-slate-100 text-sm">
+          <div className="min-w-0 flex-1">
+            <div className="font-bold text-slate-800 dark:text-slate-100 text-sm truncate">
               {libraryEntry?.title ?? 'المكتبة'}
-            </h2>
+            </div>
             <span className="text-xs text-slate-500 dark:text-slate-400">
               {libraryEntry?.subtitle ?? ''}
             </span>
           </div>
+          <button
+            type="button"
+            onClick={() => setIsSidebarOpen(false)}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 lg:hidden dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            aria-label="إغلاق القائمة"
+          >
+            <X size={20} aria-hidden="true" />
+          </button>
         </div>
 
         <div className="flex-1 overflow-y-auto overflow-x-hidden p-4 custom-scrollbar">
@@ -181,7 +187,7 @@ export const MasterLayout = () => {
           </Link>
 
           {/* Books accordion */}
-          <nav className="space-y-4">
+          <nav className="space-y-4" aria-label="فصول الكتاب">
             {availableBooks.map((book) => {
               const isActive = currentBook?.id === book.id;
               const isOpen = openParts[book.id] ?? false;
@@ -224,6 +230,7 @@ export const MasterLayout = () => {
                           <Link
                             to={`/${libraryPrefix}/${book.id}`}
                             onClick={onSidebarLinkClick}
+                            aria-current={currentPath === `/${libraryPrefix}/${book.id}` ? "page" : undefined}
                             className={cn(
                               "flex items-center gap-2 px-3 py-2 rounded-lg text-xs transition-all",
                               currentPath === `/${libraryPrefix}/${book.id}`
@@ -235,9 +242,9 @@ export const MasterLayout = () => {
                           </Link>
 
                           {(book.sections ?? []).length > 0
-                            ? book.sections!.map((section, sIdx) => (
+                            ? (book.sections ?? []).map((section, sIdx) => (
                                 <div key={sIdx} className="mt-2">
-                                  <div className="px-3 py-1 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                                  <div className="px-3 py-1 text-[11px] font-bold text-slate-500 dark:text-slate-400 tracking-wider">
                                     {section.title}
                                   </div>
                                   {section.chapters.map((ch) => {
@@ -250,8 +257,9 @@ export const MasterLayout = () => {
                                         key={ch.id}
                                         to={chLinkPath}
                                         onClick={onSidebarLinkClick}
+                                        aria-current={isChActive ? "page" : undefined}
                                         className={cn(
-                                          "flex items-center justify-between px-3 py-1.5 rounded-lg text-xs transition-all",
+                                          "flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-all",
                                           isChActive
                                             ? cn(bookAccent.activeBg, bookAccent.activeText, "font-bold border shadow-sm", bookAccent.activeBorder)
                                             : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-200",
@@ -263,7 +271,7 @@ export const MasterLayout = () => {
                                           )}
                                           <span className="truncate">{ch.title}</span>
                                           {isLastVisited && !isChActive && (
-                                            <span className="shrink-0 text-[9px] font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-full">
+                                            <span className="shrink-0 text-[11px] font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-full">
                                               تابع
                                             </span>
                                           )}
@@ -289,8 +297,9 @@ export const MasterLayout = () => {
                                     key={ch.id}
                                     to={chLinkPath}
                                     onClick={onSidebarLinkClick}
+                                    aria-current={isChActive ? "page" : undefined}
                                     className={cn(
-                                      "flex items-center justify-between px-3 py-1.5 rounded-lg text-xs transition-all mt-0.5",
+                                      "flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-all mt-0.5",
                                       isChActive
                                         ? cn(bookAccent.activeBg, bookAccent.activeText, "font-bold border shadow-sm", bookAccent.activeBorder)
                                         : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-200",
@@ -302,7 +311,7 @@ export const MasterLayout = () => {
                                       )}
                                       <span className="truncate">{ch.title}</span>
                                       {isLastVisited && !isChActive && (
-                                        <span className="shrink-0 text-[9px] font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-full">
+                                        <span className="shrink-0 text-[11px] font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-full">
                                           تابع
                                         </span>
                                       )}
@@ -335,15 +344,17 @@ export const MasterLayout = () => {
             <div className="flex items-center gap-4">
               <button
                 type="button"
-                className="text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 lg:hidden p-2 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="inline-flex h-11 w-11 items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-slate-100 lg:hidden rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"
                 onClick={() => setIsSidebarOpen(true)}
+                aria-label="فتح القائمة"
+                aria-expanded={isSidebarOpen}
+                aria-controls="app-sidebar"
               >
-                <span className="sr-only">فتح القائمة</span>
                 <Menu className="h-6 w-6" aria-hidden="true" />
               </button>
 
               {/* Breadcrumbs */}
-              <nav className="hidden sm:flex" aria-label="Breadcrumb">
+              <nav className="hidden sm:flex" aria-label="مسار التنقل">
                 <ol role="list" className="flex items-center gap-2">
                   <li>
                     <Link to="/" className="text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
@@ -386,7 +397,7 @@ export const MasterLayout = () => {
                   <Activity size={16} className={cn("hidden sm:block", accent.text)} />
                   <div className="flex flex-col items-end">
                     <span className={cn("text-xs font-bold", accent.text)}>
-                      تقدم ({currentChapterIndex}/{totalChapters})
+                      تقدم ({completedChapters}/{totalChapters})
                     </span>
                     <div className="w-24 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mt-1 overflow-hidden">
                       <div
@@ -403,7 +414,7 @@ export const MasterLayout = () => {
         </header>
 
         {/* Page Content */}
-        <main id="main-scroll-container" ref={mainRef} className="flex-1 relative overflow-y-auto custom-scrollbar bg-surface-50 dark:bg-slate-950">
+        <main id="main-scroll-container" tabIndex={-1} className="flex-1 relative overflow-y-auto custom-scrollbar bg-surface-50 dark:bg-slate-950 focus:outline-none">
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}
@@ -415,10 +426,28 @@ export const MasterLayout = () => {
             >
               <Outlet />
               {currentBook && currentChapter && (
-                <ChapterSources
-                  bookId={currentBook.id}
-                  chapterId={currentChapter.id}
-                />
+                <>
+                  <ChapterSources
+                    bookId={currentBook.id}
+                    chapterId={currentChapter.id}
+                  />
+                  <div className="mx-auto w-full max-w-4xl px-6 pb-12">
+                    <button
+                      type="button"
+                      aria-pressed={currentChapterCompleted}
+                      onClick={() => toggleCompleted(currentBook.id, currentChapter.id)}
+                      className={cn(
+                        "inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600",
+                        currentChapterCompleted
+                          ? "border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800 dark:border-emerald-300 dark:bg-emerald-300 dark:text-emerald-950 dark:hover:bg-emerald-200"
+                          : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800",
+                      )}
+                    >
+                      <CheckCircle2 size={18} aria-hidden="true" />
+                      أكملت هذا الفصل
+                    </button>
+                  </div>
+                </>
               )}
             </motion.div>
           </AnimatePresence>

@@ -39,22 +39,40 @@ function confidenceMeta(value: string | undefined) {
   return null;
 }
 
+const URL_SPLIT_PATTERN = /(https?:\/\/[^\s]+)/gi;
+const URL_TEST_PATTERN = /^https?:\/\//i;
+
+function SourceLink({ url }: { url: string }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      dir="ltr"
+      className="inline-block max-w-full break-all text-right underline decoration-slate-300 underline-offset-4 hover:text-emerald-700 dark:hover:text-emerald-400"
+    >
+      {url}
+    </a>
+  );
+}
+
 function SourceItem({ source }: { source: string }) {
   const text = source.trim();
-  if (/^https?:\/\//i.test(text)) {
-    return (
-      <a
-        href={text}
-        target="_blank"
-        rel="noreferrer"
-        dir="ltr"
-        className="inline-block max-w-full break-all text-right underline decoration-slate-300 underline-offset-4 hover:text-emerald-700 dark:hover:text-emerald-400"
-      >
-        {text}
-      </a>
-    );
+  const parts = text.split(URL_SPLIT_PATTERN);
+  if (parts.length === 1) {
+    return <span className="break-words">{text}</span>;
   }
-  return <span className="break-words">{text}</span>;
+  return (
+    <span className="break-words">
+      {parts.map((part, index) =>
+        URL_TEST_PATTERN.test(part) ? (
+          <SourceLink key={index} url={part} />
+        ) : (
+          <span key={index}>{part}</span>
+        ),
+      )}
+    </span>
+  );
 }
 
 function GuideField({ label, value }: { label: string; value?: string }) {
@@ -114,7 +132,7 @@ export function ChapterSources({ bookId, chapterId }: ChapterSourcesProps) {
           {confidence && (
             <span
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold",
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold",
                 confidence.badge,
               )}
             >
@@ -135,9 +153,9 @@ export function ChapterSources({ bookId, chapterId }: ChapterSourcesProps) {
         <div className="space-y-5 border-t border-slate-200 px-4 py-5 sm:px-5 dark:border-slate-800">
           {assumptions && (
             <div>
-              <h3 className="mb-2 text-sm font-bold text-slate-800 dark:text-slate-100">
+              <h2 className="mb-2 text-sm font-bold text-slate-800 dark:text-slate-100">
                 افتراضات الفصل
-              </h3>
+              </h2>
               <p className="whitespace-pre-line break-words text-sm leading-7 text-slate-600 dark:text-slate-300">
                 {assumptions}
               </p>
@@ -146,9 +164,9 @@ export function ChapterSources({ bookId, chapterId }: ChapterSourcesProps) {
 
           {sources.length > 0 && (
             <div>
-              <h3 className="mb-2 text-sm font-bold text-slate-800 dark:text-slate-100">
+              <h2 className="mb-2 text-sm font-bold text-slate-800 dark:text-slate-100">
                 مراجع ومصادر
-              </h3>
+              </h2>
               <ol className="list-decimal space-y-1.5 ps-5 text-sm leading-7 text-slate-600 marker:text-slate-400 dark:text-slate-300">
                 {sources.map((source: string, index: number) => (
                   <li key={index} className="min-w-0">
@@ -161,9 +179,9 @@ export function ChapterSources({ bookId, chapterId }: ChapterSourcesProps) {
 
           {simulators.length > 0 && (
             <div>
-              <h3 className="mb-2 text-sm font-bold text-slate-800 dark:text-slate-100">
+              <h2 className="mb-2 text-sm font-bold text-slate-800 dark:text-slate-100">
                 بطاقات النماذج والمحاكيات
-              </h3>
+              </h2>
               <div className="space-y-2">
                 {simulators.map(({ simulator, note: simNote }) => (
                   <details

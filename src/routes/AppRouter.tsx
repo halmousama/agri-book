@@ -1,4 +1,4 @@
-import { Suspense, lazy, type ComponentType, type LazyExoticComponent } from 'react';
+import { Suspense, lazy, useEffect, useRef, type ComponentType, type LazyExoticComponent } from 'react';
 import { Routes, Route, useLocation, Navigate, Link } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import ScrollToTop from '../common/components/ScrollToTop';
@@ -7,6 +7,8 @@ import { MasterLayout } from '../common/components/layout/MasterLayout';
 import { ErrorBoundary } from '../common/components/ErrorBoundary';
 import { MistakesLab } from '../common/components/science/MistakesLab.tsx';
 import { BOOKS, SEA_BOOKS, FARM_BOOKS } from '../common/constants/books';
+import { SkipLink } from '../common/components/SkipLink.tsx';
+import type { Book } from '../common/types/book';
 
 type LazyRouteComponent = LazyExoticComponent<ComponentType>;
 type RouteLoader = () => Promise<{ default: ComponentType }>;
@@ -42,8 +44,87 @@ Object.entries(farmChapters).forEach(([path, loader]) => {
   registerLazy(path, loader);
 });
 
+const ALL_BOOKS: Book[] = [
+  ...Object.values(BOOKS),
+  ...Object.values(SEA_BOOKS),
+  ...Object.values(FARM_BOOKS),
+];
+
+function resolveTitle(pathname: string): string {
+  const cleanPath = pathname.replace(/\/+$/, '') || '/';
+  if (cleanPath === '/') return 'المكتبة العلمية | AgriBooks';
+  if (cleanPath === '/mistakes') return 'معمل الأخطاء الشائعة | AgriBooks';
+
+  const [, libraryId, bookId, chapterId] = cleanPath.split('/');
+  if (!libraryId || !bookId) return 'الصفحة غير موجودة | AgriBooks';
+
+  const book = ALL_BOOKS.find((entry) => entry.id === bookId);
+  if (book && (libraryId === 'agri' || libraryId === 'sea' || libraryId === 'farm')) {
+    if (!chapterId) {
+      return `${book.title} | AgriBooks`;
+    }
+    const chapter = book.chapters.find((item) => item.id === chapterId);
+    if (chapter) {
+      return `الفصل: ${chapter.title} | ${book.title} — AgriBooks`;
+    }
+  }
+  return 'الصفحة غير موجودة | AgriBooks';
+}
+
+const NotFoundPage = () => (
+  <>
+    <SkipLink />
+    <main id="main-scroll-container" tabIndex={-1} className="flex min-h-screen items-center justify-center bg-slate-50 p-6 text-center font-cairo focus:outline-none dark:bg-slate-950">
+      <div>
+        <h1 className="mb-4 text-6xl font-extrabold text-slate-500 dark:text-slate-400">404</h1>
+        <p className="mb-2 text-xl font-bold text-slate-800 dark:text-slate-100">هذه الصفحة غير موجودة!</p>
+        <p className="mb-8 text-slate-600 dark:text-slate-300">عذراً، الصفحة التي تبحث عنها غير موجودة أو تم نقلها.</p>
+        <Link
+          to="/"
+          className="inline-block rounded-lg bg-emerald-700 px-6 py-3 font-bold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+        >
+          العودة إلى المكتبة
+        </Link>
+      </div>
+    </main>
+  </>
+);
+
 export const AppRouter = () => {
   const location = useLocation();
+  const previousPathRef = useRef(location.pathname);
+
+  useEffect(() => {
+    document.title = resolveTitle(location.pathname);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (previousPathRef.current === location.pathname) return;
+    previousPathRef.current = location.pathname;
+
+    let cancelled = false;
+    let attempts = 0;
+    let frame = 0;
+
+    const focusMain = () => {
+      if (cancelled) return;
+      const main = document.querySelector('main');
+      if (main) {
+        main.setAttribute('tabindex', '-1');
+        main.focus({ preventScroll: true });
+        return;
+      }
+      if (attempts++ < 30) {
+        frame = requestAnimationFrame(focusMain);
+      }
+    };
+
+    frame = requestAnimationFrame(focusMain);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    };
+  }, [location.pathname]);
 
   return (
     <>
@@ -147,18 +228,7 @@ export const AppRouter = () => {
           ))}
 
           {/* 404 */}
-          <Route path="*" element={
-            <div className="flex h-screen items-center justify-center bg-slate-50 dark:bg-slate-950 font-cairo text-center p-6">
-              <div>
-                <h1 className="text-6xl font-extrabold text-slate-300 dark:text-slate-600 mb-4">404</h1>
-                <p className="text-xl font-bold text-slate-700 dark:text-slate-200 mb-2">هذه الصفحة غير موجودة!</p>
-                <p className="text-slate-600 dark:text-slate-300 mb-8">عذراً، الصفحة التي تبحث عنها غير موجودة أو تم نقلها.</p>
-                <Link to="/" className="inline-block px-6 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-bold transition-colors">
-                  العودة إلى المكتبة
-                </Link>
-              </div>
-            </div>
-          } />
+          <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </AnimatePresence>
       </ErrorBoundary>

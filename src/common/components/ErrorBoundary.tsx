@@ -23,9 +23,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   render() {
     if (this.state.hasError) {
       return (
-        <div
+        <main
           dir="rtl"
-          className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950 p-6 font-cairo text-center"
+          className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950 p-6 font-cairo text-center focus:outline-none"
         >
           <div className="max-w-md rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-8 shadow-sm">
             <div className="text-4xl mb-3">⚠️</div>
@@ -39,7 +39,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition-colors"
+                className="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold transition-colors"
               >
                 🔄 إعادة تحميل الصفحة
               </button>
@@ -52,7 +52,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               </Link>
             </div>
           </div>
-        </div>
+        </main>
       );
     }
 

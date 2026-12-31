@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Sprout, Ship, Leaf, BookOpen, ArrowLeft, GraduationCap, Lightbulb } from "lucide-react";
 import { LIBRARY } from "./common/constants/books";
+import { SkipLink } from "./common/components/SkipLink.tsx";
 
 const ENTRY_STYLES: Record<string, { gradient: string; border: string; glow: string; iconBg: string; iconColor: string; btn: string; dot: string; badge: string }> = {
   agri: {
@@ -10,7 +11,7 @@ const ENTRY_STYLES: Record<string, { gradient: string; border: string; glow: str
     glow: "shadow-emerald-500/20 hover:shadow-emerald-400/40",
     iconBg: "bg-emerald-500/20",
     iconColor: "text-emerald-300",
-    btn: "bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/30 hover:shadow-emerald-500/50",
+    btn: "bg-emerald-700 hover:bg-emerald-800 shadow-emerald-700/30 hover:shadow-emerald-600/50",
     dot: "bg-emerald-400",
     badge: "border-emerald-500/30 text-emerald-300",
   },
@@ -20,7 +21,7 @@ const ENTRY_STYLES: Record<string, { gradient: string; border: string; glow: str
     glow: "shadow-blue-500/20 hover:shadow-blue-400/40",
     iconBg: "bg-blue-500/20",
     iconColor: "text-blue-300",
-    btn: "bg-blue-600 hover:bg-blue-500 shadow-blue-600/30 hover:shadow-blue-500/50",
+    btn: "bg-blue-700 hover:bg-blue-800 shadow-blue-700/30 hover:shadow-blue-600/50",
     dot: "bg-blue-400",
     badge: "border-blue-500/30 text-blue-300",
   },
@@ -30,7 +31,7 @@ const ENTRY_STYLES: Record<string, { gradient: string; border: string; glow: str
     glow: "shadow-amber-500/20 hover:shadow-amber-400/40",
     iconBg: "bg-amber-500/20",
     iconColor: "text-amber-300",
-    btn: "bg-amber-600 hover:bg-amber-500 shadow-amber-600/30 hover:shadow-amber-500/50",
+    btn: "bg-amber-700 hover:bg-amber-800 shadow-amber-700/30 hover:shadow-amber-600/50",
     dot: "bg-amber-400",
     badge: "border-amber-500/30 text-amber-300",
   },
@@ -53,6 +54,7 @@ const cardVariants = {
 function App() {
   return (
     <div className="min-h-screen relative flex items-center justify-center font-cairo overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 selection:bg-emerald-500/30">
+      <SkipLink />
       <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-48 -right-48 w-[600px] h-[600px] bg-emerald-500/15 rounded-full blur-[150px]" />
         <div className="absolute -bottom-48 -left-48 w-[600px] h-[600px] bg-blue-500/15 rounded-full blur-[150px]" />
@@ -61,7 +63,7 @@ function App() {
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-slate-900/50 to-slate-950" />
       </div>
 
-      <div className="relative z-10 w-full max-w-6xl px-4 py-16 md:py-28">
+      <main id="main-scroll-container" tabIndex={-1} className="relative z-10 w-full max-w-6xl px-4 py-16 md:py-28 focus:outline-none">
 
         <motion.div
           initial={{ opacity: 0, y: -30 }}
@@ -88,7 +90,7 @@ function App() {
             منصة تعليمية تفاعلية حيث تلتقي <span className="text-emerald-300">الهندسة الزراعية</span> مع <span className="text-blue-300">علوم البحر</span>
           </p>
 
-          <div className="inline-flex items-center gap-3 px-5 py-2.5 bg-white/[0.04] backdrop-blur-sm rounded-full border border-white/[0.06] text-sm text-slate-500">
+          <div className="inline-flex items-center gap-3 px-5 py-2.5 bg-white/[0.04] backdrop-blur-sm rounded-full border border-white/[0.06] text-sm text-slate-300">
             <GraduationCap size={16} className="text-emerald-400" />
             <span>{Object.values(LIBRARY).reduce((s, e) => s + Object.keys(e.books).length, 0)} كتب · {Object.values(LIBRARY).reduce((s, e) => s + Object.values(e.books).reduce((t, b) => t + b.chapters.length, 0), 0)} فصل تفاعلي · محاكيات فيزيائية</span>
           </div>
@@ -132,7 +134,7 @@ function App() {
 
                   <div className="flex items-center gap-2 mb-1">
                     <span className={`w-2 h-2 rounded-full ${s.dot} animate-pulse`} />
-                    <span className={`text-[11px] font-bold uppercase tracking-widest ${s.iconColor}`}>
+                    <span className={`text-xs font-bold uppercase tracking-widest ${s.iconColor}`}>
                       {entry.subtitle}
                     </span>
                   </div>
@@ -141,7 +143,7 @@ function App() {
                     {entry.title}
                   </h2>
 
-                  <p className="text-base text-slate-400 leading-relaxed mb-6 group-hover:text-slate-300 transition-colors duration-[400ms] flex-1">
+                  <p className="text-base text-slate-300 leading-relaxed mb-6 transition-colors duration-[400ms] flex-1">
                     {entry.description}
                   </p>
 
@@ -152,15 +154,12 @@ function App() {
                     </span>
                   </div>
 
-                  <Link to={entry.path} className="block w-full">
-                    <motion.button
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      className={`w-full h-14 text-lg font-bold ${s.btn} text-white shadow-lg border-none flex items-center justify-center gap-3 rounded-xl cursor-pointer transition-all duration-300`}
-                    >
-                      <span>استعرض الكتاب</span>
-                      <ArrowLeft size={20} className="group-hover/btn:-translate-x-1 transition-transform" />
-                    </motion.button>
+                  <Link
+                    to={entry.path}
+                    className={`group/btn w-full h-14 text-lg font-bold ${s.btn} text-white shadow-lg flex items-center justify-center gap-3 rounded-xl transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white`}
+                  >
+                    <span>استعرض الكتاب</span>
+                    <ArrowLeft size={20} aria-hidden="true" className="group-hover/btn:-translate-x-1 transition-transform" />
                   </Link>
                 </div>
               </motion.div>
@@ -172,12 +171,12 @@ function App() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8, delay: 1 }}
-          className="text-center mt-28 pt-8 border-t border-white/[0.04] text-slate-600 text-xs space-y-1"
+          className="text-center mt-28 pt-8 border-t border-white/[0.04] text-slate-400 text-xs space-y-1"
         >
-          <p className="text-slate-500 text-sm">سلسلة المهندس الفلاحي · AgriBooks &mdash; حيث تلتقي الهندسة بالأرض والبحر</p>
+          <p className="text-slate-400 text-sm">سلسلة المهندس الفلاحي · AgriBooks &mdash; حيث تلتقي الهندسة بالأرض والبحر</p>
           <p>Powered by OpenCode · بني بالعلم والإيمان</p>
         </motion.footer>
-      </div>
+      </main>
     </div>
   );
 }
