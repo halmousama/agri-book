@@ -17,7 +17,7 @@ const CONFIDENCE_META: Record<
     dot: "bg-emerald-600 dark:bg-emerald-400",
   },
   illustrative: {
-    label: "نموذج/مثال توضيحي",
+    label: "شرح توضيحي مبسّط",
     badge:
       "bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-700",
     dot: "bg-amber-600 dark:bg-amber-400",
