@@ -77,7 +77,7 @@ export default function Chapter05() {
           </Button>
         </Link>
         <Link to="/agri/book-03-systems-engineering/chapter06">
-          <Button className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700">
+          <Button className="flex items-center gap-2 bg-amber-700 hover:bg-amber-700">
             التالي: التسميد الورقي <ArrowLeft size={18} />
           </Button>
         </Link>

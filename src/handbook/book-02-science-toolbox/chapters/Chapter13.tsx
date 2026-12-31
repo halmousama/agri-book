@@ -22,8 +22,9 @@ export default function Chapter13() {
 
       <div className="prose-custom">
         <p className="lead text-xl text-slate-700 dark:text-slate-300 font-medium">
-          ملعقة واحدة من تربة صحية تحتوي على كائنات حية أكثر من عدد البشر على
-          كوكب الأرض! التربة ليست تراباً ميتاً، إنها "مدينة" تعج بالحياة.
+          قد تحتوي الملعقة الواحدة من تربة خصبة على ملايين إلى مليارات من الميكروبات
+          (يختلف العدد حسب التربة والعمق وطريقة العد). التربة ليست تراباً ميتاً،
+          إنها "مدينة" تعج بالحياة.
         </p>
 
         <div className="bg-rose-50 dark:bg-rose-900/30 p-6 rounded-2xl border-r-4 border-rose-500 my-8">

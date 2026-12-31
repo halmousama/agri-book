@@ -120,8 +120,8 @@ export default function Chapter08() {
           <li>
             <strong>قيمة النخلة:</strong> نخلة تمر عمرها 10-20+ سنة؛ فقدانها يعني فقدان إنتاجها لبقية عمرها
             لا لموسم واحد. مثال تقديري: 100 كغ تمر سنوياً بسعر $3-5/كغ = $300-500/سنة،
-            أي قيمة عمرية بمئات الآلاف من الدولارات لعدة عقود إن حسبنا 20 سنة ($6,000-10,000/نخلة) —
-            والأسعار والإنتاج يختلفان حسب الصنف والعمر.
+            أي نحو $6,000–10,000/نخلة خلال 20 سنة ($300–500 × 20)، بما يعادل نحو 6–10 ملايين دولار لمزرعة
+            من 1000 نخلة — والأسعار والإنتاج يختلفان حسب الصنف والعمر.
           </li>
           <li>
             <strong>فترة الاسترداد (سيناريوهات تقديرية):</strong> نظام بقيمة $15,000 (متوسط $15/نخلة)
@@ -159,7 +159,7 @@ export default function Chapter08() {
             </Button>
           </Link>
           <Link to="/agri/book-05-ecosystems-export">
-            <Button className="bg-teal-600 hover:bg-teal-700 text-white border-0 w-full md:w-auto flex items-center gap-2 justify-center">
+            <Button className="bg-teal-700 hover:bg-teal-700 text-white border-0 w-full md:w-auto flex items-center gap-2 justify-center">
               <BookOpen size={18} />
               الباب الخامس: الأنظمة المتكاملة وهندسة التصدير
             </Button>
@@ -174,7 +174,7 @@ export default function Chapter08() {
           </Button>
         </Link>
         <Link to="/agri/book-05-ecosystems-export">
-          <Button className="flex items-center gap-2 bg-teal-600 hover:bg-teal-700">
+          <Button className="flex items-center gap-2 bg-teal-700 hover:bg-teal-700">
             الباب الخامس: الأنظمة المتكاملة <ArrowLeft size={18} />
           </Button>
         </Link>

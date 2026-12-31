@@ -39,8 +39,11 @@ export default function Chapter02() {
                 <p className="mb-0 text-slate-700 dark:text-slate-300">
                     الماء عبد مأمور، يتبع قانوناً واحداً صارماً:
                     <br/>
-                    <strong>"عبر غشاء شبه منفذ ينتقل الماء من الجهد المائي الأعلى (التركيز الأقل) إلى الأقل."</strong>
-                    <span className="block text-xs text-slate-500 dark:text-slate-400 mt-2">في النبات يتدخل أيضاً ضغط الامتلاء وضغط الخشب في تحديد صافي اتجاه الماء.</span>
+                    <strong>"عبر غشاء شبه منفذ ينتقل الماء من الجهد المائي الأعلى (الأقل ملوحة/تركيزاً أسموزياً) إلى الجهد الأدنى (الأكثر ملوحة/تركيزاً)."</strong>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400 mt-2">
+                        الجهد المائي Ψw = Ψs + Ψp (الجهد الأسموزي + جهد الضغط)، ويقاس عادة بالميغاباسكال (MPa) أو الكيلوباسكال (kPa).
+                        في النبات يتدخل أيضاً ضغط الامتلاء وضغط الخشب في تحديد صافي اتجاه الماء.
+                    </span>
                 </p>
             </div>
 
@@ -92,7 +95,7 @@ export default function Chapter02() {
             {/* الزر التالي */}
             <Link to="/agri/book-01-nature-logic/chapter03">
                 <Button className="flex items-center gap-2">
-                    التالي: مضخة النتح <ArrowLeft size={18} />
+                    التالي: المضخة الطبيعية (النتح) <ArrowLeft size={18} />
                 </Button>
             </Link>
         </div>

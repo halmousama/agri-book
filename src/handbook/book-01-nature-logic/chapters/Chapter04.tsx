@@ -53,7 +53,7 @@ export default function Chapter04() {
           <PhotosynthesisSimulator />
         </div>
 
-        <h3>الدرس الهندسي: ابحث عن "اللوح القصير"</h3>
+        <h3>الدرس الهندسي: ابحث عن "العامل المحدد" (الحلقة الأضعف)</h3>
         <p>
           المهندس الفلاحي الذكي لا يشتري السماد فوراً. بل يبحث أولاً عن{" "}
           <strong>"العامل المحدد"</strong>.
@@ -90,7 +90,7 @@ export default function Chapter04() {
       <div className="mt-16 flex justify-between items-center border-t border-slate-100 dark:border-slate-700 pt-8">
         <Link to="/agri/book-01-nature-logic/chapter03">
           <Button variant="outline" className="flex items-center gap-2">
-            <ArrowRight size={18} /> الفصل السابق: مضخة النتح
+            <ArrowRight size={18} /> الفصل السابق: المضخة الطبيعية
           </Button>
         </Link>
 

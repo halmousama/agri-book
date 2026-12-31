@@ -48,17 +48,17 @@ export default function Book01Intro() {
       title: "بطارية الحياة: الفوسفور (مهندس الجذور)",
       icon: <Zap className="text-orange-500" />,
       desc: "بطارية الطاقة والجذور",
-    }, // سنحتاج لإضافة أيقونة Zap
+    },
     {
       title: "حارس الجودة: البوتاسيوم (شرطي المرور)",
       icon: <Wheat className="text-amber-700" />,
       desc: "شرطي المرور والمناعة",
     },
     {
-      title: "خزائن الأرض: الرمل والطين (المصفاة والإسفنجة)",
+      title: "خزائن الأرض: الرمل والطين والطمي (المصفاة والإسفنجة والتوازن)",
       icon: <Archive className="text-stone-600" />,
-      desc: "الفرق بين الرمل والطين",
-    }, // سنحتاج لإضافة أيقونة Archive
+      desc: "الفرق بين الرمل والطين والطمي",
+    },
     {
       title: "بوابات الغذاء: سر الـ (pH) الغامض",
       icon: <Beaker className="text-rose-500" />,
@@ -68,7 +68,7 @@ export default function Book01Intro() {
       title: "الدفاع الذاتي: من هو العدو؟ (فطر، بكتيريا، أم حشرة؟)",
       icon: <Shield className="text-red-500" />,
       desc: "الفطريات والحشرات والبكتيريا",
-    }, // Shield
+    },
     {
       title: "هندسة الشكل: الانقلاب على \"الديكتاتور\"",
       icon: <Scissors className="text-slate-600" />,
@@ -131,7 +131,7 @@ export default function Book01Intro() {
       <div className="mb-12">
         <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-200 mb-8 flex items-center gap-2">
           <BookOpen className="text-emerald-600" />
-          فصول المنهج (12 باباً للفهم العميق)
+          فصول المنهج (12 فصلاً للفهم العميق)
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -161,7 +161,7 @@ export default function Book01Intro() {
       {/* CTA Buttons */}
       <div className="flex flex-col md:flex-row justify-center gap-4 mt-16">
         <Link to="/agri/book-01-nature-logic/chapter01">
-          <Button className="text-lg px-8 py-4 bg-emerald-600 hover:bg-emerald-700 shadow-xl shadow-emerald-200/50 flex items-center gap-3 w-full md:w-auto">
+          <Button className="text-lg px-8 py-4 bg-emerald-700 hover:bg-emerald-700 shadow-xl shadow-emerald-200/50 flex items-center gap-3 w-full md:w-auto">
             <Sprout size={24} />
             بسم الله نبدأ الفصل الأول
           </Button>

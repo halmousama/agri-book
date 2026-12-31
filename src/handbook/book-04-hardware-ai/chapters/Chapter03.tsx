@@ -174,7 +174,7 @@ export default function Chapter03() {
           </Button>
         </Link>
         <Link to="/agri/book-04-hardware-ai/chapter04">
-          <Button className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700">
+          <Button className="flex items-center gap-2 bg-amber-700 hover:bg-amber-700">
             التالي: الري الآلي المحوري <ArrowLeft size={18} />
           </Button>
         </Link>

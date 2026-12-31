@@ -16,7 +16,7 @@ export default function Chapter08() {
 
         {/* Hero */}
         <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-slate-100 mb-6 leading-tight">
-            خزائن الأرض: الرمل والطين (المصفاة والإسفنجة)
+            خزائن الأرض: الرمل والطين والطمي (المصفاة والإسفنجة والتوازن)
         </h1>
 
         <div className="prose-custom">
@@ -26,7 +26,7 @@ export default function Chapter08() {
             </p>
             
             <p>
-                هناك نوعان رئيسيان من الخزنات في الطبيعة، والفرق بينهما يحدد هل ستربح أم ستفلس.
+                هناك ثلاثة أنواع رئيسية من الخزنات في الطبيعة، والفرق بينها يحدد هل ستربح أم ستفلس.
             </p>
 
             <div className="grid md:grid-cols-2 gap-6 my-8">
@@ -49,6 +49,18 @@ export default function Chapter08() {
                         حبيباتها دقيقة جداً (صفائح). تترابط بقوى كهربائية ساكنة وشعيرية (وليست مغناطيسية).
                         <br/>
                         <strong>المشكلة:</strong> هي "خزنة مغلقة". تمسك الماء بقوة شديدة لدرجة أنها قد تمنع الهواء عن الجذور فتخنقها.
+                    </p>
+                </div>
+
+                <div className="bg-lime-50 dark:bg-lime-900/30 p-6 rounded-2xl border border-lime-200 dark:border-lime-700 md:col-span-2">
+                    <h3 className="text-lime-800 dark:text-lime-200 font-bold text-lg mt-0 mb-2">
+                        3. التربة الطميية (المثالية): توازن بين الخزنة والمصفاة
+                    </h3>
+                    <p className="text-sm text-slate-700 dark:text-slate-300 mb-0">
+                        حبيباتها متوسطة (مزيج من الرمل والطين والمواد العضوية)، فتمسك الماء والعناصر الغذائية بقدر كافٍ
+                        وتسمح في الوقت نفسه بالهواء والصرف.
+                        <br/>
+                        <strong>الميزة:</strong> أفضل أنواع التربة لمعظم المحاصيل؛ جرّب زر «طميية (مثالية)» في المحاكي لتقارنها بالرمل والطين.
                     </p>
                 </div>
             </div>

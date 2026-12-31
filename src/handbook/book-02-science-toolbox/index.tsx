@@ -11,35 +11,55 @@ export default function Book02Intro() {
       title: "القسم الأول: عالم المادة (الكيمياء)",
       icon: <Atom className="text-purple-500" />,
       desc: "كيف نرى العالم كـ 'مكعبات ليغو' ووصفات طبخ.",
-      chapters: ["المكعبات الصغيرة (الذرة)", "الشحنات الخفية (الأيون)", "عصير الطبيعة (المحاليل)"]
+      chapters: [
+        "المكعبات الصغيرة: العالم عبارة عن \"ليغو\"",
+        "الشحنات الخفية: لماذا تجذب التربة الأيونات؟",
+        "عصير الطبيعة: الذوبان vs الترسب",
+      ]
     },
     {
       id: 2,
       title: "القسم الثاني: قوى الطبيعة (الموائع)",
       icon: <Droplets className="text-blue-500" />,
       desc: "فهم حركة الماء والضغط كأننا 'سباكون'.",
-      chapters: ["الدفع والشفط (الضغط)", "الأنابيب والجريان", "حالات الماء (التبخر)"]
+      chapters: [
+        "الدفع والشفط: كيف يتحرك الماء؟",
+        "الأنابيب والجريان: سر الخرطوم المثقوب",
+        "حالات الماء: من السائل إلى الغاز",
+      ]
     },
     {
       id: 3,
       title: "القسم الثالث: الطاقة والضوء (الفيزياء)",
       icon: <Sun className="text-amber-500" />,
       desc: "الشمس ليست مجرد لمبة، والحرارة ليست مجرد نار.",
-      chapters: ["ألوان الطيف (الضوء)", "الحرارة والطاقة", "حفظ الطاقة (التحولات)"]
+      chapters: [
+        "ألوان الطيف: النبات ذواق للضوء",
+        "الحرارة والطاقة: كيف نحبس الدفء؟",
+        "حفظ الطاقة: كمية الطاقة لا تفنى، لكن جودتها تنخفض",
+      ]
     },
     {
       id: 4,
       title: "القسم الرابع: لغة الأرقام (الرياضيات)",
       icon: <Ruler className="text-emerald-500" />,
       desc: "الحساب ليس لتعقيد الأمور، بل لعدم ضياع الحقوق.",
-      chapters: ["قياس الأرض (المساحات)", "قياس الخزان (الأحجام)", "النسب والخلط"]
+      chapters: [
+        "لغة الأرقام (1): قياس الأرض والمساحات",
+        "لغة الأرقام (2): قياس الخزان (الأحجام)",
+        "لغة الأرقام (3): النسب والخلط (PPM)",
+      ]
     },
     {
       id: 5,
       title: "القسم الخامس: العالم الخفي (الأحياء)",
       icon: <Microscope className="text-rose-500" />,
       desc: "جيوش لا نراها بالعين المجردة تدير المزرعة.",
-      chapters: ["الأصدقاء والأعداء", "وصفة الحياة (الوراثة)", "دورة التدوير"]
+      chapters: [
+        "الأصدقاء والأعداء: حرب الميكروبات",
+        "وصفة الحياة: خديعة البذور!",
+        "دورة التدوير: كيف نصنع \"الذهب الأسود\"؟",
+      ]
     }
   ];
 
@@ -101,7 +121,7 @@ export default function Book02Intro() {
                             </div>
                             <div>
                                 <h4 className="font-bold text-slate-800 dark:text-slate-200 text-lg">{section.title}</h4>
-                                <span className="text-xs font-bold text-slate-400 dark:text-slate-500">3 فصول</span>
+                                <span className="text-xs font-bold text-slate-500 dark:text-slate-400">3 فصول</span>
                             </div>
                         </div>
 
@@ -111,7 +131,7 @@ export default function Book02Intro() {
                             <div className="flex flex-wrap gap-2">
                                 {section.chapters.map((chapter, idx) => (
                                     <span key={idx} className="px-3 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-xs text-slate-500 dark:text-slate-400">
-                                        {idx + 1}. {chapter}
+                                        {(section.id - 1) * 3 + idx + 1}. {chapter}
                                     </span>
                                 ))}
                             </div>
@@ -125,13 +145,13 @@ export default function Book02Intro() {
       {/* CTA Buttons */}
       <div className="flex flex-col md:flex-row justify-center gap-4 mt-16">
           <Link to="/agri/book-02-science-toolbox/chapter01">
-            <Button className="text-lg px-8 py-4 bg-blue-600 hover:bg-blue-700 shadow-xl shadow-blue-200/50 flex items-center gap-3 w-full md:w-auto">
+            <Button className="text-lg px-8 py-4 bg-blue-700 hover:bg-blue-700 shadow-xl shadow-blue-200/50 flex items-center gap-3 w-full md:w-auto">
                 <Atom size={24} />
                 ابدأ رحلة العلم (الفصل الأول)
             </Button>
           </Link>
           <Link to="/agri/book-03-systems-engineering">
-            <Button variant="outline" className="text-lg px-8 py-4 flex items-center gap-3 w-full md:w-auto border-amber-500 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/30">
+            <Button variant="outline" className="text-lg px-8 py-4 flex items-center gap-3 w-full md:w-auto border-amber-600 text-amber-700 dark:border-amber-400 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-900/30">
                 <BookOpen size={24} />
                 اذهب للكتاب الثالث: هندسة الأنظمة
             </Button>

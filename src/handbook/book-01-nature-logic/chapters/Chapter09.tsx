@@ -31,6 +31,18 @@ export default function Chapter09() {
                 السبب ليس في قلة الطعام، بل لأن <strong>"البوابة مغلقة"</strong>.
             </p>
 
+            <div className="bg-slate-50 dark:bg-slate-800 p-6 rounded-2xl border-r-4 border-slate-400 dark:border-slate-500 my-8">
+                <h3 className="text-slate-800 dark:text-slate-200 font-bold text-lg mt-0 mb-2">
+                    ما هو pH؟
+                </h3>
+                <p className="text-sm text-slate-700 dark:text-slate-300 mb-0">
+                    <strong>pH = −log₁₀[H⁺]</strong>: الرقم 7 متعادل، وأقل من 7 حامضي، وأعلى من 7 قلوي.
+                    كل انخفاض بمقدار درجة واحدة يعني عشرة أضعاف الحموضة.
+                    معظم المحاصيل تفضل نحو <strong>6.0–7.0</strong> (وقد تتحمل حتى 7.5 حسب المحصول والتربة)،
+                    والقرب من 6.5 يزيد ذوبان معظم العناصر.
+                </p>
+            </div>
+
             <div className="bg-rose-50 dark:bg-rose-900/30 p-6 rounded-2xl border-r-4 border-rose-400 dark:border-rose-500 my-8">
                 <h3 className="text-rose-700 dark:text-rose-300 font-bold text-lg mt-0 mb-2 flex items-center gap-2">
                     <TestTube size={20} />
@@ -39,7 +51,7 @@ export default function Chapter09() {
                 <p className="text-sm text-slate-700 dark:text-slate-300 mb-0">
                     جذور النبات لا تملك أسناناً لتقضم الصخور. هي تشرب "عصيراً" فقط (سائل).
                     <br/>
-                    إذا كانت التربة <strong>قلوية</strong> (فيها جير/كلس كثير)، فإن العناصر الغذائية (خاصة الحديد والزنك) تتفاعل كيميائياً وتتحول إلى صخور صلبة غير قابلة للذوبان.
+                    إذا كانت التربة <strong>قلوية</strong> (فيها جير/كلس كثير)، فإن كثيراً من العناصر الدقيقة (خاصة الحديد والزنك) والفوسفور تتحول إلى مركبات غير ذائبة/راسبة وتقل إتاحتها للجذور.
                 </p>
             </div>
 
@@ -86,7 +98,7 @@ export default function Chapter09() {
             
             <Link to="/agri/book-01-nature-logic/chapter10">
                 <Button className="flex items-center gap-2">
-                    التالي: الدفاع الذاتي (الوقاية) <ArrowLeft size={18} />
+                    التالي: الدفاع الذاتي (من هو العدو؟) <ArrowLeft size={18} />
                 </Button>
             </Link>
         </div>

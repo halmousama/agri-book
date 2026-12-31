@@ -63,7 +63,8 @@ export default function Chapter15() {
           <strong>الهدف الصحيح:</strong> نسبة الكربون إلى النيتروجين (C:N) في الكومة
           بين <strong>25 و30 إلى 1</strong>. ولأن المواد البنية أغنى بالكربون من الخضراء،
           يُترجم ذلك عملياً إلى نحو <strong>2–3 أجزاء بنية لكل جزء أخضر</strong> (بنسبة
-          حجم/كتلة) — أي قريباً من الثلثين بني والثلث أخضر. لا تخلط بين النسبتين:
+          حجم/كتلة) — أي نحو <strong>67–75% بني و25–33% أخضر</strong> (من الثلثين إلى ثلاثة أرباع).
+          لا تخلط بين النسبتين:
           «2:1 بني:أخضر» ليست هي «C:N = 2:1».
         </p>
 
@@ -77,7 +78,7 @@ export default function Chapter15() {
             </h4>
             <p className="text-sm text-slate-600 dark:text-slate-400 mb-0">
               إذا خلطت المواد بنسبة صحيحة (نحو 2–3 أجزاء بنية لكل جزء أخضر، أي
-              ثلثين بني وثلث أخضر) ورطبتها بالماء وقلبتها للتهوية، ستبدأ البكتيريا
+              نحو 67–75% بني و25–33% أخضر) ورطبتها بالماء وقلبتها للتهوية، ستبدأ البكتيريا
               بالعمل بجنون فترتفع حرارتها إلى <strong>55–65 درجة مئوية</strong>، وقد
               تبلغ القمة نحو <strong>70°م</strong> في قلب الكومة. هذه الحرارة
               تُبستر الكومة فتقضي على معظم بذور الأعشاب والممرضات، لكنها لا «تعقّمها»
@@ -95,7 +96,7 @@ export default function Chapter15() {
           <BadgeCheck className="mx-auto mb-4 w-16 h-16 text-yellow-400" />
           <h2 className="text-3xl font-bold mb-4 text-white">إنجاز عظيم! 🎉</h2>
           <p className="text-blue-100 text-lg mb-8 max-w-xl mx-auto">
-            لقد أتممت "الباب الثاني: العدة العلمية". أنت الآن لست مجرد فلاح
+            لقد أتممت "الكتاب الثاني: العدة العلمية". أنت الآن لست مجرد فلاح
             يراقب الطبيعة، بل أصبحت عالِماً يمتلك أدوات الكيمياء، وموازين
             الفيزياء، ودقة الرياضيات للتحكم في هذه الطبيعة.
           </p>
@@ -107,9 +108,9 @@ export default function Chapter15() {
               </Button>
             </Link>
             <Link to="/agri/book-03-systems-engineering">
-              <Button className="bg-amber-600 hover:bg-amber-700 text-white border-0 w-full md:w-auto flex items-center gap-2 justify-center">
+              <Button className="bg-amber-700 hover:bg-amber-700 text-white border-0 w-full md:w-auto flex items-center gap-2 justify-center">
                 <BookOpen size={18} />
-                الباب الثالث: هندسة الأنظمة
+                الكتاب الثالث: هندسة الأنظمة
               </Button>
             </Link>
           </div>
@@ -123,8 +124,8 @@ export default function Chapter15() {
           </Button>
         </Link>
         <Link to="/agri/book-03-systems-engineering">
-          <Button className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700">
-            الباب الثالث: هندسة الأنظمة <ArrowLeft size={18} />
+          <Button className="flex items-center gap-2 bg-amber-700 hover:bg-amber-700">
+            الكتاب الثالث: هندسة الأنظمة <ArrowLeft size={18} />
           </Button>
         </Link>
       </div>

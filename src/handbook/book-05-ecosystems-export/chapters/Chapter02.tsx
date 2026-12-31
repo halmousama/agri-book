@@ -139,7 +139,7 @@ export default function Chapter02() {
           </Button>
         </Link>
         <Link to="/agri/book-05-ecosystems-export/chapter03">
-          <Button className="flex items-center gap-2 bg-teal-600 hover:bg-teal-700">
+          <Button className="flex items-center gap-2 bg-teal-700 hover:bg-teal-700">
             التالي: هندسة التصدير <ArrowLeft size={18} />
           </Button>
         </Link>

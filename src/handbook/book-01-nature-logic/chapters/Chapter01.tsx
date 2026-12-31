@@ -62,7 +62,7 @@ export default function Chapter01() {
             
             <Link to="/agri/book-01-nature-logic/chapter02">
                 <Button className="flex items-center gap-2">
-                    التالي: الخاصية الأسموزية <ArrowLeft size={18} />
+                    التالي: سنة التوازن (الأسموزية) <ArrowLeft size={18} />
                 </Button>
             </Link>
         </div>

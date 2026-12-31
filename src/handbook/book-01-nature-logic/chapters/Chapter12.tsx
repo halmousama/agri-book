@@ -49,11 +49,11 @@ export default function Chapter12() {
                         <ShoppingBasket size={20} />
                         ثمار بلا ذروة تنفسية (Non-Climacteric)
                     </h3>
-                    <p className="text-sm text-slate-700 mb-0">
+                    <p className="text-sm text-slate-700 dark:text-slate-200 mb-0">
                         مثل <strong>العنب، الحمضيات، الفراولة</strong>.
                         كل الثمار تتنفس، لكن هذه لا تظهر فيها ذروة تنفسية مصحوبة بإيثيلين. لا تموت لحظة القطف؛ تستمر في التنفس وفقد الماء وبعض التغيرات الطفيفة، لكنها لا تكمل زيادة السكريات زيادة جوهرية.
                         <br/>
-                        <strong>القرار:</strong> لا تقطفها إلا في نضجها المناسب لأنها لا تتحسن حلاوةً على الشجرة بعد القطف.
+                        <strong>القرار:</strong> لا تقطفها إلا في نضجها المناسب لأنها لا تتحسن حلاوةً بعد القطف.
                     </p>
                 </div>
             </div>
@@ -67,8 +67,7 @@ export default function Chapter12() {
             <p>
                 لا تنتظر حتى تذهب للسوق لتعرف كم ستربح. احسبها وأنت في الحقل:
             </p>
-            <div className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-white p-6 rounded-xl font-mono text-center text-lg my-6 shadow-xl"
-            style={{backgroundColor:'slateblue'}}>
+            <div className="bg-emerald-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-emerald-200 dark:border-slate-700 p-6 rounded-xl font-mono text-center text-lg my-6 shadow-xl">
                 الإيراد المتوقع = عدد الأشجار × إنتاج الشجرة × السعر × (1 − نسبة الفاقد)
                 <br/>
                 الربح = الإيراد المتوقع − المصاريف
@@ -80,12 +79,18 @@ export default function Chapter12() {
             {/* الخاتمة الاحتفالية */}
             <div className="mt-16 bg-gradient-to-br from-emerald-600 to-green-800 p-8 rounded-3xl text-white text-center shadow-2xl relative overflow-hidden"
             style={{background:'linear-gradient(to bottom, #16a34a, #059669)'}}>
-                <div className="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
+                <div
+                    className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none"
+                    style={{
+                        backgroundImage: "radial-gradient(rgba(255,255,255,0.9) 1px, transparent 1px)",
+                        backgroundSize: "24px 24px",
+                    }}
+                ></div>
                 
                 <BadgeCheck className="mx-auto mb-4 w-16 h-16 text-yellow-300" />
                 <h2 className="text-3xl font-bold mb-4 text-white">مبارك يا زميلي! 🎉</h2>
                 <p className="text-green-100 text-lg mb-8 max-w-xl mx-auto">
-                    لقد أتممت "الباب الأول: منطق الطبيعة".
+                    لقد أتممت "الكتاب الأول: منطق الطبيعة".
                     أنت الآن لا ترى المزرعة كأرض وتراب، بل تراها كمعادلات ضغط، وموازين طاقة، ومصانع كيميائية.
                     أنت تملك "العقلية الهندسية".
                 </p>
@@ -97,9 +102,9 @@ export default function Chapter12() {
                         </Button>
                     </Link>
                     <Link to="/agri/book-02-science-toolbox">
-                        <Button className="bg-blue-600 hover:bg-blue-700 text-white border-0 w-full md:w-auto flex items-center gap-2 justify-center">
+                        <Button className="bg-blue-700 hover:bg-blue-700 text-white border-0 w-full md:w-auto flex items-center gap-2 justify-center">
                             <BookOpen size={18} />
-                            الباب الثاني: العدة العلمية
+                            الكتاب الثاني: العدة العلمية
                         </Button>
                     </Link>
                 </div>
@@ -113,8 +118,8 @@ export default function Chapter12() {
                 </Button>
             </Link>
             <Link to="/agri/book-02-science-toolbox">
-                <Button className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700">
-                    الباب الثاني: العدة العلمية <ArrowLeft size={18} />
+                <Button className="flex items-center gap-2 bg-blue-700 hover:bg-blue-700">
+                    الكتاب الثاني: العدة العلمية <ArrowLeft size={18} />
                 </Button>
             </Link>
         </div>

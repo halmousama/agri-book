@@ -123,7 +123,7 @@ export default function Chapter04() {
         <h2>مصادر وقراءات إضافية</h2>
         <ul className="text-sm text-slate-600 dark:text-slate-400">
           <li>International Olive Council — بيانات أسعار واتجاهات سوق زيت الزيتون.</li>
-          <li>EU Regulation (EU) No 1151/2012 — المؤشرات الجغرافية المحمية والاعتراف المتبادل.</li>
+          <li>Regulation (EU) 2024/1143 — المؤشرات الجغرافية وحماية التسميات (حلّت محل Regulation (EU) No 1151/2012).</li>
         </ul>
       </div>
 
@@ -135,7 +135,7 @@ export default function Chapter04() {
           </Button>
         </Link>
         <Link to="/agri/book-05-ecosystems-export/chapter05">
-          <Button className="flex items-center gap-2 bg-teal-600 hover:bg-teal-700">
+          <Button className="flex items-center gap-2 bg-teal-700 hover:bg-teal-700">
             التالي: الزراعة الكهروضوئية <ArrowLeft size={18} />
           </Button>
         </Link>

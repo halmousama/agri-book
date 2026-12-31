@@ -54,7 +54,7 @@ export default function Chapter03() {
         <p>
           في C3، Rubisco موجود أساساً في خلايا الميزوفيل (وليس في البشرة ولا في غمد الحزمة).
           عندما يكون الجو معتدلاً (20-30°C)، يعمل بكفاءة عالية. لكن مع ارتفاع الحرارة تتسع الفجوة
-          بين نوعيته للـCO₂ والميثاقيلين، ويقل ذوبان CO₂،
+          بين نوعيته للـCO₂ والأكسجين (O₂)، ويقل ذوبان CO₂،
           فيبدأ Rubisco بالارتباك: CO₂ أم O₂؟ هذا يجعل التنفس الضوئي يزداد تدريجياً.
         </p>
 
@@ -123,7 +123,7 @@ export default function Chapter03() {
           </Button>
         </Link>
         <Link to="/agri/book-03-systems-engineering/chapter04">
-          <Button className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700">
+          <Button className="flex items-center gap-2 bg-amber-700 hover:bg-amber-700">
             التالي: التبخر-نتح <ArrowLeft size={18} />
           </Button>
         </Link>

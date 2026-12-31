@@ -82,7 +82,7 @@ export default function Chapter09() {
           </Button>
         </Link>
         <Link to="/agri/book-03-systems-engineering/chapter10">
-          <Button className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700">
+          <Button className="flex items-center gap-2 bg-amber-700 hover:bg-amber-700">
             التالي: معادلة الإنتاج <ArrowLeft size={18} />
           </Button>
         </Link>

@@ -36,8 +36,9 @@ export default function Chapter03() {
           هناك <strong>حداً آمناً</strong> فوقه تصبح الشحنة غير قانونية. أوروبا لديها أكثر
           المقاييس تشدداً في العالم، ويتم تحديثها باستمرار. للمواد غير المصرح بها لا يوجد «MRL صفر»،
           بل يُطبَّق <strong>الحد الافتراضي 0.01 mg/kg</strong> (المادة 18 من اللائحة 396/2005). كما أن
-          MRL يخص <strong>المنتج النهائي</strong> (مثل زيت الزيتون قد تختلف بقاياه عن الثمرة بسبب
-          معاملات التصنيع/العصر).
+          MRL يخص <strong>المنتج النهائي</strong>: حد الثمرة الطازجة يختلف عن حد زيت الزيتون، لأن الزيت
+          مصفوفة دهنية تحتاج طريقة تحليل مختلفة (استخلاص/تخفيف) وغالباً له حد خاص بالمبيد في الزيت
+          (راجع لائحة 396/2005)، كما تتغير البقايا بمعاملات العصر.
         </p>
 
         <h2>ما هو PHI؟ — فترة ما قبل الحصاد</h2>
@@ -140,7 +141,7 @@ export default function Chapter03() {
           </Button>
         </Link>
         <Link to="/agri/book-05-ecosystems-export/chapter04">
-          <Button className="flex items-center gap-2 bg-teal-600 hover:bg-teal-700">
+          <Button className="flex items-center gap-2 bg-teal-700 hover:bg-teal-700">
             التالي: القيمة المضافة <ArrowLeft size={18} />
           </Button>
         </Link>

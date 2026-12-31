@@ -129,7 +129,7 @@ export default function Book03Intro() {
                     <h4 className="font-bold text-slate-800 dark:text-slate-200 text-lg">
                       {section.title}
                     </h4>
-                    <span className="text-xs font-bold text-slate-400 dark:text-slate-500">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                       3 فصول
                     </span>
                   </div>
@@ -158,20 +158,20 @@ export default function Book03Intro() {
 
       {/* Tech stack badge */}
       <div className="text-center mb-16">
-        <div className="inline-flex flex-wrap gap-3 justify-center text-xs text-slate-400 dark:text-slate-500">
+        <div className="inline-flex flex-wrap gap-3 justify-center text-xs text-slate-600 dark:text-slate-300">
           <span className="px-3 py-1.5 bg-slate-50 dark:bg-slate-800 rounded-full border border-slate-200 dark:border-slate-700">
             📡 مستشعرات IoT
           </span>
-          <span className="px-3 py-1.5 bg-slate-50 rounded-full border border-slate-200">
+          <span className="px-3 py-1.5 bg-slate-50 dark:bg-slate-800 rounded-full border border-slate-200 dark:border-slate-700">
             📊 GDD & VPD
           </span>
-          <span className="px-3 py-1.5 bg-slate-50 rounded-full border border-slate-200">
+          <span className="px-3 py-1.5 bg-slate-50 dark:bg-slate-800 rounded-full border border-slate-200 dark:border-slate-700">
             💧 EC & DO
           </span>
-          <span className="px-3 py-1.5 bg-slate-50 rounded-full border border-slate-200">
+          <span className="px-3 py-1.5 bg-slate-50 dark:bg-slate-800 rounded-full border border-slate-200 dark:border-slate-700">
             📈 Break-Even
           </span>
-          <span className="px-3 py-1.5 bg-slate-50 rounded-full border border-slate-200">
+          <span className="px-3 py-1.5 bg-slate-50 dark:bg-slate-800 rounded-full border border-slate-200 dark:border-slate-700">
             🧊 Cold Chain
           </span>
         </div>
@@ -180,13 +180,13 @@ export default function Book03Intro() {
       {/* CTA Buttons */}
       <div className="flex flex-col md:flex-row justify-center gap-4 mt-16">
         <Link to="/agri/book-03-systems-engineering/chapter01">
-          <Button className="text-lg px-8 py-4 bg-amber-600 hover:bg-amber-700 shadow-xl shadow-amber-200/50 flex items-center gap-3">
+          <Button className="text-lg px-8 py-4 bg-amber-700 hover:bg-amber-700 shadow-xl shadow-amber-200/50 flex items-center gap-3">
             <Tractor size={24} />
             ابدأ هندسة النظام (الفصل الأول)
           </Button>
         </Link>
         <Link to="/agri/book-04-hardware-ai">
-          <Button className="text-lg px-8 py-4 bg-purple-600 hover:bg-purple-700 shadow-xl shadow-purple-200/50 flex items-center gap-3">
+          <Button className="text-lg px-8 py-4 bg-purple-700 hover:bg-purple-700 shadow-xl shadow-purple-200/50 flex items-center gap-3">
             <Cpu size={24} />
             الكتاب الرابع: هندسة الآلات والذكاء الاصطناعي
           </Button>

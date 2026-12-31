@@ -53,7 +53,7 @@ export default function Chapter03() {
             </p>
             <ul>
                 <li>
-                    <strong>الرطوبة العالية (الجو المشبع):</strong> عندما تقترب الرطوبة من 100% (وليس عند 60%) يقترب فرق ضغط البخار VPD من الصفر، فلا يستقبل الهواء بخاراً جديداً، ويتوقف "الشفط" تقريباً.
+                    <strong>الرطوبة العالية (الجو المشبع):</strong> عندما تقترب الرطوبة النسبية من 100% يقترب فرق ضغط البخار VPD من الصفر، فلا يستقبل الهواء بخاراً جديداً، ويتوقف "الشفط" تقريباً.
                     <br/>
                     <span className="text-sm text-slate-500 dark:text-slate-400">⚠ هذا يسبب مشاكل في البيوت المحمية (مثل نقص الكالسيوم وتعفن الثمار).</span>
                 </li>
@@ -89,7 +89,7 @@ export default function Chapter03() {
             {/* الزر التالي */}
             <Link to="/agri/book-01-nature-logic/chapter04">
                 <Button className="flex items-center gap-2">
-                    التالي: مصنع الرزق (التركيب الضوئي) <ArrowLeft size={18} />
+                    التالي: مصنع الرزق (قانون العامل المحدد) <ArrowLeft size={18} />
                 </Button>
             </Link>
         </div>

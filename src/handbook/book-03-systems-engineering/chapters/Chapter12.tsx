@@ -92,7 +92,7 @@ export default function Chapter12() {
               </Button>
             </Link>
             <Link to="/agri/book-04-hardware-ai">
-              <Button className="bg-purple-600 hover:bg-purple-700 text-white border-0 w-full md:w-auto flex items-center gap-2 justify-center">
+              <Button className="bg-purple-700 hover:bg-purple-700 text-white border-0 w-full md:w-auto flex items-center gap-2 justify-center">
                 <BookOpen size={18} />
                 الباب الرابع: هندسة الآلات والذكاء الاصطناعي
               </Button>
@@ -108,7 +108,7 @@ export default function Chapter12() {
           </Button>
         </Link>
         <Link to="/agri/book-04-hardware-ai">
-          <Button className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700">
+          <Button className="flex items-center gap-2 bg-purple-700 hover:bg-purple-700">
             الباب الرابع: هندسة الآلات <ArrowLeft size={18} />
           </Button>
         </Link>

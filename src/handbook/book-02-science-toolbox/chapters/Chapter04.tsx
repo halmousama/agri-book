@@ -19,7 +19,7 @@ export default function Chapter04() {
 
         <div className="prose-custom">
             <p className="lead text-xl text-slate-700 dark:text-slate-300 font-medium">
-                الماء كسول جداً. لا يتحرك من مكانه إلا إذا أجبرته قوة خارجية.
+                الماء لا يبدأ حركته ولا يغيّر سرعته أو اتجاهه إلا إذا أثّرت فيه قوة (فرق ضغط أو جاذبية).
                 في الزراعة، نحن نستخدم قوتين فقط لتحريك الماء: <strong>الدفع</strong> و <strong>الشفط</strong>.
             </p>
 

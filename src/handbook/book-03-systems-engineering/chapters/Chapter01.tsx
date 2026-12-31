@@ -20,7 +20,7 @@ export default function Chapter01() {
 
       <div className="prose-custom">
         <div className="bg-amber-50 dark:bg-amber-900/30 border-r-4 border-amber-400 dark:border-amber-500 p-4 my-6">
-          <strong>المشكلة الهندسية:</strong> لماذا لا تزهر أشجار التفاح في المناطق الدافئة مثل تونس الجنوبية أو مصر؟ الشجرة لا تمرض، إنها فقط "لا تستيقظ من النوم".
+          <strong>المشكلة الهندسية:</strong> لماذا لا تزهر أشجار التفاح في المناطق الدافئة مثل الجنوب التونسي أو واحات مصر (حسب المحطة)؟ الشجرة لا تمرض، إنها فقط "لا تستيقظ من النوم".
         </div>
 
         <h2>السر: الشجرة تحتاج إلى شتاء حقيقي</h2>
@@ -101,7 +101,7 @@ export default function Chapter01() {
           </Button>
         </Link>
         <Link to="/agri/book-03-systems-engineering/chapter02">
-          <Button className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700">
+          <Button className="flex items-center gap-2 bg-amber-700 hover:bg-amber-700">
             التالي: عجز الضغط البخاري <ArrowLeft size={18} />
           </Button>
         </Link>

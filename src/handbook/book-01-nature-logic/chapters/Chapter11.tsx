@@ -80,13 +80,13 @@ export default function Chapter11() {
         <div className="mt-16 flex justify-between items-center border-t border-slate-100 dark:border-slate-700 pt-8">
             <Link to="/agri/book-01-nature-logic/chapter10">
                 <Button variant="outline" className="flex items-center gap-2">
-                    <ArrowRight size={18} /> الفصل السابق: الوقاية
+                    <ArrowRight size={18} /> الفصل السابق: الدفاع الذاتي
                 </Button>
             </Link>
             
             <Link to="/agri/book-01-nature-logic/chapter12">
                 <Button className="flex items-center gap-2">
-                    التالي: مسك الختام (الحصاد) <ArrowLeft size={18} />
+                    التالي: رياضيات الربح (الحصاد) <ArrowLeft size={18} />
                 </Button>
             </Link>
         </div>

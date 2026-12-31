@@ -59,8 +59,8 @@ export default function Chapter06() {
         <h2>كيف يعمل الليزر الزراعي؟</h2>
         <p>
           لا تقلق — هذا ليس ليزر Star Wars! إنه ليزر مسحوب/مركز: ديود 5-30 واط يكفي لتجارب صغيرة،
-          أما المنصات التجارية فغالباً تستخدم ليزر CO₂ بقدرة عشرات إلى مئات الواط. ومع ذلك يلزم
-          نظارات وحجب وتوقف آمن وتدريب:
+          أما المنصات التجارية فغالباً تستخدم ليزر CO₂ بقدرة عشرات إلى مئات الواط (كثير منها يُصنَّف
+          Class 4 وفق IEC 60825-1). ومع ذلك يلزم نظارات مناسبة للطول الموجي وحجب وتوقف آمن وتدريب:
         </p>
         <ol>
           <li>
@@ -128,7 +128,7 @@ export default function Chapter06() {
             <tr><td className="p-2 border">تكلفة تقديرية لكل هكتار*</td><td className="p-2 border">$50-150</td><td className="p-2 border">$30-80</td><td className="p-2 border">$20-60 (خدمة/حالة)</td></tr>
             <tr><td className="p-2 border">ضرر للتربة</td><td className="p-2 border">منخفض (أثر كيميائي)</td><td className="p-2 border">كبير</td><td className="p-2 border">منخفض جداً أثناء التشغيل (ليس صفراً في دورة الحياة)</td></tr>
             <tr><td className="p-2 border">تلوث بيئي</td><td className="p-2 border">مرتفع (وقد يكون انتقائياً/موضعياً)</td><td className="p-2 border">منخفض</td><td className="p-2 border">منخفض جداً أثناء التشغيل (تصنيع الألواح/البطاريات له أثر)</td></tr>
-            <tr><td className="p-2 border">دقة</td><td className="p-2 border">رش عام أو انتقائي/موضعي</td><td className="p-2 border">متوسطة</td><td className="p-2 border">كفاءة إزالة أعشاب X% مع نسبة ضرر محصول Y% (تُقاس في اختبارات موثقة)</td></tr>
+            <tr><td className="p-2 border">دقة</td><td className="p-2 border">رش عام أو انتقائي/موضعي</td><td className="p-2 border">متوسطة</td><td className="p-2 border">تُقاس ميدانياً: نسبة إزالة الأعشاب مقابل نسبة حرق المحصول (Precision/Recall) على مجموعة تحقق مستقلة، وتُقارن بتكلفة الخطأ</td></tr>
           </tbody>
         </table>
         <p className="text-xs text-slate-500 dark:text-slate-400 -mt-4 mb-4">
@@ -151,7 +151,7 @@ export default function Chapter06() {
           </Button>
         </Link>
         <Link to="/agri/book-04-hardware-ai/chapter07">
-          <Button className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700">
+          <Button className="flex items-center gap-2 bg-purple-700 hover:bg-purple-700">
             التالي: تقنية المعدلات المتغيرة <ArrowLeft size={18} />
           </Button>
         </Link>

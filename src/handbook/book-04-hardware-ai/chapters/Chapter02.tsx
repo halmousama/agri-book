@@ -158,7 +158,7 @@ export default function Chapter02() {
           </Button>
         </Link>
         <Link to="/agri/book-04-hardware-ai/chapter03">
-          <Button className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700">
+          <Button className="flex items-center gap-2 bg-amber-700 hover:bg-amber-700">
             التالي: ميكانيكا التربة وانضغاطها <ArrowLeft size={18} />
           </Button>
         </Link>

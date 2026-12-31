@@ -35,7 +35,7 @@ export default function Chapter02() {
           من الأوراق (النتح). إذا زاد VPD عن قدرة الجذور على سحب الماء، تنهار النبتة.
         </p>
 
-        <h2>النطاقات الثلاثة الشائعة (للمحاصيل الورقية في الدفيئات)</h2>
+        <h2>ثلاث مناطق إرشادية حول النطاق الأمثل (للمحاصيل الورقية في الدفيئات)</h2>
         <p className="text-sm text-slate-500 dark:text-slate-400">
           النطاق الأمثل يختلف بالمحصول والمرحلة وشدة الضوء؛ ما يلي إرشادي لمعظم محاصيل الدفيئة الشائعة ولا ينطبق على كل الأنواع.
         </p>
@@ -96,7 +96,7 @@ export default function Chapter02() {
           </Button>
         </Link>
         <Link to="/agri/book-03-systems-engineering/chapter03">
-          <Button className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700">
+          <Button className="flex items-center gap-2 bg-amber-700 hover:bg-amber-700">
             التالي: التنفس الضوئي <ArrowLeft size={18} />
           </Button>
         </Link>

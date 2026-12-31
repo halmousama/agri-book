@@ -39,7 +39,7 @@ export default function Chapter06() {
         <h2>متى نرش؟ (شروط النجاح)</h2>
         <p>
           الثغور تفتح وتغلق أساساً حسب الضوء وCO₂ الداخلي وتوازن الماء (وليس الرطوبة وحدها):
-          تفتح عادة في النهار مع الضوء، وتضيق في الظلام أو عند الجفاف والذوبان الحراري. الرطوبة العالية تخفض النتح
+          تفتح عادة في النهار مع الضوء، وتضيق في الظلام أو عند الجفاف أو الإجهاد الحراري. الرطوبة العالية تخفض النتح
           لكنها لا «تفتح» الثغور بذاتها.
         </p>
         <ul>
@@ -95,7 +95,7 @@ export default function Chapter06() {
           </Button>
         </Link>
         <Link to="/agri/book-03-systems-engineering/chapter07">
-          <Button className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700">
+          <Button className="flex items-center gap-2 bg-amber-700 hover:bg-amber-700">
             التالي: المستشعرات الذكية <ArrowLeft size={18} />
           </Button>
         </Link>

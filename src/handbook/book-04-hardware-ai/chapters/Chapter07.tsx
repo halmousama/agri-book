@@ -137,7 +137,7 @@ export default function Chapter07() {
           </Button>
         </Link>
         <Link to="/agri/book-04-hardware-ai/chapter08">
-          <Button className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700">
+          <Button className="flex items-center gap-2 bg-purple-700 hover:bg-purple-700">
             التالي: المستشعرات الصوتية للآفات <ArrowLeft size={18} />
           </Button>
         </Link>
