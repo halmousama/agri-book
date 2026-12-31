@@ -283,7 +283,7 @@ tools/                             # سكربت توليد خريطة المحا
 - **الـ HashRouter**: يُستخدم لضمان التوافق مع GitHub Pages (لا حاجة لـ 404.html)
 - **الـ Single File Bundle**: `vite-plugin-singlefile` يحزم كل شيء في HTML واحد (مثالي للتوزيع عبر USB)
 - **حفظ التقدم**: يُخزن في `localStorage` تحت المفتاح `agribooks_progress`
-- **السمة**: `@custom-variant dark` مع localStorage — الوضع الافتراضي فاتح (`light`) ويُحفظ اختيار المستخدم تحت المفتاح `agribooks-theme`
+- **السمة**: `@custom-variant dark` مع localStorage — الوضع الافتراضي داكن (`dark`) ويُحفظ اختيار المستخدم تحت المفتاح `agribooks-theme`
 - **الألوان الديناميكية**: خريطة `COLOR_CLASSES` ثابتة (تجنباً لمشكلة JIT مع القوالب)
 - **RTL**: المحتوى بالعربية مع `dir="rtl"`، مع حفاظ أشرطة التمرير على سلوك LTR
 - **محتوى Markdown**: الفصول الطويلة تُكتب بصيغة Markdown وتُعرض عبر `react-markdown` مع `remark-gfm`

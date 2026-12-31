@@ -14,9 +14,9 @@ const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 function loadTheme(): Theme {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    return saved === "light" || saved === "dark" ? saved : "light";
+    return saved === "light" || saved === "dark" ? saved : "dark";
   } catch {
-    return "light";
+    return "dark";
   }
 }
 
